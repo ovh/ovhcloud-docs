@@ -27,13 +27,16 @@ The share replication feature is in **beta**.
 
 The migration takes place in three phases:
 
-1. **Replication** — a replication link is created between the source volume and the destination service
+1. **Replication** — a replication link is created between the source volume and a volume on the destination service
 2. **Synchronisation** — the data is automatically copied from the source volume to the destination volume
 3. **Finalisation** (*cutover*) — the replication link is cut, which makes the destination volume independent and writable (it remains read-only until then)
 
 ## Feature limitations
 
-Share replication can only migrate an Enterprise File Storage volume on the public network to an Enterprise File Storage offer on the vRack private network, within the **same region**.
+- Share replication can only migrate a volume on the public network to an offer on the vRack private network, within the **same region**.
+- Through the API, each replication covers a single volume. The OVHcloud Console lets you select several volumes at once.
+- The destination service must have enough free capacity to host the migrated volume.
+- Only the data is replicated. Access rules (ACLs) and snapshot policies are not copied to the destination volume.
 
 ## Instructions
 
@@ -77,7 +80,7 @@ This route returns the candidate services, each with its compatibility status (`
       "name": "MyDestinationService"
     },
     "compatible": true,
-    "reason": null
+    "reason": ""
   }
 ]
 ```
@@ -113,26 +116,25 @@ From the source service, start the replication:
 - `sourceShareId`: identifier of the volume to migrate
 - `description` *(optional)*: description of the replication
 
-Then retrieve the identifier of the replication you have created:
-
-<Api version="v1" section="/storage" method="GET" route={"/storage/netapp/\{serviceName\}/shareReplication"} />
+The response contains the identifier of the replication you have created (`id`):
 
 ```json
-[
-  {
-    "id": "{shareReplicationId}",
-    "description": "",
-    "status": "pending",
-    "source": {
-      "serviceID": "{sourceServiceId}",
-      "shareID": "{sourceShareId}"
-    },
-    "destination": {
-      "serviceID": "{destinationServiceId}",
-      "shareID": null
-    }
+{
+  "id": "{shareReplicationId}",
+  "description": "",
+  "status": "pending",
+  "replicaState": null,
+  "progress": null,
+  "createdAt": "2025-12-05T13:15:00Z",
+  "source": {
+    "serviceID": "{sourceServiceId}",
+    "shareID": "{sourceShareId}"
+  },
+  "destination": {
+    "serviceID": "{destinationServiceId}",
+    "shareID": null
   }
-]
+}
 ```
 
 </Tab>
@@ -169,7 +171,7 @@ From the destination service, accept the replication (this action creates the vo
 - `shareReplicationId`: identifier of the replication, retrieved in the previous step
 - `share.name` *(optional)*: name of the destination volume
 - `share.protocol`: volume protocol (`NFS`)
-- `share.size`: volume size, in GB — **must be greater than or equal to** the size of the source volume
+- `share.size`: volume size, in GiB — **must be greater than or equal to** the size of the source volume
 - `share.description` *(optional)*: description of the volume
 - `share.mountPointName` *(optional)*: name of the mount point
 
@@ -183,7 +185,8 @@ The replication details then let you retrieve the identifier of the destination 
   "description": "",
   "status": "accepted",
   "replicaState": "out_of_sync",
-  "createdAt": "2025-12-05T13:18:00Z",
+  "progress": 0,
+  "createdAt": "2025-12-05T13:15:00Z",
   "source": {
     "serviceID": "{sourceServiceId}",
     "shareID": "{sourceShareId}"
@@ -218,8 +221,30 @@ Query the replication details route again to monitor the progress of the data co
 
 <Api version="v1" section="/storage" method="GET" route={"/storage/netapp/\{serviceName\}/shareReplication/\{shareReplicationId\}"} />
 
-- `replicaState: out_of_sync` — the synchronisation is in progress; the `progress` field shows how far it has advanced.
-- `replicaState: in_sync` — the two volumes are synchronised.
+```json
+{
+  "id": "{shareReplicationId}",
+  "description": "",
+  "status": "accepted",
+  "replicaState": "in_sync",
+  "progress": 100,
+  "createdAt": "2025-12-05T13:15:00Z",
+  "source": {
+    "serviceID": "{sourceServiceId}",
+    "shareID": "{sourceShareId}"
+  },
+  "destination": {
+    "serviceID": "{destinationServiceId}",
+    "shareID": "{destinationShareId}"
+  }
+}
+```
+
+The `replicaState` field can take the following values:
+
+- `out_of_sync` — the synchronisation is in progress; the `progress` field shows the percentage of data already replicated.
+- `in_sync` — the two volumes are synchronised.
+- `error` — the replication has encountered an error.
 
 :::info
 While the replication is active, any new write to the source volume temporarily sets `replicaState` back to `out_of_sync`, until the new data has been replicated.
@@ -228,7 +253,28 @@ While the replication is active, any new write to the source volume temporarily 
 </Tab>
 </Tabs>
 
-### Step 5 — Finalise the migration (cutover)
+### Step 5 — Finalize the migration (cutover)
+
+:::warning
+**Stop all writes to the source volume before the cutover**, by unmounting it from your clients.
+
+The cutover does not check whether the source volume is still in use, and it does not fail if it is. When you start it:
+
+1. A final transfer copies the data present on the source volume at that moment.
+2. If writes keep arriving, they stay on the source volume. The destination volume remains in the state of the last transfer.
+3. The replication link is removed and the destination volume becomes writable.
+
+The source volume is not switched to read-only and stays mounted on your clients. After the cutover, the two volumes are both writable and no longer linked: anything written to the source volume is not copied to the destination volume, and no error or alert notifies you of this.
+
+To migrate without losing data:
+
+1. Wait until the replication is **Synchronized** (`replicaState: in_sync`).
+2. Stop your applications and unmount the source volume from all your clients.
+3. Start the cutover.
+4. Mount the destination volume and check your data before restarting your applications.
+5. Delete the source volume once you have validated the migration.
+
+:::
 
 <Tabs>
 <Tab label="OVHcloud Console">
@@ -257,10 +303,35 @@ Once `replicaState` is `in_sync`, finalise the migration by cutting the replicat
 - `serviceName`: unique identifier of the destination service
 - `shareReplicationId`: identifier of the replication to finalise
 
-This action ends the replication (`status` changes to `completed` once the promotion is complete) and makes the destination volume independent.
+```json
+{
+  "id": "{shareReplicationId}",
+  "description": "",
+  "status": "cutting_over",
+  "replicaState": "in_sync",
+  "progress": 100,
+  "createdAt": "2025-12-05T13:15:00Z",
+  "source": {
+    "serviceID": "{sourceServiceId}",
+    "shareID": "{sourceShareId}"
+  },
+  "destination": {
+    "serviceID": "{destinationServiceId}",
+    "shareID": "{destinationShareId}"
+  }
+}
+```
+
+This action ends the replication and makes the destination volume independent: `status` changes to `cutting_over` while the promotion is in progress, then to `completed`.
 
 </Tab>
 </Tabs>
+
+### Cancel a replication
+
+To cancel a replication before the cutover, for example while it is pending approval or if it is in error, delete it from the API:
+
+<Api version="v1" section="/storage" method="DELETE" route={"/storage/netapp/\{serviceName\}/shareReplication/\{shareReplicationId\}"} />
 
 ## Expected result
 
@@ -268,11 +339,15 @@ This action ends the replication (`status` changes to `completed` once the promo
 - The replication link has ended; the two volumes evolve independently.
 - The source volume remains unchanged: you can delete it once you have validated the migration.
 
-To use the migrated volume, remount it on your clients from the vRack address of the new offer.
+To use the migrated volume:
+
+1. Recreate the access rules (ACLs) on the destination volume — see [Enterprise File Storage - Managing volume ACLs](/guides/storage-and-backup/file-storage/enterprise-file-storage/netapp-volume-acl).
+2. If needed, configure a snapshot policy — see [Enterprise File Storage - Manage your snapshot policies](/guides/storage-and-backup/file-storage/enterprise-file-storage/netapp-snapshot-policy).
+3. Remount the volume on your clients from the vRack address of the new offer — see [Enterprise File Storage - Connect a Public Cloud instance to an EFS Volume via vRack Private Network](/guides/storage-and-backup/file-storage/enterprise-file-storage/netapp-pci-connection-via-vrack) for Public Cloud instances.
 
 ## Go further
 
-[Managing Enterprise File Storage from the OVHcloud Control Panel](/guides/storage-and-backup/file-storage/enterprise-file-storage/netapp-control-panel)
+[Managing Enterprise File Storage from the OVHcloud Console](/guides/storage-and-backup/file-storage/enterprise-file-storage/netapp-control-panel)
 
 [Enterprise File Storage - Clone a volume](/guides/storage-and-backup/file-storage/enterprise-file-storage/netapp-clone-volume)
 
