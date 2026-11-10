@@ -87,7 +87,7 @@ required_version    = ">= 0.14.0" # Takes into account Terraform versions from 0
 
     ovh = {
       source  = "ovh/ovh"
-      version = ">= 2.1.0"
+      version = ">= 2.15.0"
     }
   }
 }
@@ -335,7 +335,7 @@ In this example we will attach a new storage volume to our first instance. Open 
 
 ```python
 # Create a resource for storage
-resource "openstack_blockstorage_volume_v2" "volume_to_add" {
+resource "openstack_blockstorage_volume_v3" "volume_to_add" {
   name = "simple_volume" # Volume name
   size = 10 # Volume size in GB
 }
@@ -344,8 +344,8 @@ resource "openstack_blockstorage_volume_v2" "volume_to_add" {
 resource "openstack_compute_volume_attach_v2" "attached" {
   # ID of openstack_compute_instance_v2 resource named test_terraform_instance
   instance_id = openstack_compute_instance_v2.test_terraform_instance.id
-  # ID of openstack_blockstorage_volume_v2 resource named volume_to_add
-  volume_id = openstack_blockstorage_volume_v2.volume_to_add.id
+  # ID of openstack_blockstorage_volume_v3 resource named volume_to_add
+  volume_id = openstack_blockstorage_volume_v3.volume_to_add.id
 }
 ```
 
@@ -386,26 +386,28 @@ variable "region" {
   project_id   = var.project_id
 }
 
- # Creating a private network
- resource "ovh_cloud_project_network_private" "network" {
+ # Creating a private network (one resource per region)
+ resource "ovh_cloud_network_private_vrack" "network" {
     service_name = var.service_name
     name         = "private_network" # Network name
-    regions      = [var.region]
+    region       = var.region
     vlan_id      = 168 # VLAN ID for vRack
     depends_on   = [ovh_vrack_cloudproject.vcp] # Depends on the vRack's association with the cloud project
  }
 
  # Creating a subnet using the previously created private network
- resource "ovh_cloud_project_network_private_subnet" "subnet" {
+ resource "ovh_cloud_network_private_vrack_subnet" "subnet" {
     service_name = var.service_name
-    # ID of the ovh_cloud_network_private resource named network
-    network_id   = ovh_cloud_project_network_private.network.id
-    start        = "192.168.168.100" # First IP of the subnet
-    end          = "192.168.168.200" # Last IP of the subnet
-    network      = "192.168.168.0/24" # Subnet IP address location
-    dhcp         = true # Enables DHCP
+    # ID of the ovh_cloud_network_private_vrack resource named network
+    network_id   = ovh_cloud_network_private_vrack.network.id
+    name         = "private_subnet" # Subnet name
+    cidr         = "192.168.168.0/24" # Subnet IP address range
+    allocation_pools = [
+      { start = "192.168.168.100", end = "192.168.168.200" } # First and last IPs handed out
+    ]
+    dhcp_enabled = true # Enables DHCP
     region       = var.region
-    no_gateway   = true # No default gateway
+    # Without gateway_ip, the subnet has no default gateway
  }
 
  # Creating an instance with 2 network interfaces
@@ -420,7 +422,7 @@ variable "region" {
         name    = "Ext-Net"
     }
    network {
-        name    = ovh_cloud_project_network_private.network.name
+        uuid    = ovh_cloud_network_private_vrack.network.id # ID of the private network
     }
  }
 ```
@@ -464,25 +466,27 @@ variable myregion {
 }
 
 # Creating a private network
-resource "ovh_cloud_project_network_private" "private_network" {
+resource "ovh_cloud_network_private_vrack" "private_network" {
   service_name  = var.service_name
   name          = "backend" # Network name
-  regions       = [var.myregion]
+  region        = var.myregion
   vlan_id       = 42 # vRack vlan ID
   depends_on    = [ovh_vrack_cloudproject.vcp] # Depends on vRack being associated with the cloud project
 }
 
 # Creating a private subnet
-resource "ovh_cloud_project_network_private_subnet" "private_subnet" {
-  # ID for the ovh_cloud_network_private resource named private_network
-  network_id    = ovh_cloud_project_network_private.private_network.id
+resource "ovh_cloud_network_private_vrack_subnet" "private_subnet" {
+  # ID of the ovh_cloud_network_private_vrack resource named private_network
+  network_id    = ovh_cloud_network_private_vrack.private_network.id
   service_name  = var.service_name
   region        = var.myregion
-  network       = "192.168.42.0/24" # Subnet IP
-  start         = "192.168.42.2" # First IP of the subnet
-  end           = "192.168.42.200" # Last IP of the subnet
-  dhcp          = false # Disabling DHCP
-  no_gateway    = true # No default gateway
+  name          = "backend_subnet" # Subnet name
+  cidr          = "192.168.42.0/24" # Subnet IP
+  allocation_pools = [
+    { start = "192.168.42.2", end = "192.168.42.200" } # First and last IPs of the subnet
+  ]
+  dhcp_enabled  = false # Disabling DHCP
+  # Without gateway_ip, the subnet has no default gateway
 }
 
 # Search for the latest Archlinux image
@@ -509,16 +513,16 @@ resource "openstack_compute_instance_v2" "front" {
     name = "Ext-Net" # Public network interface name
   }
   network {
-    # Private network interface name
-    name = ovh_cloud_project_network_private.private_network.name
+    # Private network ID
+    uuid = ovh_cloud_network_private_vrack.private_network.id
     # IP address taken from the list defined earlier
     fixed_ip_v4 = element(var.front_private_ip, count.index)
   }
-  depends_on = [ovh_cloud_project_network_private_subnet.private_subnet] # Depends on private network
+  depends_on = [ovh_cloud_network_private_vrack_subnet.private_subnet] # Depends on private network
 }
 
 # Create an attachable storage device for the backup (volume)
-resource "openstack_blockstorage_volume_v2" "backup" {
+resource "openstack_blockstorage_volume_v3" "backup" {
   name     = "backup_disk" # Name of storage device
   size     = 10 # Size
 }
@@ -531,7 +535,7 @@ resource "openstack_compute_instance_v2" "back" {
   image_id        = data.openstack_images_image_v2.archlinux.id # Instance image ID
   security_groups = ["default"] # Adds the instance to the security group
   network {
-    name        = ovh_cloud_project_network_private.private_network.name # Private network name
+    uuid        = ovh_cloud_network_private_vrack.private_network.id # Private network ID
     fixed_ip_v4 = "192.168.42.150" # Private IP address chosen arbitrarily
   }
   # Bootable storage device containing the OS
@@ -553,13 +557,13 @@ resource "openstack_compute_instance_v2" "back" {
   }
   # Previously created storage device
   block_device {
-    uuid                  = openstack_blockstorage_volume_v2.backup.id # Storage Device ID
+    uuid                  = openstack_blockstorage_volume_v3.backup.id # Storage Device ID
     source_type           = "volume" # Source type
     destination_type      = "volume" # Destination
     boot_index            = 2 # Boot order
     delete_on_termination = true # The device will be deleted when the instance is deleted
   }
-  depends_on = [ovh_cloud_project_network_private_subnet.private_subnet] # Depends on private network
+  depends_on = [ovh_cloud_network_private_vrack_subnet.private_subnet] # Depends on private network
 }
 ```
 
@@ -600,9 +604,10 @@ Once this validation is completed, you will be able to create additional project
 Create a file named `project.tf` and enter the following lines:
 
 ```python
+data "ovh_me" "myaccount" {}
+
 data "ovh_order_cart" "cart" {
-  ovh_subsidiary = "fr"
-  description    = "Use the French OVH cart by default"
+  ovh_subsidiary = data.ovh_me.myaccount.ovh_subsidiary
 }
 
 data "ovh_order_cart_product_plan" "cloud" {
@@ -615,7 +620,6 @@ data "ovh_order_cart_product_plan" "cloud" {
 resource "ovh_cloud_project" "cloud" {
   ovh_subsidiary = data.ovh_order_cart.cart.ovh_subsidiary
   description    = var.project_description
-  payment_mean   = "fidelity"
 
   plan {
     duration     = data.ovh_order_cart_product_plan.cloud.selected_price.0.duration
