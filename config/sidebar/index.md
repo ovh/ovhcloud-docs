@@ -2517,7 +2517,7 @@
             + [Introduction to OVHcloud Connect](network/ovhcloud-connect/introduction)
             + [Glossary](network/ovhcloud-connect/glossary)
             + [Providers](network/ovhcloud-connect/providers)
-            + [PoPs and regions](network/ovhcloud-connect/pop-locations-regions)
+            + [PoPs and Regions](network/ovhcloud-connect/pop-locations-regions)
             + [Multi-AZ architectures](network/ovhcloud-connect/multi-az)
             + [Automation](network/ovhcloud-connect/automation)
             + [SLAs](network/ovhcloud-connect/slas)
