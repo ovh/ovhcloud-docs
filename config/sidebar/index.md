@@ -2520,7 +2520,7 @@
             + [Providers](network/ovhcloud-connect/providers)
             + [PoPs and Regions](network/ovhcloud-connect/pop-locations-regions)
             + [Multi-AZ architectures](network/ovhcloud-connect/multi-az)
-            + [Automate OVHcloud with API, CLI, and Terraform](network/ovhcloud-connect/automation)
+            + [Automate with API, CLI, and Terraform](network/ovhcloud-connect/automation)
             + [Redundant Architectures & SLAs](network/ovhcloud-connect/slas)
             + [Prerequisites & Limitations](network/ovhcloud-connect/limits)
         + [Getting started](network-ovhcloud-connect-getting-started)
