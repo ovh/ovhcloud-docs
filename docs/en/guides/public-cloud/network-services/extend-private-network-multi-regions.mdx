@@ -1,8 +1,10 @@
 ---
 title: How to extend a private OVHcloud network across Public Cloud regions
 description: Learn how to configure a multi-region OVHcloud private network, manage VLANs and IP pools to prevent conflicts, and integrate with other OVHcloud products
-lastUpdated: 2026-11-04
+lastUpdated: 2026-11-23
 ---
+
+import Api from '@components/Api';
 
 import { Tab, Tabs } from '@rspress/core/theme';
 
@@ -117,61 +119,123 @@ Add the Public Cloud project to a vRack. In the OVHcloud Console, open **Bare Me
 
 You should now see a single VLAN stretched across multiple regions, each with its own IP pool.
   </Tab>
-  <Tab label="Terraform">
-    :::info
-    **Required:** OVHcloud application key configured in your environment variables.
+  <Tab label="OVHcloud API">
+    With the API v2, a private network belongs to one region: create one private network per region with the **same** `vlanId`, then its subnet with a dedicated allocation pool.
 
-    :::
+    **1\. Create the private network in each region**
 
-    
-    **1\. Create a main Terraform configuration file (e.g., `main.tf`) with the following content:**
-    
-    ```hcl
-    resource "ovh_cloud_project_network_private" "private-net" {
-     name    = "stretch-private-network-vlan-${var.private_network_vlan_id}"
-     vlan_id = var.private_network_vlan_id
-     regions = var.regions
-    }
-    
-    resource "ovh_cloud_project_network_private_subnet_v2" "private-subnet" {
-      count             = length(var.regions)
-      name              = "stretch-private-subnet-vlan-${var.private_network_vlan_id}"
-      network_id        = tolist(ovh_cloud_project_network_private.private-net.regions_attributes[*].openstackid)[count.index]
-      region            = element(var.regions, count.index)
-      gateway_ip        = "10.${var.private_network_vlan_id}.${count.index + 1}.1"
-      cidr              = "10.${var.private_network_vlan_id}.0.0/16"
-      dns_nameservers   = ["213.186.33.99"]
-      dhcp              = true
-      enable_gateway_ip = true
-    
-      allocation_pools {
-        start = "10.${var.private_network_vlan_id}.${count.index + 1}.2"
-        end   = "10.${var.private_network_vlan_id}.${count.index + 1}.254"
+    <Api version="v2" section="/publicCloud" method="POST" route={"/publicCloud/project/\{projectId\}/network"} />
+
+    ```json
+    {
+      "targetSpec": {
+        "name": "stretch-private-network-vlan-1",
+        "location": { "region": "RBX-A" },
+        "vlanId": 1
       }
     }
     ```
-    
-    **2\. Create a variables file (e.g., `variables.tf`) with the following content:**
-    
+
+    Repeat the call for each region (for example `GRA11`), with the same `vlanId`.
+
+    **2\. Create the subnet of each region**
+
+    <Api version="v2" section="/publicCloud" method="POST" route={"/publicCloud/project/\{projectId\}/network/\{networkId\}/subnet"} />
+
+    ```json
+    {
+      "targetSpec": {
+        "name": "stretch-private-subnet-vlan-1",
+        "location": { "region": "RBX-A" },
+        "cidr": "10.1.0.0/16",
+        "gatewayIp": "10.1.1.1",
+        "dhcpEnabled": true,
+        "dnsNameservers": ["213.186.33.99"],
+        "allocationPools": [{ "start": "10.1.1.2", "end": "10.1.1.254" }]
+      }
+    }
+    ```
+
+    Use the same `cidr` in every region, but a distinct `allocationPools` range and `gatewayIp` per region (for example `10.1.2.2`-`10.1.2.254` and `10.1.2.1` for the second region).
+  </Tab>
+  <Tab label="OVHcloud CLI">
+    With the [OVHcloud CLI](/guides/manage-and-operate/cli/getting-started): create one private network per region with the same VLAN ID, then its subnet with a dedicated allocation pool.
+
+    ```bash
+    # RBX-A: allocation pool 10.1.1.2 - 10.1.1.254
+    ovhcloud cloud network private vrack create RBX-A --cloud-project <project_id> \
+      --name stretch-private-network-vlan-1 --vlan-id 1 --wait
+    ovhcloud cloud network private vrack subnet create <network_id_rbx> --cloud-project <project_id> \
+      --name stretch-private-subnet-vlan-1 --cidr 10.1.0.0/16 --gateway-ip 10.1.1.1 \
+      --dhcp-enabled --dns-nameservers 213.186.33.99 --allocation-pools 10.1.1.2:10.1.1.254 --wait
+
+    # GRA11: allocation pool 10.1.2.2 - 10.1.2.254
+    ovhcloud cloud network private vrack create GRA11 --cloud-project <project_id> \
+      --name stretch-private-network-vlan-1 --vlan-id 1 --wait
+    ovhcloud cloud network private vrack subnet create <network_id_gra> --cloud-project <project_id> \
+      --name stretch-private-subnet-vlan-1 --cidr 10.1.0.0/16 --gateway-ip 10.1.2.1 \
+      --dhcp-enabled --dns-nameservers 213.186.33.99 --allocation-pools 10.1.2.2:10.1.2.254 --wait
+    ```
+  </Tab>
+  <Tab label="Terraform">
+    See the guide [How to use Terraform](/guides/public-cloud/cross-functional/how-to-use-terraform) for the provider setup.
+
+    **1\. Create a main Terraform configuration file (e.g., `main.tf`) with the following content:**
+
     ```hcl
+    resource "ovh_cloud_network_private_vrack" "private-net" {
+      count        = length(var.regions)
+      service_name = var.service_name
+      name         = "stretch-private-network-vlan-${var.private_network_vlan_id}"
+      vlan_id      = var.private_network_vlan_id
+      region       = element(var.regions, count.index)
+    }
+
+    resource "ovh_cloud_network_private_vrack_subnet" "private-subnet" {
+      count           = length(var.regions)
+      service_name    = var.service_name
+      network_id      = ovh_cloud_network_private_vrack.private-net[count.index].id
+      name            = "stretch-private-subnet-vlan-${var.private_network_vlan_id}"
+      region          = element(var.regions, count.index)
+      gateway_ip      = "10.${var.private_network_vlan_id}.${count.index + 1}.1"
+      cidr            = "10.${var.private_network_vlan_id}.0.0/16"
+      dns_nameservers = ["213.186.33.99"]
+      dhcp_enabled    = true
+
+      allocation_pools = [
+        {
+          start = "10.${var.private_network_vlan_id}.${count.index + 1}.2"
+          end   = "10.${var.private_network_vlan_id}.${count.index + 1}.254"
+        },
+      ]
+    }
+    ```
+
+    **2\. Create a variables file (e.g., `variables.tf`) with the following content:**
+
+    ```hcl
+    variable service_name {
+      type = string
+    }
+
     variable regions {
       type    = list
       default = ["RBX-A", "GRA11"]
     }
-    
+
     variable private_network_vlan_id {
-      type    = string
-      default = "1"
+      type    = number
+      default = 1
     }
     ```
-    
+
     **3\. Apply the configuration:**
-    
+
     ```bash
     terraform apply
     ```
-    
-    Terraform will create the private network, subnets, and IP allocation pools in each region as defined.
+
+    Terraform will create one private network per region with the same VLAN ID, and its subnet with a dedicated IP allocation pool.
   </Tab>
   <Tab label="OpenStack CLI">
     :::info
@@ -261,6 +325,52 @@ The Public Cloud project and Bare Metal server must be added to the same vRack. 
 
     :::
 
+  </Tab>
+  <Tab label="OVHcloud API">
+    Create the private network and its subnet in the region of the DHCP service, with DHCP enabled and an allocation pool for the Bare Metal servers:
+
+    <Api version="v2" section="/publicCloud" method="POST" route={"/publicCloud/project/\{projectId\}/network"} />
+
+    ```json
+    {
+      "targetSpec": {
+        "name": "stretch-private-network-vlan-1",
+        "location": { "region": "RBX-A" },
+        "vlanId": 1
+      }
+    }
+    ```
+
+    <Api version="v2" section="/publicCloud" method="POST" route={"/publicCloud/project/\{projectId\}/network/\{networkId\}/subnet"} />
+
+    ```json
+    {
+      "targetSpec": {
+        "name": "stretch-private-subnet-vlan-1",
+        "location": { "region": "RBX-A" },
+        "cidr": "10.1.0.0/16",
+        "gatewayIp": "10.1.0.1",
+        "dhcpEnabled": true,
+        "dnsNameservers": ["213.186.33.99"],
+        "allocationPools": [{ "start": "10.1.0.2", "end": "10.1.254.254" }]
+      }
+    }
+    ```
+
+    The Bare Metal server then gets its address from this DHCP service once its private interface is in the same VLAN (see the **OVHcloud Console and Horizon** tab).
+  </Tab>
+  <Tab label="OVHcloud CLI">
+    With the [OVHcloud CLI](/guides/manage-and-operate/cli/getting-started):
+
+    ```bash
+    ovhcloud cloud network private vrack create RBX-A --cloud-project <project_id> \
+      --name stretch-private-network-vlan-1 --vlan-id 1 --wait
+    ovhcloud cloud network private vrack subnet create <network_id> --cloud-project <project_id> \
+      --name stretch-private-subnet-vlan-1 --cidr 10.1.0.0/16 --gateway-ip 10.1.0.1 \
+      --dhcp-enabled --dns-nameservers 213.186.33.99 --allocation-pools 10.1.0.2:10.1.254.254 --wait
+    ```
+
+    The Bare Metal server then gets its address from this DHCP service once its private interface is in the same VLAN.
   </Tab>
   <Tab label="Terraform">
     :::info
