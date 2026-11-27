@@ -2523,6 +2523,7 @@
             + [Automate with API, CLI, and Terraform](network/ovhcloud-connect/automation)
             + [Redundant Architectures & SLAs](network/ovhcloud-connect/slas)
             + [Prerequisites & Limitations](network/ovhcloud-connect/limits)
+            + [Pricing & Billing](network/ovhcloud-connect/pricing-billing)
         + [Getting started](network-ovhcloud-connect-getting-started)
             + [Quick start: Direct connection to OVHcloud](network/ovhcloud-connect/occ-direct-control-panel-setup)
             + [Quick start: Connection to OVHcloud with a provider](network/ovhcloud-connect/occ-provider-control-panel-setup)
