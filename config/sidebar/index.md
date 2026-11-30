@@ -660,8 +660,8 @@
             + [OPCP Admin Console](hosted-private-cloud/opcp/admin-console-getting-started)
             + [OPCP Cloud Console](hosted-private-cloud/opcp/cloud-console-getting-started)
             + [Compute and Block Storage](hosted-private-cloud-hosted-private-cloud-opcp-cloud-store-compute-block-storage)
-                + [Deploying and scaling Compute and Block Storage](hosted-private-cloud/opcp/compute-block-storage-admin-console)
-                + [Using Compute and Block Storage](hosted-private-cloud/opcp/compute-block-storage-cloud-console)
+                + [Deploying and scaling Compute and Block Storage on OPCP](hosted-private-cloud/opcp/compute-block-storage-admin-console){label=Deploying and scaling Compute and Block Storage}
+                + [Using Compute and Block Storage on OPCP](hosted-private-cloud/opcp/compute-block-storage-cloud-console){label=Using Compute and Block Storage}
         + [Additional resources](hosted-private-cloud-hosted-private-cloud-opcp-additional-resources)
             + [OPCP Core compatibility matrix](hosted-private-cloud/opcp/opcp-compatibility-matrix)
             + [Object Storage features and specifications on OPCP](hosted-private-cloud/opcp/s3-opcp-limitations)
