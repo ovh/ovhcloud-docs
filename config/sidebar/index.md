@@ -659,10 +659,13 @@
             + [Getting started with Cloud Store](hosted-private-cloud/opcp/cloudstore-getting-started)
             + [OPCP Admin Console](hosted-private-cloud/opcp/admin-console-getting-started)
             + [OPCP Cloud Console](hosted-private-cloud/opcp/cloud-console-getting-started)
+            + [Compute and Block Storage](hosted-private-cloud-hosted-private-cloud-opcp-cloud-store-compute-block-storage)
+                + [Deploying and scaling Compute and Block Storage on OPCP](hosted-private-cloud/opcp/compute-block-storage-admin-console){label=Deploying and scaling Compute and Block Storage}
+                + [Using Compute and Block Storage on OPCP](hosted-private-cloud/opcp/compute-block-storage-cloud-console){label=Using Compute and Block Storage}
             + [Observability](hosted-private-cloud-hosted-private-cloud-opcp-cloud-store-observability)
-                + [Deploying the Observability service on OPCP](hosted-private-cloud/opcp/observability-admin-console)
-                + [Using the Observability service on OPCP](hosted-private-cloud/opcp/observability-cloud-console)
-                + [Sending and reading data with the OPCP Observability gateway](hosted-private-cloud/opcp/observability-gateway)
+                + [Deploying the Observability service on OPCP](hosted-private-cloud/opcp/observability-admin-console){label=Deploying the Observability service}
+                + [Using the Observability service on OPCP](hosted-private-cloud/opcp/observability-cloud-console){label=Using the Observability service}
+                + [Sending and reading data with the OPCP Observability gateway](hosted-private-cloud/opcp/observability-gateway){label=Sending and reading data with the Observability gateway}
         + [Additional resources](hosted-private-cloud-hosted-private-cloud-opcp-additional-resources)
             + [OPCP Core compatibility matrix](hosted-private-cloud/opcp/opcp-compatibility-matrix)
             + [Object Storage features and specifications on OPCP](hosted-private-cloud/opcp/s3-opcp-limitations)
