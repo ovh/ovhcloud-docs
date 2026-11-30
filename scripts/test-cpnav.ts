@@ -244,6 +244,14 @@ const pair = [
 ];
 check('gate wraps a pair at root level', gateTree([...pair]) === 1);
 check(
+  'gate wraps the Console twin of a zoned key',
+  gateTree([
+    markerNode('/* CP-NAV-START:web-zimbra-console */'),
+    { type: 'paragraph', children: [{ type: 'text', value: 'bullets' }] },
+    markerNode('/* CP-NAV-END:web-zimbra-console */'),
+  ]) === 1,
+);
+check(
   'gate wraps a pair nested inside a hand-written <Region>',
   gateTree([
     {
