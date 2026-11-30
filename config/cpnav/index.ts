@@ -15,6 +15,7 @@ import { accountMessages } from './keys/account-messages';
 import { accountMessagesConsole } from './keys/account-messages-console';
 import { accountProfile } from './keys/account-profile';
 import { accountProfileConsole } from './keys/account-profile-console';
+import { accountContractsConsole } from './keys/account-contracts-console';
 import { accountSecurity } from './keys/account-security';
 import { accountSecurityConsole } from './keys/account-security-console';
 import { accountSecurityIpConsole } from './keys/account-security-ip-console';
@@ -39,11 +40,13 @@ import { iamPoliciesConsole } from './keys/iam-policies-console';
 import { iamSamlSso } from './keys/iam-saml-sso';
 import { iamSamlSsoConsole } from './keys/iam-saml-sso-console';
 import { iamServiceAccounts } from './keys/iam-service-accounts';
+import { iamSshKeysConsole } from './keys/iam-ssh-keys-console';
 import { iamServiceAccountsConsole } from './keys/iam-service-accounts-console';
 import { iamTagManagement } from './keys/iam-tag-management';
 import { iamTagManagementConsole } from './keys/iam-tag-management-console';
 import { logsDataPlatform } from './keys/logs-data-platform';
 import { logsDataPlatformConsole } from './keys/logs-data-platform-console';
+import { networkCdnConsole } from './keys/network-cdn-console';
 import { networkGlobalLoadBalancerConsole } from './keys/network-global-load-balancer-console';
 import { networkLoadBalancer } from './keys/network-load-balancer';
 import { networkLoadBalancerConsole } from './keys/network-load-balancer-console';
@@ -51,6 +54,8 @@ import { networkOvhcloudConnect } from './keys/network-ovhcloud-connect';
 import { networkPublicIp } from './keys/network-public-ip';
 import { networkPublicIpConsole } from './keys/network-public-ip-console';
 import { networkSecurityDashboard } from './keys/network-security-dashboard';
+import { networkSecurityDashboardConsole } from './keys/network-security-dashboard-console';
+import { networkSslGatewayConsole } from './keys/network-ssl-gateway-console';
 import { networkVrack } from './keys/network-vrack';
 import { networkVrackConsole } from './keys/network-vrack-console';
 import { networkVrackServices } from './keys/network-vrack-services';
@@ -61,7 +66,9 @@ import { privatecloudHycu } from './keys/privatecloud-hycu';
 import { privatecloudHycuConsole } from './keys/privatecloud-hycu-console';
 import { privatecloudManagedBackupVmware } from './keys/privatecloud-managed-backup-vmware';
 import { privatecloudNutanix } from './keys/privatecloud-nutanix';
+import { privatecloudNutanixConsole } from './keys/privatecloud-nutanix-console';
 import { privatecloudSapHana } from './keys/privatecloud-sap-hana';
+import { privatecloudSapHanaConsole } from './keys/privatecloud-sap-hana-console';
 import { privatecloudVeeamEnterprise } from './keys/privatecloud-veeam-enterprise';
 import { privatecloudVeeamEnterpriseConsole } from './keys/privatecloud-veeam-enterprise-console';
 import { privatecloudVmwareVcf } from './keys/privatecloud-vmware-vcf';
@@ -146,6 +153,7 @@ import { storageEnterpriseFileStorage } from './keys/storage-enterprise-file-sto
 import { storageEnterpriseFileStorageConsole } from './keys/storage-enterprise-file-storage-console';
 import { storageNasHa } from './keys/storage-nas-ha';
 import { storageNasHaConsole } from './keys/storage-nas-ha-console';
+import { storageNasHaPrivateConsole } from './keys/storage-nas-ha-private-console';
 import { telecomOtb } from './keys/telecom-otb';
 import { telecomOtbConsole } from './keys/telecom-otb-console';
 import { telecomSms } from './keys/telecom-sms';
@@ -221,7 +229,9 @@ export const CPNAV_KEYS: Record<string, CpNavKey> = {
   'privatecloud-vmware-vcf': privatecloudVmwareVcf,
   'privatecloud-vmware-vcf-console': privatecloudVmwareVcfConsole,
   'privatecloud-nutanix': privatecloudNutanix,
+  'privatecloud-nutanix-console': privatecloudNutanixConsole,
   'privatecloud-sap-hana': privatecloudSapHana,
+  'privatecloud-sap-hana-console': privatecloudSapHanaConsole,
   'privatecloud-veeam-enterprise': privatecloudVeeamEnterprise,
   'privatecloud-veeam-enterprise-console': privatecloudVeeamEnterpriseConsole,
   'privatecloud-hycu': privatecloudHycu,
@@ -320,6 +330,7 @@ export const CPNAV_KEYS: Record<string, CpNavKey> = {
   'network-vrack-console': networkVrackConsole,
   'network-vrack-services': networkVrackServices,
   'network-vrack-services-console': networkVrackServicesConsole,
+  'storage-nas-ha-private-console': storageNasHaPrivateConsole,
   'network-ovhcloud-connect': networkOvhcloudConnect,
   'network-public-ip': networkPublicIp,
   'network-public-ip-console': networkPublicIpConsole,
@@ -327,6 +338,9 @@ export const CPNAV_KEYS: Record<string, CpNavKey> = {
   'network-load-balancer-console': networkLoadBalancerConsole,
   'network-global-load-balancer-console': networkGlobalLoadBalancerConsole,
   'network-security-dashboard': networkSecurityDashboard,
+  'network-security-dashboard-console': networkSecurityDashboardConsole,
+  'network-cdn-console': networkCdnConsole,
+  'network-ssl-gateway-console': networkSslGatewayConsole,
   // --- Telecom -------------------------------------------------------------------------
   'telecom-voip-fax': telecomVoipFax,
   'telecom-voip-fax-console': telecomVoipFaxConsole,
@@ -346,6 +360,7 @@ export const CPNAV_KEYS: Record<string, CpNavKey> = {
   'iam-service-accounts': iamServiceAccounts,
   'iam-service-accounts-console': iamServiceAccountsConsole,
   'iam-policies': iamPolicies,
+  'iam-ssh-keys-console': iamSshKeysConsole,
   'iam-policies-console': iamPoliciesConsole,
   'iam-tag-management': iamTagManagement,
   'iam-tag-management-console': iamTagManagementConsole,
@@ -362,6 +377,7 @@ export const CPNAV_KEYS: Record<string, CpNavKey> = {
   'account-carbon-console': accountCarbonConsole,
   'account-profile': accountProfile,
   'account-profile-console': accountProfileConsole,
+  'account-contracts-console': accountContractsConsole,
   'account-security': accountSecurity,
   'account-security-console': accountSecurityConsole,
   'account-security-ip-console': accountSecurityIpConsole,
