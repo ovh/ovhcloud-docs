@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026.12.01.2
+
+### Fixes
+
+#### All regions
+- **sidebar:** make the US Network copies identical
+
+### Documentation
+- EU: 1 guides across it
+- US: 2 guides across en
+
 ## 2026.12.01.1
 
 ### Features
@@ -14,7 +25,7 @@
 - **scripts:** make page:create and page:delete edit index.md
 
 ### Documentation
-- EU: 331 guides across de, en, es, fr, it, pl, pt
+- EU: 332 guides across de, en, es, fr, it, pl, pt
 
 ## 2026.12.01
 

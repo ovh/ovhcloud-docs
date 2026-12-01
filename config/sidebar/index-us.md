@@ -374,12 +374,11 @@
                         + [Configuring vRack for Public Cloud](public-cloud/network-services/configure-vrack)
                         + [Configuring a public IP block in a vRack on a Public Cloud instance](public-cloud/network-services/configure-ip-block-vrack-instance)
         + [vRack Services](products/network-vrack-services)
+            + [vRack Services - Exposing a Managed Service on your vRack](network/vrack-services/global)
             + [Manage Server-IP associations in vRack Services](network/vrack-services/server-ip-associations)
         + [Troubleshooting](network-troubleshooting)
             + [How can I find out if my IP address is managed by OVHcloud?](network/whois-ip)
             + [Using networking tools available to OVHcloud customers](network/network-tools)
-        + [vRack Services](products/network-vrack-services)
-            + [vRack Services - Exposing a Managed Service on your vRack](network/vrack-services/global)
 + Hosted Private Cloud{landing=hosted-private-cloud}
     + [Public VCF as-a-Service](products/hosted-private-cloud-public-vcf-aas){landing=hosted-private-cloud/public-vcf-aas/landing-page-public-vcf-aas}
         + [Key concepts](hosted-private-cloud-public-vcf-aas-key-concepts)
@@ -593,6 +592,8 @@
             + [Troubleshooting](network-additional-ip-troubleshooting)
                 + [Delisting blocklisted IP addresses](network/additional-ip/blocklist-ip-delist)
                 + [Enabling IPs After Anti-Hack Flags](network/additional-ip/enabling-ips-after-anti-hack-flags)
+        + [BGP Service](network-bgp)
+            + [BGP Service configuration](network/bgp-service/bgp-service-config)
         + [Bring Your Own IP](products/network-bring-your-own-ip)
             + [How to use the Bring Your Own IP BYOIP feature](network/bring-your-own-ip/bring-your-own-ip)
         + [Load Balancer](products/network-load-balancer){landing=network/load-balancer/landing-page-load-balancer}
@@ -683,6 +684,7 @@
                         + [Configuring vRack for Public Cloud](public-cloud/network-services/configure-vrack)
                         + [Configuring a public IP block in a vRack on a Public Cloud instance](public-cloud/network-services/configure-ip-block-vrack-instance)
         + [vRack Services](products/network-vrack-services)
+            + [vRack Services - Exposing a Managed Service on your vRack](network/vrack-services/global)
             + [Manage Server-IP associations in vRack Services](network/vrack-services/server-ip-associations)
         + [Troubleshooting](network-troubleshooting)
             + [How can I find out if my IP address is managed by OVHcloud?](network/whois-ip)
@@ -866,6 +868,7 @@
         + [Configuration](public-cloud-network-services-configuration)
             + [Private Network](public-cloud-network-services-configuration-private-network)
                 + [How to share a private network between two Public Cloud projects](public-cloud/network-services/create-share-private-network)
+                + [How to extend a private OVHcloud network across Public Cloud regions](public-cloud/network-services/extend-private-network-multi-regions)
                 + [Update a subnet properties](public-cloud/network-services/update-subnet-properties)
                 + [Changing the MTU size for existing networks using OpenStack CLI/API](public-cloud/network-services/change-mtu-size-existing-public-cloud-network-using-openstack-cli-api)
             + [Load Balancer](public-cloud-network-services-configuration-load-balancer)
