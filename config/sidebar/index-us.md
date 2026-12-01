@@ -866,6 +866,7 @@
         + [Configuration](public-cloud-network-services-configuration)
             + [Private Network](public-cloud-network-services-configuration-private-network)
                 + [How to share a private network between two Public Cloud projects](public-cloud/network-services/create-share-private-network)
+                + [How to extend a private OVHcloud network across Public Cloud regions](public-cloud/network-services/extend-private-network-multi-regions)
                 + [Update a subnet properties](public-cloud/network-services/update-subnet-properties)
                 + [Changing the MTU size for existing networks using OpenStack CLI/API](public-cloud/network-services/change-mtu-size-existing-public-cloud-network-using-openstack-cli-api)
             + [Load Balancer](public-cloud-network-services-configuration-load-balancer)
