@@ -545,7 +545,6 @@
                     + [Maintaining VMware on OVHcloud maintenance operations](hosted-private-cloud/powered-by-vmware/vmware-maintenance)
                     + [Rescheduling a maintenance on your Hosted Private Cloud](hosted-private-cloud/powered-by-vmware/maintenance-rescheduling)
                     + [Updating ESXi hosts with vLCM](hosted-private-cloud/powered-by-vmware/vmware-update-esxi-vlcm)
-                    + [VMware Update Manager](hosted-private-cloud/powered-by-vmware/use-vmware-update-manager)
                     + [Extend Volume in vSphere and in OS](hosted-private-cloud/powered-by-vmware/extend-disk)
                     + [Testing a temporary host loss by enabling resilience mode](hosted-private-cloud/powered-by-vmware/vsphere-resilience-mode)
                 + [Monitoring and Logs](hosted-private-cloud-managed-vmware-troubleshooting-logs)
@@ -658,6 +657,9 @@
             + [Getting started with Cloud Store](hosted-private-cloud/opcp/cloudstore-getting-started)
             + [OPCP Admin Console](hosted-private-cloud/opcp/admin-console-getting-started)
             + [OPCP Cloud Console](hosted-private-cloud/opcp/cloud-console-getting-started)
+            + [Compute and Block Storage](hosted-private-cloud-hosted-private-cloud-opcp-cloud-store-compute-block-storage)
+                + [Deploying and scaling Compute and Block Storage on OPCP](hosted-private-cloud/opcp/compute-block-storage-admin-console){label=Deploying and scaling Compute and Block Storage}
+                + [Using Compute and Block Storage on OPCP](hosted-private-cloud/opcp/compute-block-storage-cloud-console){label=Using Compute and Block Storage}
         + [Additional resources](hosted-private-cloud-hosted-private-cloud-opcp-additional-resources)
             + [OPCP Core compatibility matrix](hosted-private-cloud/opcp/opcp-compatibility-matrix)
             + [Object Storage features and specifications on OPCP](hosted-private-cloud/opcp/s3-opcp-limitations)

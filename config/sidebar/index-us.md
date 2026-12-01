@@ -1024,7 +1024,7 @@
                 + [MongoDB® - Connect with CLI](public-cloud/databases/mongodb-connect-cli)
                 + [MongoDB® - Connect with PHP](public-cloud/databases/mongodb-connect-php)
                 + [MongoDB® - Connect with Python](public-cloud/databases/mongodb-connect-python)
-                + [MongoDB® - Getting started](public-cloud/databases/mongodb-getting-started-discovery)
+                + [MongoDB® - Getting started](public-cloud/databases/mongodb-getting-started)
                 + [MongoDB® - Configure an instance to accept incoming connections](public-cloud/databases/mongodb-configure-instance-accept-incoming-connections)
                 + [MongoDB® - Connect with MongoDB Compass](public-cloud/databases/mongodb-connect-mongodb-compass)
                 + [MongoDB® - Monitoring a MongoDB cluster](public-cloud/databases/mongodb-monitoring-cluster)
