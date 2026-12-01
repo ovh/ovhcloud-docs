@@ -2453,6 +2453,7 @@
         + [Internet access](products/web-cloud-internet-internet-access){landing=web-cloud/internet/internet-access/landing-page-internet-access}
             + [Key concepts](web-cloud-internet-internet-access-key-concepts)
                 + [La desserte interne](web-cloud/internet/internet-access/la-desserte-interne)
+                + [Comprendre le cycle de vie d'une commande FTTH](web-cloud/internet/internet-access/cycle-de-vie-des-commandes-ftth)
                 + [Comprendre le cycle de vie des commandes FTTE et FTTO](web-cloud/internet/internet-access/cycle-de-vie-des-commandes-ftte-ftto)
             + [Getting started](web-cloud-internet-internet-access-getting-started)
                 + [FAQ](web-cloud/internet/internet-access/faq)
