@@ -53,6 +53,7 @@ function renderLocation(
   location: Pick<CpNavLocation, 'route' | 'linkKey'>,
   locale: Locale,
   withSubLabel: boolean,
+  inConsole = false,
 ): string {
   const frame = CPNAV_FRAME[locale];
   const lines: string[] = [];
@@ -82,7 +83,7 @@ function renderLocation(
       );
     }
     const anchor = location.route
-      ? `<ManagerLink to="${location.route}">${text.product}</ManagerLink>`
+      ? `<ManagerLink${inConsole ? ' console' : ''} to="${location.route}">${text.product}</ManagerLink>`
       : `[${text.product}](/links/${location.linkKey})`;
     lines.push(`- **${frame.directLink}** ${anchor}`);
   }
@@ -137,6 +138,7 @@ export function renderEntries(
       location,
       universeCrumb,
       key,
+      inConsole: entry.console === true,
     }));
   });
 
@@ -144,21 +146,38 @@ export function renderEntries(
   // one — whether they come from several keys or from one key with several locations.
   const withSubLabel = forceSubLabel || entries.length > 1;
 
-  const rendered = entries.map(({ location, universeCrumb, key }) => {
-    const text = resolve(location.text, locale);
-    if (!text) {
-      throw new Error(`[cpnav] key "${key}" has no text for any locale.`);
-    }
-    return renderLocation(text, universeCrumb, location, locale, withSubLabel);
-  });
+  const rendered = entries.map(
+    ({ location, universeCrumb, key, inConsole }) => {
+      const text = resolve(location.text, locale);
+      if (!text) {
+        throw new Error(`[cpnav] key "${key}" has no text for any locale.`);
+      }
+      return renderLocation(
+        text,
+        universeCrumb,
+        location,
+        locale,
+        withSubLabel,
+        inConsole,
+      );
+    },
+  );
 
   return rendered.join('\n\n');
+}
+
+/** The Console heading only when every key is in the Console, else the Control Panel one. */
+function headingFor(keys: readonly string[], locale: Locale): string {
+  const frame = CPNAV_FRAME[locale];
+  return keys.every((key) => CPNAV_KEYS[key].console)
+    ? frame.consoleHeading
+    : frame.heading;
 }
 
 /** Heading plus bullets, no fence. */
 export function renderBody(keys: readonly string[], locale: Locale): string {
   return [
-    `### ${CPNAV_FRAME[locale].heading}`,
+    `### ${headingFor(keys, locale)}`,
     '',
     renderEntries(keys, locale),
   ].join('\n');
@@ -190,12 +209,11 @@ export function renderBlock(keys: readonly string[], locale: Locale): string {
     return `\n${open}\n---\n\n${renderBody(keys, locale)}\n\n---\n${close}\n`;
   }
 
-  const frame = CPNAV_FRAME[locale];
   const perKey = keys.map((key) => {
     const { open, close } = renderMarkers([key]);
     return `${open}\n${renderEntries([key], locale, true)}\n${close}`;
   });
-  return `\n---\n\n### ${frame.heading}\n\n${perKey.join('\n\n')}\n\n---\n`;
+  return `\n---\n\n### ${headingFor(keys, locale)}\n\n${perKey.join('\n\n')}\n\n---\n`;
 }
 
 function escapeRegExp(literal: string): string {

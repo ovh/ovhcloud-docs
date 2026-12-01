@@ -104,6 +104,12 @@ check(
   'route renders a ManagerLink',
   single.includes('<ManagerLink to="/#/web/email_pro">'),
 );
+check(
+  'a Console key renders a ManagerLink with the console attribute',
+  renderBlock(['web-email-pro-console'], 'en').includes(
+    '<ManagerLink console to="/#/web-cloud/email/exchange">',
+  ),
+);
 // Synthetic keys: these two link styles must keep working even when no shipped key uses
 // them. They were asserted on `privatecloud-nutanix` until B5 converted it from `linkKey`
 // to `route`, at which point the tests failed for a data change rather than a defect.
@@ -149,6 +155,23 @@ for (const [locale, heading] of LOCALE_HEADINGS) {
     renderBlock(SINGLE, locale).includes(`### ${heading}`),
   );
 }
+const CONSOLE = ['privatecloud-managed-backup-vmware'];
+const CONSOLE_HEADINGS: Array<[Locale, string]> = [
+  ['en', 'OVHcloud Console Access'],
+  ['fr', 'Accès à la console OVHcloud'],
+];
+for (const [locale, heading] of CONSOLE_HEADINGS) {
+  check(
+    `[${locale}] a Console key renders the Console heading`,
+    renderBlock(CONSOLE, locale).includes(`### ${heading}`),
+  );
+}
+check(
+  'a set mixing Console and Control Panel keys keeps the Control Panel heading',
+  renderBlock(canonicalise([...CONSOLE, ...SINGLE]), 'en').includes(
+    '### OVHcloud Control Panel Access',
+  ),
+);
 check(
   'de uses the Manager i18n product spelling (E-Mail Pro)',
   renderBlock(SINGLE, 'de').includes('>E-Mail Pro</ManagerLink>'),
@@ -221,6 +244,14 @@ const pair = [
 ];
 check('gate wraps a pair at root level', gateTree([...pair]) === 1);
 check(
+  'gate wraps the Console twin of a zoned key',
+  gateTree([
+    markerNode('/* CP-NAV-START:web-zimbra-console */'),
+    { type: 'paragraph', children: [{ type: 'text', value: 'bullets' }] },
+    markerNode('/* CP-NAV-END:web-zimbra-console */'),
+  ]) === 1,
+);
+check(
   'gate wraps a pair nested inside a hand-written <Region>',
   gateTree([
     {
@@ -275,6 +306,16 @@ for (const [key, entry] of Object.entries(CPNAV_KEYS)) {
     `${key}: no location declares both route and linkKey`,
     entry.locations.every((l) => !(l.route && l.linkKey)),
   );
+  // A Console key is marked by its `console` flag, which the renderer turns into
+  // `<ManagerLink console>`: the beta prefix is gone since the Console's general
+  // availability. A key still on an open branch may carry it until rebased.
+  if (!key.startsWith('__test')) {
+    check(
+      `${key}: a v6 key has no /beta/ route (Console routes belong to a console key)`,
+      !!entry.console ||
+        entry.locations.every((l) => !l.route?.startsWith('/beta')),
+    );
+  }
 }
 
 // --- report --------------------------------------------------------------------------

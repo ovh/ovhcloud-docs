@@ -17,16 +17,28 @@ import type { Locale } from '../shared';
  * `account-menu` is not a universe in the Control Panel's top navigation: the account
  * and billing screens are reached from the user menu, so its "label" is instruction
  * text rather than something to click.
+ * `private-cloud` is the Console's (v8) top-bar entry, for products that exist only there.
+ * `identity-access-management` is the Console's (v8) side-menu group for IAM, shown under every
+ * universe: the Console has no IAM entry in its top bar.
+ * `observability` is the Console's (v8) side-menu group for Logs Data Platform, shown the same way.
+ * `security` is the Console's (v8) side-menu group for Key & Secret Manager, shown the same way.
  */
 export type UniverseId =
   | 'web-cloud'
   | 'hosted-private-cloud'
+  | 'private-cloud'
   | 'bare-metal-cloud'
   | 'public-cloud'
   | 'network'
   | 'telecom'
   | 'identity-security-operations'
-  | 'account-menu';
+  | 'identity-access-management'
+  | 'observability'
+  | 'security'
+  | 'account-menu'
+  | 'console-account-menu'
+  | 'console-left-menu'
+  | 'console-my-account';
 
 /**
  * One step of the navigation path.
@@ -106,6 +118,13 @@ export interface CpNavLocation {
  */
 export interface CpNavKey {
   universe: UniverseId;
+  /**
+   * The destination is in the Console (v8), not the Control Panel, so the block is
+   * headed with `consoleHeading` and its direct links open the Console host
+   * (`<ManagerLink console>`). Only for products that exist only in the Console,
+   * until the keys are repointed at its GA.
+   */
+  console?: true;
   locations: CpNavLocation[];
 }
 
@@ -113,6 +132,8 @@ export interface CpNavKey {
 export interface CpNavFrame {
   /** The `###` heading. */
   heading: string;
+  /** The `###` heading of a block whose keys are all in the Console (v8). */
+  consoleHeading: string;
   /** Bold label of the direct-link bullet, colon and spacing included. */
   directLink: string;
   /** Bold label of the navigation-path bullet, colon and spacing included. */

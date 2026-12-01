@@ -1,16 +1,14 @@
 -----
 ## Contents
 + Account and service management
-    + [Account Information](products/account-and-service-management-account-information)
-        + [Overview](account-and-service-management/account-information/overview)
+    + [Account Information](products/account-and-service-management-account-information){landing=account-and-service-management/account-information/overview}
         + [Getting started](account-and-service-management-account-information-getting-started)
             + [Creating an OVHcloud account](account-and-service-management/account-information/ovhcloud-account-creation)
-            + [Logging in to the OVHcloud Control Panel](account-and-service-management/account-information/ovhcloud-account-login)
+            + [Logging in to the OVHcloud Console](account-and-service-management/account-information/ovhcloud-account-login)
             + [Setting and managing an account password](account-and-service-management/account-information/manage-ovh-password)
             + [Securing my OVHcloud account and managing my personal information](account-and-service-management/account-information/all-about-username)
             + [Managing contacts for your services](account-and-service-management/account-information/managing-contacts)
-            + [How to manage messages in your OVHcloud Control Panel](account-and-service-management/account-information/manage-messages)
-            + [Presentation of the new OVHcloud Control Panel navigation](account-and-service-management/account-information/new-control-panel-navigation)
+            + [How to manage messages in the OVHcloud Console](account-and-service-management/account-information/manage-messages)
             + [Sharing files with the Plik tool](account-and-service-management/account-information/use-plik)
         + [Users creation and management](account-and-service-management-account-information-users)
             + [Presentation of identities that can interact within an OVHcloud account](manage-and-operate/iam/identities-management)
@@ -26,7 +24,6 @@
             + [Enabling Google Workspace SSO connections with your OVHcloud account](account-and-service-management/account-information/ovhcloud-account-connect-saml-google-workspace)
             + [Enabling Azure AD SSO connections with your OVHcloud account](account-and-service-management/account-information/ovhcloud-account-connect-saml-azure-ad)
             + [Enabling Okta SSO connections with your OVHcloud account](account-and-service-management/account-information/ovhcloud-account-connect-saml-okta)
-            + [How to use IAM policies with vSphere](hosted-private-cloud/powered-by-vmware/use-iam-with-vsphere)
             + [Authenticate on Openstack API with service account](manage-and-operate/iam/authenticate-api-openstack-with-service-account)
             + [How to use the OVHcloud API with Oauth2](account-and-service-management/account-information/authenticate-api-with-service-account)
         + [FAQ](account-and-service-management-account-information-faq)
@@ -34,7 +31,7 @@
             + [OVHcloud account support FAQ](account-and-service-management/account-information/faq-support)
         + [Security and conformity](account-and-service-management-account-information-security-and-conformity)
             + [Securing your OVHcloud account with two-factor authentication](account-and-service-management/account-information/secure-ovhcloud-account-with-2fa)
-            + [Restrict IP access to the OVHcloud Control Panel](account-and-service-management/account-information/ovhcloud-control-panel-ip-restriction)
+            + [Restrict IP access to the OVHcloud Console](account-and-service-management/account-information/ovhcloud-control-panel-ip-restriction)
             + [Beware of scams – recognising fraudulent email and phishing](account-and-service-management/account-information/phishing-care)
             + [Information System Security Policy (ISSP)](account-and-service-management/account-information/information-system-security-policy)
             + [Dedicated Servers service Security Specifications](account-and-service-management/account-information/security-specifications-dedicated-servers)
@@ -45,7 +42,7 @@
             + [OVHcloud products ISO27k certifications](account-and-service-management/account-information/security-certifications)
             + [OVHcloud products HDS certification](account-and-service-management/account-information/hds-certification)
             + [Representation of the guarantees of the Healthcare Data Hosting (HDS) certification on OVHcloud products](account-and-service-management/account-information/hds-garanties)
-    + [Managing billing, payments and services](products/account-and-service-management-managing-billing-payments-and-services)
+    + [Managing billing, payments and services](products/account-and-service-management-managing-billing-payments-and-services){landing=account-and-service-management/managing-billing-payments-and-services/landing-page-billing}
         + [Renewing a service](account-and-service-management-managing-billing-payments-and-services-renewing-a-service)
             + [Managing renewal for OVHcloud services](account-and-service-management/managing-billing-payments-and-services/automatic-renewal)
             + [How to renew OVHcloud domain names](web-cloud/domains/autorenew-domain-name)
@@ -53,7 +50,7 @@
         + [Managing services](account-and-service-management-managing-billing-payments-and-services-managing-services)
             + [Best practices for managing your OVHcloud services and account](account-and-service-management/managing-billing-payments-and-services/best-practices)
             + [How to obtain the carbon footprint of your OVHcloud services](account-and-service-management/managing-billing-payments-and-services/carbon-footprint)
-            + [Managing commitments in the OVHcloud Control Panel](account-and-service-management/managing-billing-payments-and-services/manage-commitments)
+            + [Managing commitments in the OVHcloud Console](account-and-service-management/managing-billing-payments-and-services/manage-commitments)
         + [Invoices, billing and payments](products/account-and-service-management-managing-billing-payments-and-services-invoices-billing-and-payments)
             + [Managing OVHcloud orders](account-and-service-management/managing-billing-payments-and-services/ovh-orders)
             + [Managing payment methods](account-and-service-management/managing-billing-payments-and-services/manage-payment-methods)
@@ -84,7 +81,7 @@
             + [How can I find out if my IP address is managed by OVHcloud?](network/whois-ip)
         + [API](account-and-service-management-managing-billing-payments-and-services-api)
             + [Ordering Public Cloud projects using the OVHcloud API](account-and-service-management/managing-billing-payments-and-services/order-project-api)
-    + [Reversibility](products/account-and-service-management-reversibility)
+    + [Reversibility](products/account-and-service-management-reversibility){landing=account-and-service-management/reversibility/landing-page-reversibility}
         + [Reversibility policies](account-and-service-management-reversibility-reversibility-policies)
             + [Global Reversibility Policy](account-and-service-management/reversibility/global-reversibility-policy)
             + [Web Hosting Reversibility Policy](account-and-service-management/reversibility/web-hosting-reversibility-policy)
@@ -112,7 +109,7 @@
             + [Reversibility Policy for the Dedicated PoD-SecNumCloud product](account-and-service-management/reversibility/bm-pod-snc-reversbility)
             + [Reversibility Policy for the Managed Database System for Web Hosting product](account-and-service-management/reversibility/db-web-hosting-reversibility)
             + [Reversibility Policy for the product Managed In-Memory Database ](account-and-service-management/reversibility/idb-reversibility-policy)
-    + [Responsibility sharing](account-and-service-management-responsibility-sharing)
+    + [Responsibility sharing](account-and-service-management-responsibility-sharing){landing=account-and-service-management/responsibility-sharing/landing-page-responsibility-sharing}
         + [Dedicated servers - Shared Responsibility](account-and-service-management/responsibility-sharing/dedicated-servers)
         + [File Storage services - Responsibility model](account-and-service-management/responsibility-sharing/file-storage)
         + [Cold Storage - Shared Responsibility for archive and restoration services](storage-and-backup/object-storage/cold-storage-responsibility-model)
@@ -133,8 +130,7 @@
         + [Responsibility sharing - Domain Name service](web-cloud/domains/domains-responsibility-sharing)
         + [Responsibility sharing for the Web Hosting service](web-cloud/web-hosting/web-hosting-responsibility-sharing)
         + [OKMS - Shared responsibilities](manage-and-operate/kms/raci)
-    + [Startup Program](products/startup-program)
-        + [Overview](account-and-service-management/startup-program/overview)
+    + [Startup Program](products/startup-program){landing=account-and-service-management/startup-program/landing-page-startup-program}
         + [General information](startup-program-general-information)
             + [Startup Program - How to apply to our newsletter?](account-and-service-management/startup-program/apply-to-newsletter)
             + [How to optimise your application to the Startup Program](account-and-service-management/startup-program/optimise-application)
@@ -148,19 +144,21 @@
         + [Technical resources](startup-program-technical-resources)
             + [How to increase Public Cloud quotas for a Startup Program member](account-and-service-management/startup-program/increase-quota)
 + Bare Metal Cloud
-    + [Dedicated Servers](products/bare-metal-cloud-dedicated-servers) 
-        + [Overview](bare-metal-cloud/dedicated-servers/overview)
+    + [Dedicated Servers](products/bare-metal-cloud-dedicated-servers){landing=bare-metal-cloud/dedicated-servers/overview}
         + [Key Concepts](bare-metal-cloud-dedicated-servers-key-concepts)
             + [Bare Metal 3-AZ Region - Service presentation](bare-metal-cloud/dedicated-servers/3az-presentation)
             + [Kimsufi and So you Start customers - Get to know the OVHcloud Control Panel](bare-metal-cloud/dedicated-servers/getting-familiar-with-ovhcloud-control-panel)
             + [Dedicated Servers - Shared responsiblity](account-and-service-management/responsibility-sharing/dedicated-servers)
             + [Understanding the dedicated server boot process](bare-metal-cloud/dedicated-servers/boot-process)
+            + [What is Encryption at Rest on a dedicated server?](bare-metal-cloud/dedicated-servers/encryption-at-rest-overview)
+            + [Encryption at Rest requirements and limitations](bare-metal-cloud/dedicated-servers/encryption-at-rest-limitations)
+            + [Encryption at Rest on dedicated servers: FAQ](bare-metal-cloud/dedicated-servers/encryption-at-rest-faq)
         + [Getting Started](bare-metal-cloud-dedicated-servers-getting-started)
             + [How to get started with a dedicated server](bare-metal-cloud/dedicated-servers/getting-started-with-dedicated-server)
             + [How to get started with a Kimsufi, So you Start or Rise dedicated server](bare-metal-cloud/dedicated-servers/getting-started-with-dedicated-server-eco)
             + [How to get started with SSH connections](bare-metal-cloud/dedicated-servers/ssh-introduction)
             + [How to create and use authentication keys for SSH connections to OVHcloud servers](bare-metal-cloud/dedicated-servers/creating-ssh-keys)
-            + [How to store public authentication keys in the OVHcloud Control Panel](bare-metal-cloud/dedicated-servers/import-keys-control-panel)
+            + [How to store public authentication keys in the OVHcloud Console](bare-metal-cloud/dedicated-servers/import-keys-control-panel)
             + [How to use the IPMI console with a dedicated server](bare-metal-cloud/dedicated-servers/ipmi)
             + [How to obtain the carbon footprint of your OVHcloud services](account-and-service-management/managing-billing-payments-and-services/carbon-footprint)
         + [Configuration](bare-metal-cloud-dedicated-servers-configuration)
@@ -176,8 +174,11 @@
                 + [How to install VMware ESXi 8 on a dedicated server](bare-metal-cloud/dedicated-servers/esxi-partitioning)
                 + [OVHcloud Dedicated Servers Logs Forwarding](bare-metal-cloud/dedicated-servers/dedicated-servers-logs-to-customers)
             + [Storage](bare-metal-cloud-dedicated-servers-configuration-storage)
+                + [Enable or disable Encryption at Rest on a dedicated server](bare-metal-cloud/dedicated-servers/encryption-at-rest-enable)
+                + [Manage Encryption at Rest on a dedicated server with the API](bare-metal-cloud/dedicated-servers/encryption-at-rest-api)
                 + [Managing and rebuilding software RAID on servers using legacy boot (BIOS) mode](bare-metal-cloud/dedicated-servers/raid-soft)
                 + [Managing and rebuilding software RAID on servers using UEFI boot mode](bare-metal-cloud/dedicated-servers/raid-soft-uefi)
+                + [Understanding the EFI System Partition on dedicated servers](bare-metal-cloud/dedicated-servers/efi-system-partition)
                 + [Managing hardware RAID](bare-metal-cloud/dedicated-servers/raid-hard)
                 + [Hot swap - Hardware RAID](bare-metal-cloud/dedicated-servers/hotswap-raid-hard)
                 + [Hot swap - Software RAID](bare-metal-cloud/dedicated-servers/hotswap-raid-soft)
@@ -203,6 +204,7 @@
                 + [How to Configure Your NIC for OVHcloud Link Aggregation in SLES 15](bare-metal-cloud/dedicated-servers/lacp-enable-sles15)
                 + [How to set up a web server (LAMP) on Debian or Ubuntu](bare-metal-cloud/dedicated-servers/installing-lamp-debian9-ubuntu18)
                 + [Manage your server reboot with the OVHcloud Link Aggregation feature](bare-metal-cloud/dedicated-servers/pxe-with-full-private-dedicated)
+                + [Enable private boot on an OVHcloud dedicated server](bare-metal-cloud/dedicated-servers/private-boot)
                 + [Configuring IPv6 on dedicated servers](bare-metal-cloud/dedicated-servers/network-ipv6)
                 + [Configuring an IPv6 address on a virtual machine](bare-metal-cloud/dedicated-servers/configure-an-ipv6-on-a-vm)
                 + [Moving an Additional IP](bare-metal-cloud/dedicated-servers/move-failover-ip)
@@ -233,6 +235,33 @@
                 + [Bring Your Own Image (BYOI)](bare-metal-cloud/dedicated-servers/bring-your-own-image)
                 + [Bring Your Own Linux (BYOLinux)](bare-metal-cloud/dedicated-servers/bring-your-own-linux)
                 + [Configure a custom iPXE script to boot your server from the OVHcloud API](bare-metal-cloud/dedicated-servers/ipxe-scripts)
+            + [Backup](bare-metal-cloud-dedicated-servers-configuration-backup)
+                + [Backup Agent](bare-metal-cloud-dedicated-servers-configuration-backup-backup-agent){landing=storage-and-backup/backup-agent/overview}{canonical=false}
+                    + [Backup Agent - Product Overview](storage-and-backup/backup-agent/product-presentation){label=Product Overview}
+                    + [Backup Agent - How Vaults work](storage-and-backup/backup-agent/backup-agent-vault){label=How Vaults work}
+                    + [Backup Agent - How to configure your first backup](storage-and-backup/backup-agent/first-configuration){label=How to configure your first backup}
+                    + [Backup Agent - Managing your backups](storage-and-backup/backup-agent/backup-restore){label=Managing your backups}
+                    + [Backup Agent - Triggering restores](storage-and-backup/backup-agent/restore){label=Triggering restores}
+                    + [Backup Agent - Connect to VSPC](storage-and-backup/backup-agent/vspc-presentation){label=Connect to VSPC}
+                    + [Backup Agent - Troubleshooting](storage-and-backup/backup-agent/troubleshooting){label=Troubleshooting}
+                    + [Backup Agent - Known Restrictions](storage-and-backup/backup-agent/restrictions){label=Known Restrictions}
+                    + [Backup Agent - Billing](storage-and-backup/backup-agent/billing){label=Billing}
+                    + [Backup Agent - Service updates](storage-and-backup/backup-agent/update){label=Service updates}
+                    + [Backup Agent - Deletion Procedure](storage-and-backup/backup-agent/deletion){label=Deletion Procedure}
+                    + [Backup Agent - Linux CLI Assistant](storage-and-backup/backup-agent/linux-cli-assistant){label=Linux CLI Assistant}
+                + [Backup Licenses](bare-metal-cloud-dedicated-servers-configuration-backup-backup-licenses){landing=storage-and-backup/backup-licenses/landing-page-backup-licenses}{canonical=false}
+                    + [Backup Licenses - Ordering and configuring your first licence](storage-and-backup/backup-licenses/first-configuration){label=Ordering and configuring your first licence}
+                    + [Backup Licenses - Migrating from Veeam Enterprise to Backup Licenses](storage-and-backup/backup-licenses/migration-veeam-enterprise){label=Migrating from Veeam Enterprise to Backup Licenses}
+                    + [Backup Licenses - How Vaults work](storage-and-backup/backup-licenses/vault){label=How Vaults work}
+                    + [Backup Licenses - Troubleshooting guide](storage-and-backup/backup-licenses/troubleshooting){label=Troubleshooting guide}
+                    + [Backup Licenses - Known restrictions](storage-and-backup/backup-licenses/restrictions){label=Known restrictions}
+                + [Veeam Enterprise Plus](bare-metal-cloud-dedicated-servers-configuration-backup-veeam-enterprise-plus){landing=storage-and-backup/backup-and-disaster-recovery-solutions/veeam/overview}{canonical=false}
+                    + [Setting up Veeam Backup & Replication](storage-and-backup/backup-and-disaster-recovery-solutions/veeam/veeam-veeam-backup-replication)
+                    + [Preparing a Bare Metal Server backup with Veeam Enterprise](bare-metal-cloud/dedicated-servers/veeam-enterprise-server-backup-preparation){canonical=true}
+                    + [Back up a Bare Metal Linux Server with Veeam Enterprise](bare-metal-cloud/dedicated-servers/veeam-enterprise-server-backup-linux){canonical=true}
+                    + [Back up a Dedicated Windows Server with Veeam Agent](bare-metal-cloud/dedicated-servers/veeam-enterprise-server-backup-windows-agent){canonical=true}
+                    + [Restore a Bare Metal Server with Veeam Enterprise](bare-metal-cloud/dedicated-servers/veeam-enterprise-server-restore){canonical=true}
+                + [How to use the backup storage on a dedicated server](bare-metal-cloud/dedicated-servers/services-backup-storage)
         + [Migration](bare-metal-cloud-dedicated-servers-migration)
             + [Migrate data from one dedicated server to another](bare-metal-cloud/dedicated-servers/migrate-a-server-to-another)
             + [Copying data from one dedicated server to another using rsync](bare-metal-cloud/dedicated-servers/how-to-copy-data-from-one-dedicated-server-to-another-using-rsync)
@@ -263,20 +292,15 @@
                 + [Dedicated Servers service Security Specifications](account-and-service-management/account-information/security-specifications-dedicated-servers)
                 + [Manage and secure your ESXi dedicated server from the outset](bare-metal-cloud/dedicated-servers/esxi-hardening)
                 + [ESXi Dedicated Servers - FAQ](bare-metal-cloud/dedicated-servers/faq-esxi)
-            + [Backup](bare-metal-cloud-dedicated-servers-security-backup)
-                + [Preparing a Bare Metal Server backup with Veeam Enterprise](bare-metal-cloud/dedicated-servers/veeam-enterprise-server-backup-preparation)
-                + [Backing up a Bare Metal Linux Server with Veeam Enterprise](bare-metal-cloud/dedicated-servers/veeam-enterprise-server-backup-linux)
-                + [Backing Up a Bare Metal Windows Server Using Veeam Agent for Windows](bare-metal-cloud/dedicated-servers/veeam-enterprise-server-backup-windows-agent)
-                + [Restoring a Bare Metal Server with Veeam Enterprise](bare-metal-cloud/dedicated-servers/veeam-enterprise-server-restore)
-                + [Using backup storage on a dedicated server](bare-metal-cloud/dedicated-servers/services-backup-storage)
             + [Network](bare-metal-cloud-dedicated-servers-security-network)
                 + [OVHcloud Antispam - Best Practices and Unblocking an IP](bare-metal-cloud/dedicated-servers/antispam-best-practices)
                 + [Configuring the firewall on Linux with iptables](bare-metal-cloud/dedicated-servers/firewall-linux-iptable)
                 + [Configuring the firewall on Windows](bare-metal-cloud/dedicated-servers/activate-port-firewall-soft-win)
                 + [Configuring the Edge Network Firewall](bare-metal-cloud/dedicated-servers/firewall-network)
                 + [How to protect a Game server with the application firewall](bare-metal-cloud/dedicated-servers/firewall-game-ddos)
-                + [Monitoring DDoS attacks with the Network Security Dashboard](bare-metal-cloud/dedicated-servers/network-security-dashboard)
+                + [Monitor DDoS attacks with the Anti-DDoS dashboard](bare-metal-cloud/dedicated-servers/network-security-dashboard)
                 + [How to configure the Anti-DDoS Infrastructure for Solana](bare-metal-cloud/dedicated-servers/blockchain-anti-ddos)
+                + [Fine-tune Anti-DDoS protection with the new profiling feature](bare-metal-cloud/dedicated-servers/anti-ddos-vac-profiling)
                 + [Anti-Hack information - Dedicated Server and VPS](bare-metal-cloud/dedicated-servers/anti-hack-dedicated-vps)
         + [Troubleshooting](bare-metal-cloud-dedicated-servers-troubleshooting)
             + [How to recover server access if the user password is lost](bare-metal-cloud/dedicated-servers/replacing-user-password)
@@ -299,7 +323,7 @@
             + [How to configure user accounts and root access on a server](bare-metal-cloud/dedicated-servers/changing-root-password-linux-ds)
             + [How to get started with SSH](bare-metal-cloud/dedicated-servers/ssh-introduction)
             + [How to create and use SSH keys](bare-metal-cloud/dedicated-servers/creating-ssh-keys)
-            + [How to store public authentication keys in the OVHcloud Control Panel](bare-metal-cloud/dedicated-servers/import-keys-control-panel)
+            + [How to store public authentication keys in the OVHcloud Console](bare-metal-cloud/dedicated-servers/import-keys-control-panel)
             + [How to upgrade the resources of a VPS](bare-metal-cloud/virtual-private-servers/upgrade-resources)
             + [Repartitioning a VPS after an upgrade](bare-metal-cloud/virtual-private-servers/upsize-vps-partition)
             + [First steps with pre-installed applications](bare-metal-cloud/virtual-private-servers/apps-first-steps)
@@ -395,194 +419,194 @@
                 + [Uploading a custom world to your Minecraft server](bare-metal-cloud/virtual-private-servers/game-panel-upload-minecraft-world)
                 + [Install mods on your Project Zomboid server](bare-metal-cloud/virtual-private-servers/game-panel-install-mods-project-zomboid)
 + Private Cloud
-    + [Public VCF as-a-Service](products/hosted-private-cloud-public-VCF)
-        + [Overview](hosted-private-cloud/powered-by-vmware/public-vcf/overview)
-        + [Key Concepts](hosted-private-cloud-public-VCF-key-concepts)
-            + [Technical capabilities](hosted-private-cloud/powered-by-vmware/hpc-limits)
-            + [VMware on OVHcloud Lifecycle Policy](hosted-private-cloud/powered-by-vmware/lifecycle-policy)
-            + [VMware on OVHcloud Lifecycle Policy - Determine actions to be taken](hosted-private-cloud/powered-by-vmware/lifecycle-actions)
-            + [Responsibility sharing for the VMware on OVHcloud service](hosted-private-cloud/powered-by-vmware/responsibility-sharing)
-            + [Datamotive - Introduction](hosted-private-cloud/powered-by-vmware/datamotive-intro)
-            + [Public VCF as-a-Service - The fundamentals of Public VCF as-a-Service](hosted-private-cloud/powered-by-vmware/vcd-get-concepts)
-            + [Technical capabilities and limitations of Public VCF as-a-Service](hosted-private-cloud/powered-by-vmware/vcd-limitations)
-        + [Getting started](hosted-private-cloud-public-VCF-getting-started)
-            + [Introduction to the Hosted Private Cloud Control Panel](hosted-private-cloud/powered-by-vmware/manager-ovh-private-cloud)
-            + [Logging in to the vSphere interface](hosted-private-cloud/powered-by-vmware/vsphere-interface-connection)
-            + [Public VCF as-a-Service - Logging in to your organization](hosted-private-cloud/powered-by-vmware/vcd-logging)
-            + [Public VCF as-a-Service - How to use the Public VCF as-a-Service user interface](hosted-private-cloud/powered-by-vmware/vcd-getting-started-dashboard-overview)
-        + [Configuration](hosted-private-cloud-public-VCF-configuration)
-            + [How to connect an ISO image to a VM](hosted-private-cloud/powered-by-vmware/connect-iso-to-vm)
-            + [How to disconnect an ISO image from a VM](hosted-private-cloud/powered-by-vmware/disconnect-iso-from-vm)
-            + [Configure an IP address on a virtual machine](hosted-private-cloud/powered-by-vmware/configure-ip-on-vm)
-            + [Public VCF as-a-Service - Network concepts and best practices](hosted-private-cloud/powered-by-vmware/vcd-network-concepts)
-            + [Public VCF as-a-Service - Creating network components from the Public VCF as-a-Service control panel](hosted-private-cloud/powered-by-vmware/vcd-network-creation)
-            + [Public VCF as-a-Service - Linking a public IP block with vRack](hosted-private-cloud/powered-by-vmware/vcd-link-ip-to-vrack)
-            + [Public VCF as-a-Service - Declaring the public IP gateway in VCD](hosted-private-cloud/powered-by-vmware/vcd-declare-public-gateway)
-            + [Public VCF as-a-Service - Configuring and managing your Edge Gateways](hosted-private-cloud/powered-by-vmware/vcd-edge-gateway)
-            + [Public VCF as-a-Service - User roles](hosted-private-cloud/powered-by-vmware/vcd-user-role)
-        + [Migration](hosted-private-cloud-public-VCF-migration)
-            + [Migrating a PCC to Hosted Private Cloud](hosted-private-cloud/powered-by-vmware/service-migration)
-            + [Migrating an infrastructure to a new vDC](hosted-private-cloud/powered-by-vmware/service-migration-vdc)
-            + [End-Of-Life management for LV1 and LV2 storage](hosted-private-cloud/powered-by-vmware/eol-storage-migration)
-            + [Public VCF as-a-Service - Migrate from VMware vSphere on OVHcloud](hosted-private-cloud/powered-by-vmware/vcd-migration-use-cases)
-            + [Public VCF as-a-Service - Setting up your network after vSphere to Public VCF as-a-Service migration](hosted-private-cloud/powered-by-vmware/vcd-post-migration)
-            + [Enable the VCDA migration option on your Public VCF as-a-Service organisation](hosted-private-cloud/powered-by-vmware/vcda-enable-offer)
-            + [Public VCF as-a-Service Migration with VCDA - Getting Started](hosted-private-cloud/powered-by-vmware/vcda-getting-started)
-            + [Trigger your first VCDA migration to Public VCF as-a-Service](hosted-private-cloud/powered-by-vmware/vcda-trigger-migration)
-            + [Reversibility Policy for the Managed Mutualized Virtualization product](account-and-service-management/reversibility/mutualized-virtualization-vcd-reversibility)
-        + [Tutorials](hosted-private-cloud-public-VCF-tutorials)
-            + [Public VCF as-a-Service - Creating a new virtual machine](hosted-private-cloud/powered-by-vmware/vcd-vm-creation)
-            + [Public VCF as-a-Service - Backups with Veeam Data Platform](hosted-private-cloud/powered-by-vmware/vcd-backup)
-        + [Security](hosted-private-cloud-public-VCF-security)
-        + [Troubleshooting](hosted-private-cloud-public-VCF-troubleshooting)
-        + [Additional resources](hosted-private-cloud-public-VCF-additional-resources)
-            + [Dedicated Cloud FAQ](hosted-private-cloud/powered-by-vmware/faq-private-cloud)
-            + [How to obtain the carbon footprint of your OVHcloud services](account-and-service-management/managing-billing-payments-and-services/carbon-footprint)
-            + [Public VCF as-a-Service - FAQ](hosted-private-cloud/powered-by-vmware/vcd-faq)
-    + [Managed VMware](products/hosted-private-cloud-managed-vmware)
-        + [Overview](hosted-private-cloud/powered-by-vmware/overview)
-        + [Key Concepts](hosted-private-cloud-managed-vmware-key-concepts)
-            + [SPN Concept](hosted-private-cloud/powered-by-vmware/snc-connectivity-concepts-spn)
-            + [Concepts overview](hosted-private-cloud/powered-by-vmware/snc-connectivity-concepts-overview)
-            + [VMware on OVHcloud Lifecycle Policy](hosted-private-cloud/powered-by-vmware/lifecycle-policy)
-            + [VMware on OVHcloud Lifecycle Policy - Determine actions to be taken](hosted-private-cloud/powered-by-vmware/lifecycle-actions)
-            + [Responsibility sharing for the VMware on OVHcloud service](hosted-private-cloud/powered-by-vmware/responsibility-sharing)
-        + [Getting started](hosted-private-cloud-managed-vmware-getting-started)
-            + [Getting started with NSX](hosted-private-cloud/powered-by-vmware/nsx-first-steps)
-            + [Activating NSX-T in your VMware on OVHcloud infrastructure](hosted-private-cloud/powered-by-vmware/nsx-add-user-rights)
-            + [Introduction to vRealize Operations - vROps](hosted-private-cloud/powered-by-vmware/vrops-introduction)
-            + [Mise en route de votre vSphere SecNumCloud](hosted-private-cloud/powered-by-vmware/snc-getting-started)
-        + [Configuration](hosted-private-cloud-managed-vmware-configuration)
-            + [Virtual Machines](hosted-private-cloud-managed-vmware-configuration-vm)
-                + [Deploying a virtual machine](hosted-private-cloud/powered-by-vmware/deploy-virtual-machine)
-                + [Installing VMware tools](hosted-private-cloud/powered-by-vmware/vmware-tools-install)
-                + [Choosing a disk type](hosted-private-cloud/powered-by-vmware/choose-disk-format)
-                + [Modifying virtual machine resources](hosted-private-cloud/powered-by-vmware/modify-virtual-machine-hardware-configuration)
-                + [Avoiding the read-only switch of your VM disk on Linux](hosted-private-cloud/powered-by-vmware/how-avoid-disk-read-only-switch-linux)
-                + [Enabling promiscuous mode on a Virtual Machine](hosted-private-cloud/powered-by-vmware/vmware-carp)
-                + [Changing the MTU size for machines reaching the OVHcloud Gateway SSL](hosted-private-cloud/powered-by-vmware/recommended-mtu-for-machines-reaching-ovh-gw-ssl)
-                + [Deploy an OVF template through content libraries](hosted-private-cloud/powered-by-vmware/how-to-use-content-library)
-                + [Deploy an OVF Linux, Windows Server and Windows SQL Server template](hosted-private-cloud/powered-by-vmware/ovf-template)
-                + [OVF Tool](hosted-private-cloud/powered-by-vmware/ovf-tool)
-            + [Storage and Resources](hosted-private-cloud-managed-vmware-configuration-storage)
-                + [How to add storage?](hosted-private-cloud/powered-by-vmware/how-to-add-storage)
-                + [How to add a host?](hosted-private-cloud/powered-by-vmware/how-to-add-host)
-                + [Removing a datastore](hosted-private-cloud/powered-by-vmware/delete-datastore)
-                + [Removing a host server](hosted-private-cloud/powered-by-vmware/delete-host)
-                + [Uploading files to the VMware vSphere on OVHcloud datastore](hosted-private-cloud/powered-by-vmware/vmware-datastore-upload)
-            + [Network and Connectivity](hosted-private-cloud-managed-vmware-configuration-network)
-                + [How to create a VLAN](hosted-private-cloud/powered-by-vmware/create-vlan)
-                + [vRack compatibility with Hosted Private Cloud](hosted-private-cloud/powered-by-vmware/vrack-and-hosted-private-cloud)
-                + [Enable the Private Gateway](hosted-private-cloud/powered-by-vmware/gateway)
-                + [Adding an IP block](hosted-private-cloud/powered-by-vmware/add-ip-block)
-                + [Spare host delivery and return](hosted-private-cloud/powered-by-vmware/spare-hosts)
-                + [Segment management in NSX](hosted-private-cloud/powered-by-vmware/nsx-segment-management)
-                + [DHCP Configuration in NSX](hosted-private-cloud/powered-by-vmware/nsx-configure-dhcp-onsegment)
-                + [Configuring DNS Forwarder in NSX](hosted-private-cloud/powered-by-vmware/nsx-configure-dns-forwarder)
-                + [Adding a new Tier-1 Gateway in NSX](hosted-private-cloud/powered-by-vmware/nsx-add-new-tier1-gateway)
-                + [Configuring NTP on the Private Gateway](hosted-private-cloud/powered-by-vmware/private-gateway-ntp)
-            + [vSphere Features](hosted-private-cloud-managed-vmware-configuration-vsphere)
-                + [Using the vSphere SDK](hosted-private-cloud/powered-by-vmware/vmware-installation-api)
-                + [Managing global vSphere permissions](hosted-private-cloud/powered-by-vmware/vsphere-global-rights)
-                + [Managing granular rights on vSphere objects](hosted-private-cloud/powered-by-vmware/vsphere-granular-rights)
-                + [Cluster creation and EVC activation](hosted-private-cloud/powered-by-vmware/create-cluster-enable-evc)
-            + [Backup and Replication](hosted-private-cloud-managed-vmware-configuration-backup)
-                + [Activating and using Veeam Managed Backup](hosted-private-cloud/powered-by-vmware/veeam-backup-as-a-service)
-                + [Setting up Zerto Virtual Replication between two OVHcloud datacenters](hosted-private-cloud/powered-by-vmware/zerto-virtual-replication-vmware-vsphere-drp)
-                + [Setting up Zerto multi-site replication on OVHcloud Managed vSphere](hosted-private-cloud/powered-by-vmware/zerto-multi-site)
-                + [Zerto LTR - Configure long-term retention bucket](hosted-private-cloud/powered-by-vmware/zerto-ltr)
-                + [Zerto VRA - Resize Virtual Replication Appliances](hosted-private-cloud/powered-by-vmware/zerto-vra)
-                + [Using Zerto between OVHcloud and a third party platform](hosted-private-cloud/powered-by-vmware/zerto-virtual-replication-customer-to-ovh)
-                + [Encrypting backup jobs with Veeam and OKMS](hosted-private-cloud/powered-by-vmware/veeam-encrypt-backup-job-with-okms)
-                + [Avoiding VM freeze with the Veeam Managed Backup option](hosted-private-cloud/powered-by-vmware/avoid-vm-freeze-with-veeam-backup)
-        + [Migration](hosted-private-cloud-managed-vmware-migration)
-            + [Migrating OmniOS datastores](hosted-private-cloud/powered-by-vmware/vmware-migration-omnios)
-            + [Move2Cloud - Migrating VMware Workloads to OVHcloud Hosted Private Cloud with Veeam Replication](hosted-private-cloud/powered-by-vmware/vmware-migration-veeam)
-            + [Move2Cloud - Migrating VMware Workloads to OVHcloud Hosted Private Cloud with Zerto](hosted-private-cloud/powered-by-vmware/vmware-migration-zerto)
-            + [Migrating VMware Workloads to OVHcloud SecNumCloud with Veeam Replication](hosted-private-cloud/powered-by-vmware/vmware-migration-veeam-secnumcloud)
-            + [Migrating VMware Workloads to OVHcloud SecNumCloud with Zerto](hosted-private-cloud/powered-by-vmware/vmware-migration-zerto-secnumcloud)
-        + [Tutorials](hosted-private-cloud-managed-vmware-tutorials)
-            + [Virtual Machines](hosted-private-cloud-managed-vmware-tutorials-vm)
-                + [Taking a snapshot](hosted-private-cloud/powered-by-vmware/take-snapshot)
-                + [Cloning a VM](hosted-private-cloud/powered-by-vmware/clone-vm)
-                + [Reregister VMs in a new PCC](hosted-private-cloud/powered-by-vmware/vmware-register-vmx)
-                + [Checking a slow machine](hosted-private-cloud/powered-by-vmware/check-a-slow-machine)
-                + [Creating an alert](hosted-private-cloud/powered-by-vmware/create-an-alert)
-                + [VMware vCenter Converter](hosted-private-cloud/powered-by-vmware/vcenter-converter)
-            + [Storage and Replication](hosted-private-cloud-managed-vmware-tutorials-storage)
-                + [OVHcloud hourly snapshots](hosted-private-cloud/powered-by-vmware/hourly-snapshots)
-                + [Zmotion](hosted-private-cloud/powered-by-vmware/zmotion)
-                + [Restoring backups via the OVHcloud API](hosted-private-cloud/powered-by-vmware/veeam-managed-backup-restoration)
-                + [Delete VM replica from Zerto recovery site](hosted-private-cloud/powered-by-vmware/zerto-vm-replica-deletion)
-            + [Network and NSX](hosted-private-cloud-managed-vmware-tutorials-network)
-                + [Using the OVHcloud Network plugin](hosted-private-cloud/powered-by-vmware/plugin-ovh-network)
-                + [Using Private Cloud within a vRack](hosted-private-cloud/powered-by-vmware/using-private-cloud-in-vrack)
-                + [Using the OVHcloud plugin in vSphere](hosted-private-cloud/powered-by-vmware/plugin-private-cloud-ovh)
-                + [Configuring NAT for port redirections with NSX](hosted-private-cloud/powered-by-vmware/nsx-configure-nat-redirection)
-                + [Load Balancing configuration in NSX](hosted-private-cloud/powered-by-vmware/nsx-configure-loadbalancing)
-            + [vSphere Features](hosted-private-cloud-managed-vmware-tutorials-vsphere)
-                + [Understanding vScope](hosted-private-cloud/powered-by-vmware/how-to-use-vscope)
-                + [VMware DRS (Distributed Resource Scheduler)](hosted-private-cloud/powered-by-vmware/drs-distributed-ressource-scheduler)
-                + [VMware Storage vMotion](hosted-private-cloud/powered-by-vmware/storage-vmotion)
-                + [Using VMware Hyperconvergence with vSAN](hosted-private-cloud/powered-by-vmware/vmware-vsan)
-                + [Adding an ESXi server to a vSAN cluster](hosted-private-cloud/powered-by-vmware/vmware-vsan-add-host)
-                + [Updating the vSAN disk format](hosted-private-cloud/powered-by-vmware/vmware-vsan-disk-format-upgrade)
-                + [Managing vSAN fault domains](hosted-private-cloud/powered-by-vmware/vmware-vsan-fault-domain)
-                + [VMware vMotion](hosted-private-cloud/powered-by-vmware/vmware-vmotion-new)
-            + [High Availability and Resilience](hosted-private-cloud-managed-vmware-tutorials-ha)
-                + [VMware HA (High Availability)](hosted-private-cloud/powered-by-vmware/vmware-ha-high-availability)
-                + [VMware Fault Tolerance](hosted-private-cloud/powered-by-vmware/fault-tolerance-continuity)
-        + [Security](hosted-private-cloud-managed-vmware-security)
-            + [Identity and Access Management](hosted-private-cloud-managed-vmware-security-iam)
-                + [IAM for VMware on OVHcloud - Introduction and FAQ](hosted-private-cloud/powered-by-vmware/vmware-iam-getting-started)
-                + [IAM for VMware on OVHcloud - How to activate IAM](hosted-private-cloud/powered-by-vmware/vmware-iam-activation)
-                + [IAM for VMware on OVHcloud - How to create a vSphere IAM role](hosted-private-cloud/powered-by-vmware/vmware-iam-role)
-                + [IAM for VMware on OVHcloud - How to link an IAM policy to a vSphere role](hosted-private-cloud/powered-by-vmware/vmware-iam-role-policy)
-                + [IAM for VMware on OVHcloud - How to link an OVHcloud identity user to a global IAM policy](hosted-private-cloud/powered-by-vmware/vmware-iam-user-policy)
-                + [How to use IAM policies with vSphere](hosted-private-cloud/powered-by-vmware/use-iam-with-vsphere)
-                + [Changing the User password](hosted-private-cloud/powered-by-vmware/change-user-password)
-                + [Associating an email with a vSphere user](hosted-private-cloud/powered-by-vmware/vsphere-edit-user)
-            + [Encryption and Key Management](hosted-private-cloud-managed-vmware-security-encryption)
-                + [Enabling virtual machine encryption with vSphere Native Key Provider](hosted-private-cloud/powered-by-vmware/vm-encrypt-vnkp)
-                + [Enabling Virtual Machine Encryption with external KMS](hosted-private-cloud/powered-by-vmware/vm-encrypt)
-                + [KMS for VMware on OVHcloud - VM encryption use case scenarios](hosted-private-cloud/powered-by-vmware/vmware-overall-vm-encrypt)
-                + [KMS for VMware on OVHcloud - Configuring VM encryption](hosted-private-cloud/powered-by-vmware/okms-vm-encrypt)
-            + [Network Security (NSX)](hosted-private-cloud-managed-vmware-security-nsx)
-                + [Distributed Firewall Management in NSX](hosted-private-cloud/powered-by-vmware/nsx-manage-distributed-firewall)
-                + [Gateway Firewall Management in NSX](hosted-private-cloud/powered-by-vmware/nsx-manage-gateway-firewall)
-                + [Setting up an IPsec Tunnel with NSX](hosted-private-cloud/powered-by-vmware/nsx-configure-ipsec)
-                + [NSX-T: configure BGP for interconnexion of PCC](hosted-private-cloud/powered-by-vmware/nsx-configure-bgp-between-pcc-inside-vrack)
-            + [System Hardening and Vulnerabilities](hosted-private-cloud-managed-vmware-security-hardening)
-                + [Keeping your vSphere web client secure](hosted-private-cloud/powered-by-vmware/vsphere-access-security-advices)
-                + [Using the secure interface](hosted-private-cloud/powered-by-vmware/interface-secure)
-                + [Using two-factor authentication (2FA) on your Private Cloud infrastructure](hosted-private-cloud/powered-by-vmware/use-2fa)
-                + [Authorising IP addresses for vCenter access](hosted-private-cloud/powered-by-vmware/authorise-ip-vcenter-access)
-            + [Compliance and SecNumCloud](hosted-private-cloud-managed-vmware-security-secnumcloud)
-                + [Responsibility sharing for the SecNumcloud-qualified VMware on OVHcloud service](hosted-private-cloud/powered-by-vmware/snc-responsibility-sharing)
-                + [VPN-SPN Concept](hosted-private-cloud/powered-by-vmware/snc-connectivity-concepts-vpn-spn)
-                + [SPN Connector Concept](hosted-private-cloud/powered-by-vmware/snc-connectivity-concepts-spn-connector)
-        + [Troubleshooting](hosted-private-cloud-managed-vmware-troubleshooting)
-            + [Maintenance and Updates](hosted-private-cloud-managed-vmware-troubleshooting-maintenance)
-                + [Maintaining VMware on OVHcloud maintenance operations](hosted-private-cloud/powered-by-vmware/vmware-maintenance)
-                + [Rescheduling a maintenance on your Hosted Private Cloud](hosted-private-cloud/powered-by-vmware/maintenance-rescheduling)
-                + [Updating ESXi hosts with vLCM](hosted-private-cloud/powered-by-vmware/vmware-update-esxi-vlcm)
-                + [VMware Update Manager](hosted-private-cloud/powered-by-vmware/use-vmware-update-manager)
-                + [Extend Volume in vSphere and in OS](hosted-private-cloud/powered-by-vmware/extend-disk)
-                + [Testing a temporary host loss by enabling resilience mode](hosted-private-cloud/powered-by-vmware/vsphere-resilience-mode)
-            + [Monitoring and Logs](hosted-private-cloud-managed-vmware-troubleshooting-logs)
-                + [SMTP Monitoring Alerts in vROps](hosted-private-cloud/powered-by-vmware/vrops-monitoring-by-smtp)
-                + [Logs Data Platform - Collect VMware on OVHcloud logs](hosted-private-cloud/powered-by-vmware/vmware-ldp)
-                + [NSX-T: retrieving logs](hosted-private-cloud/powered-by-vmware/nsx-t-get-logs-by-api)
-                + [How to read and filter NSX-T logs](hosted-private-cloud/powered-by-vmware/nsx-filter-logs)
-            + [Compliance Monitoring](hosted-private-cloud-managed-vmware-troubleshooting-compliance)
-                + [Healthcare (HDS) or payment services (PCI DSS) compliance activation](hosted-private-cloud/powered-by-vmware/activer-l-option-hds-hipaa-ou-pci-dss)
-                + [How to manage Windows licences for virtual machines on your Hosted Private Cloud infrastructure](hosted-private-cloud/powered-by-vmware/spla-license-management)
-                + [How to change a Windows Server product key](bare-metal-cloud/dedicated-servers/windows-key)
-        + [Additional resources](hosted-private-cloud-managed-vmware-additional-resources)
-            + [NSX - FAQ](hosted-private-cloud/powered-by-vmware/nsx-faq)
-            + [Pricing and Management of OVHcloud NSX Edges](hosted-private-cloud/powered-by-vmware/nsx-pricing)
-            + [FAQ - SecNumCloud Connectivity](hosted-private-cloud/powered-by-vmware/snc-connectivity-faq)
-    + [SNC Cloud Platform](hosted-private-cloud-snc-cloud-platform)
+    + [Managed VMware](products/hosted-private-cloud-managed-vmware){landing=hosted-private-cloud/powered-by-vmware/landing-page-managed-vmware}
+        + [Managed VMware vSphere](products/hosted-private-cloud-managed-vmware-vsphere){landing=hosted-private-cloud/powered-by-vmware/overview}
+            + [Key Concepts](hosted-private-cloud-managed-vmware-key-concepts)
+                + [SPN Concept](hosted-private-cloud/powered-by-vmware/snc-connectivity-concepts-spn)
+                + [Concepts overview](hosted-private-cloud/powered-by-vmware/snc-connectivity-concepts-overview)
+                + [VMware on OVHcloud Lifecycle Policy](hosted-private-cloud/powered-by-vmware/lifecycle-policy)
+                + [VMware on OVHcloud Lifecycle Policy - Determine actions to be taken](hosted-private-cloud/powered-by-vmware/lifecycle-actions)
+                + [Responsibility sharing for the VMware on OVHcloud service](hosted-private-cloud/powered-by-vmware/responsibility-sharing)
+            + [Getting started](hosted-private-cloud-managed-vmware-getting-started)
+                + [Getting started with NSX](hosted-private-cloud/powered-by-vmware/nsx-first-steps)
+                + [Activating NSX-T in your VMware on OVHcloud infrastructure](hosted-private-cloud/powered-by-vmware/nsx-add-user-rights)
+                + [Introduction to vRealize Operations - vROps](hosted-private-cloud/powered-by-vmware/vrops-introduction)
+                + [Mise en route de votre vSphere SecNumCloud](hosted-private-cloud/powered-by-vmware/snc-getting-started)
+            + [Configuration](hosted-private-cloud-managed-vmware-configuration)
+                + [Virtual Machines](hosted-private-cloud-managed-vmware-configuration-vm)
+                    + [Deploying a virtual machine](hosted-private-cloud/powered-by-vmware/deploy-virtual-machine)
+                    + [Installing VMware tools](hosted-private-cloud/powered-by-vmware/vmware-tools-install)
+                    + [Choosing a disk type](hosted-private-cloud/powered-by-vmware/choose-disk-format)
+                    + [Modifying virtual machine resources](hosted-private-cloud/powered-by-vmware/modify-virtual-machine-hardware-configuration)
+                    + [Avoiding the read-only switch of your VM disk on Linux](hosted-private-cloud/powered-by-vmware/how-avoid-disk-read-only-switch-linux)
+                    + [Enabling promiscuous mode on a Virtual Machine](hosted-private-cloud/powered-by-vmware/vmware-carp)
+                    + [Changing the MTU size for machines reaching the OVHcloud Gateway SSL](hosted-private-cloud/powered-by-vmware/recommended-mtu-for-machines-reaching-ovh-gw-ssl)
+                    + [Deploy an OVF template through content libraries](hosted-private-cloud/powered-by-vmware/how-to-use-content-library)
+                    + [OVF Tool](hosted-private-cloud/powered-by-vmware/ovf-tool)
+                + [Storage and Resources](hosted-private-cloud-managed-vmware-configuration-storage)
+                    + [How to add storage?](hosted-private-cloud/powered-by-vmware/how-to-add-storage)
+                    + [How to add a host?](hosted-private-cloud/powered-by-vmware/how-to-add-host)
+                    + [Removing a datastore](hosted-private-cloud/powered-by-vmware/delete-datastore)
+                    + [Removing a host server](hosted-private-cloud/powered-by-vmware/delete-host)
+                    + [Uploading files to the VMware vSphere on OVHcloud datastore](hosted-private-cloud/powered-by-vmware/vmware-datastore-upload)
+                + [Network and Connectivity](hosted-private-cloud-managed-vmware-configuration-network)
+                    + [How to create a VLAN](hosted-private-cloud/powered-by-vmware/create-vlan)
+                    + [vRack compatibility with Hosted Private Cloud](hosted-private-cloud/powered-by-vmware/vrack-and-hosted-private-cloud)
+                    + [Enable the Private Gateway](hosted-private-cloud/powered-by-vmware/gateway)
+                    + [Adding an IP block](hosted-private-cloud/powered-by-vmware/add-ip-block)
+                    + [Spare host delivery and return](hosted-private-cloud/powered-by-vmware/spare-hosts)
+                    + [Segment management in NSX](hosted-private-cloud/powered-by-vmware/nsx-segment-management)
+                    + [DHCP Configuration in NSX](hosted-private-cloud/powered-by-vmware/nsx-configure-dhcp-onsegment)
+                    + [Configuring DNS Forwarder in NSX](hosted-private-cloud/powered-by-vmware/nsx-configure-dns-forwarder)
+                    + [Adding a new Tier-1 Gateway in NSX](hosted-private-cloud/powered-by-vmware/nsx-add-new-tier1-gateway)
+                    + [Configuring NTP on the Private Gateway](hosted-private-cloud/powered-by-vmware/private-gateway-ntp)
+                + [vSphere Features](hosted-private-cloud-managed-vmware-configuration-vsphere)
+                    + [Using the vSphere SDK](hosted-private-cloud/powered-by-vmware/vmware-installation-api)
+                    + [Managing global vSphere permissions](hosted-private-cloud/powered-by-vmware/vsphere-global-rights)
+                    + [Managing granular rights on vSphere objects](hosted-private-cloud/powered-by-vmware/vsphere-granular-rights)
+                    + [Cluster creation and EVC activation](hosted-private-cloud/powered-by-vmware/create-cluster-enable-evc)
+                + [Backup and Replication](hosted-private-cloud-managed-vmware-configuration-backup)
+                    + [Activating and using Veeam Managed Backup](hosted-private-cloud/powered-by-vmware/veeam-backup-as-a-service)
+                    + [Setting up Zerto Virtual Replication between two OVHcloud datacenters](hosted-private-cloud/powered-by-vmware/zerto-virtual-replication-vmware-vsphere-drp)
+                    + [Setting up Zerto multi-site replication on OVHcloud Managed vSphere](hosted-private-cloud/powered-by-vmware/zerto-multi-site)
+                    + [Zerto LTR - Configure long-term retention bucket](hosted-private-cloud/powered-by-vmware/zerto-ltr)
+                    + [Zerto VRA - Resize Virtual Replication Appliances](hosted-private-cloud/powered-by-vmware/zerto-vra)
+                    + [Using Zerto between OVHcloud and a third party platform](hosted-private-cloud/powered-by-vmware/zerto-virtual-replication-customer-to-ovh)
+                    + [Encrypting backup jobs with Veeam and OKMS](hosted-private-cloud/powered-by-vmware/veeam-encrypt-backup-job-with-okms)
+                    + [Avoiding VM freeze with the Veeam Managed Backup option](hosted-private-cloud/powered-by-vmware/avoid-vm-freeze-with-veeam-backup)
+            + [Migration](hosted-private-cloud-managed-vmware-migration)
+                + [Migrating OmniOS datastores](hosted-private-cloud/powered-by-vmware/vmware-migration-omnios)
+                + [Move2Cloud - Migrating VMware Workloads to OVHcloud Hosted Private Cloud with Veeam Replication](hosted-private-cloud/powered-by-vmware/vmware-migration-veeam)
+                + [Move2Cloud - Migrating VMware Workloads to OVHcloud Hosted Private Cloud with Zerto](hosted-private-cloud/powered-by-vmware/vmware-migration-zerto)
+                + [Migrating VMware Workloads to OVHcloud SecNumCloud with Veeam Replication](hosted-private-cloud/powered-by-vmware/vmware-migration-veeam-secnumcloud)
+                + [Migrating VMware Workloads to OVHcloud SecNumCloud with Zerto](hosted-private-cloud/powered-by-vmware/vmware-migration-zerto-secnumcloud)
+            + [Tutorials](hosted-private-cloud-managed-vmware-tutorials)
+                + [Virtual Machines](hosted-private-cloud-managed-vmware-tutorials-vm)
+                    + [Taking a snapshot](hosted-private-cloud/powered-by-vmware/take-snapshot)
+                    + [Cloning a VM](hosted-private-cloud/powered-by-vmware/clone-vm)
+                    + [Reregister VMs in a new PCC](hosted-private-cloud/powered-by-vmware/vmware-register-vmx)
+                    + [Checking a slow machine](hosted-private-cloud/powered-by-vmware/check-a-slow-machine)
+                    + [Creating an alert](hosted-private-cloud/powered-by-vmware/create-an-alert)
+                    + [VMware vCenter Converter](hosted-private-cloud/powered-by-vmware/vcenter-converter)
+                + [Storage and Replication](hosted-private-cloud-managed-vmware-tutorials-storage)
+                    + [OVHcloud hourly snapshots](hosted-private-cloud/powered-by-vmware/hourly-snapshots)
+                    + [Zmotion](hosted-private-cloud/powered-by-vmware/zmotion)
+                    + [Restoring backups via the OVHcloud API](hosted-private-cloud/powered-by-vmware/veeam-managed-backup-restoration)
+                    + [Delete VM replica from Zerto recovery site](hosted-private-cloud/powered-by-vmware/zerto-vm-replica-deletion)
+                + [Network and NSX](hosted-private-cloud-managed-vmware-tutorials-network)
+                    + [Using the OVHcloud Network plugin](hosted-private-cloud/powered-by-vmware/plugin-ovh-network)
+                    + [Using Private Cloud within a vRack](hosted-private-cloud/powered-by-vmware/using-private-cloud-in-vrack)
+                    + [Using the OVHcloud plugin in vSphere](hosted-private-cloud/powered-by-vmware/plugin-private-cloud-ovh)
+                    + [Configuring NAT for port redirections with NSX](hosted-private-cloud/powered-by-vmware/nsx-configure-nat-redirection)
+                    + [Load Balancing configuration in NSX](hosted-private-cloud/powered-by-vmware/nsx-configure-loadbalancing)
+                + [vSphere Features](hosted-private-cloud-managed-vmware-tutorials-vsphere)
+                    + [Understanding vScope](hosted-private-cloud/powered-by-vmware/how-to-use-vscope)
+                    + [VMware DRS (Distributed Resource Scheduler)](hosted-private-cloud/powered-by-vmware/drs-distributed-ressource-scheduler)
+                    + [VMware Storage vMotion](hosted-private-cloud/powered-by-vmware/storage-vmotion)
+                    + [Using VMware Hyperconvergence with vSAN](hosted-private-cloud/powered-by-vmware/vmware-vsan)
+                    + [Adding an ESXi server to a vSAN cluster](hosted-private-cloud/powered-by-vmware/vmware-vsan-add-host)
+                    + [Updating the vSAN disk format](hosted-private-cloud/powered-by-vmware/vmware-vsan-disk-format-upgrade)
+                    + [Managing vSAN fault domains](hosted-private-cloud/powered-by-vmware/vmware-vsan-fault-domain)
+                    + [VMware vMotion](hosted-private-cloud/powered-by-vmware/vmware-vmotion-new)
+                + [High Availability and Resilience](hosted-private-cloud-managed-vmware-tutorials-ha)
+                    + [VMware HA (High Availability)](hosted-private-cloud/powered-by-vmware/vmware-ha-high-availability)
+                    + [VMware Fault Tolerance](hosted-private-cloud/powered-by-vmware/fault-tolerance-continuity)
+            + [Security](hosted-private-cloud-managed-vmware-security)
+                + [Identity and Access Management](hosted-private-cloud-managed-vmware-security-iam)
+                    + [IAM for VMware on OVHcloud - Introduction and FAQ](hosted-private-cloud/powered-by-vmware/vmware-iam-getting-started)
+                    + [IAM for VMware on OVHcloud - How to activate IAM](hosted-private-cloud/powered-by-vmware/vmware-iam-activation)
+                    + [IAM for VMware on OVHcloud - How to create a vSphere IAM role](hosted-private-cloud/powered-by-vmware/vmware-iam-role)
+                    + [IAM for VMware on OVHcloud - How to link an IAM policy to a vSphere role](hosted-private-cloud/powered-by-vmware/vmware-iam-role-policy)
+                    + [IAM for VMware on OVHcloud - How to link an OVHcloud identity user to a global IAM policy](hosted-private-cloud/powered-by-vmware/vmware-iam-user-policy)
+                    + [Changing the User password](hosted-private-cloud/powered-by-vmware/change-user-password)
+                    + [Associating an email with a vSphere user](hosted-private-cloud/powered-by-vmware/vsphere-edit-user)
+                + [Encryption and Key Management](hosted-private-cloud-managed-vmware-security-encryption)
+                    + [Enabling virtual machine encryption with vSphere Native Key Provider](hosted-private-cloud/powered-by-vmware/vm-encrypt-vnkp)
+                    + [Enabling Virtual Machine Encryption with external KMS](hosted-private-cloud/powered-by-vmware/vm-encrypt)
+                    + [KMS for VMware on OVHcloud - VM encryption use case scenarios](hosted-private-cloud/powered-by-vmware/vmware-overall-vm-encrypt)
+                    + [KMS for VMware on OVHcloud - Configuring VM encryption](hosted-private-cloud/powered-by-vmware/okms-vm-encrypt)
+                + [Network Security (NSX)](hosted-private-cloud-managed-vmware-security-nsx)
+                    + [Distributed Firewall Management in NSX](hosted-private-cloud/powered-by-vmware/nsx-manage-distributed-firewall)
+                    + [Gateway Firewall Management in NSX](hosted-private-cloud/powered-by-vmware/nsx-manage-gateway-firewall)
+                    + [Setting up an IPsec Tunnel with NSX](hosted-private-cloud/powered-by-vmware/nsx-configure-ipsec)
+                    + [NSX-T: configure BGP for interconnexion of PCC](hosted-private-cloud/powered-by-vmware/nsx-configure-bgp-between-pcc-inside-vrack)
+                + [System Hardening and Vulnerabilities](hosted-private-cloud-managed-vmware-security-hardening)
+                    + [Keeping your vSphere web client secure](hosted-private-cloud/powered-by-vmware/vsphere-access-security-advices)
+                    + [Using the secure interface](hosted-private-cloud/powered-by-vmware/interface-secure)
+                    + [Using two-factor authentication (2FA) on your Private Cloud infrastructure](hosted-private-cloud/powered-by-vmware/use-2fa)
+                    + [Authorising IP addresses for vCenter access](hosted-private-cloud/powered-by-vmware/authorise-ip-vcenter-access)
+                + [Compliance and SecNumCloud](hosted-private-cloud-managed-vmware-security-secnumcloud)
+                    + [Responsibility sharing for the SecNumcloud-qualified VMware on OVHcloud service](hosted-private-cloud/powered-by-vmware/snc-responsibility-sharing)
+                    + [VPN-SPN Concept](hosted-private-cloud/powered-by-vmware/snc-connectivity-concepts-vpn-spn)
+                    + [SPN Connector Concept](hosted-private-cloud/powered-by-vmware/snc-connectivity-concepts-spn-connector)
+                    + [Configuring the SPN on a VMware SecNumCloud service](hosted-private-cloud/powered-by-vmware/snc-connectivity-spn-vmware-configuration)
+            + [Troubleshooting](hosted-private-cloud-managed-vmware-troubleshooting)
+                + [Maintenance and Updates](hosted-private-cloud-managed-vmware-troubleshooting-maintenance)
+                    + [Maintaining VMware on OVHcloud maintenance operations](hosted-private-cloud/powered-by-vmware/vmware-maintenance)
+                    + [Rescheduling a maintenance on your Hosted Private Cloud](hosted-private-cloud/powered-by-vmware/maintenance-rescheduling)
+                    + [Updating ESXi hosts with vLCM](hosted-private-cloud/powered-by-vmware/vmware-update-esxi-vlcm)
+                    + [Extend Volume in vSphere and in OS](hosted-private-cloud/powered-by-vmware/extend-disk)
+                    + [Testing a temporary host loss by enabling resilience mode](hosted-private-cloud/powered-by-vmware/vsphere-resilience-mode)
+                + [Monitoring and Logs](hosted-private-cloud-managed-vmware-troubleshooting-logs)
+                    + [SMTP Monitoring Alerts in vROps](hosted-private-cloud/powered-by-vmware/vrops-monitoring-by-smtp)
+                    + [Logs Data Platform - Collect VMware on OVHcloud logs](hosted-private-cloud/powered-by-vmware/vmware-ldp)
+                    + [NSX-T: retrieving logs](hosted-private-cloud/powered-by-vmware/nsx-t-get-logs-by-api)
+                    + [How to read and filter NSX-T logs](hosted-private-cloud/powered-by-vmware/nsx-filter-logs)
+                + [Compliance Monitoring](hosted-private-cloud-managed-vmware-troubleshooting-compliance)
+                    + [Healthcare (HDS) or payment services (PCI DSS) compliance activation](hosted-private-cloud/powered-by-vmware/activer-l-option-hds-hipaa-ou-pci-dss)
+                    + [How to manage Windows licences for virtual machines on your Hosted Private Cloud infrastructure](hosted-private-cloud/powered-by-vmware/spla-license-management)
+                    + [How to change a Windows Server product key](bare-metal-cloud/dedicated-servers/windows-key)
+            + [Additional resources](hosted-private-cloud-managed-vmware-additional-resources)
+                + [NSX - FAQ](hosted-private-cloud/powered-by-vmware/nsx-faq)
+                + [Pricing and Management of OVHcloud NSX Edges](hosted-private-cloud/powered-by-vmware/nsx-pricing)
+                + [FAQ - SecNumCloud Connectivity](hosted-private-cloud/powered-by-vmware/snc-connectivity-faq)
+        + [Public VCF as-a-Service](products/hosted-private-cloud-public-VCF){landing=hosted-private-cloud/powered-by-vmware/public-vcf/overview}
+            + [Key Concepts](hosted-private-cloud-public-VCF-key-concepts)
+                + [Technical capabilities](hosted-private-cloud/powered-by-vmware/hpc-limits)
+                + [VMware on OVHcloud Lifecycle Policy](hosted-private-cloud/powered-by-vmware/lifecycle-policy)
+                + [VMware on OVHcloud Lifecycle Policy - Determine actions to be taken](hosted-private-cloud/powered-by-vmware/lifecycle-actions)
+                + [Responsibility sharing for the VMware on OVHcloud service](hosted-private-cloud/powered-by-vmware/responsibility-sharing)
+                + [Datamotive - Introduction](hosted-private-cloud/powered-by-vmware/datamotive-intro)
+                + [Public VCF as-a-Service - The fundamentals of Public VCF as-a-Service](hosted-private-cloud/powered-by-vmware/vcd-get-concepts){label=The fundamentals of Public VCF as-a-Service}
+                + [Technical capabilities and limitations of Public VCF as-a-Service](hosted-private-cloud/powered-by-vmware/vcd-limitations)
+            + [Getting started](hosted-private-cloud-public-VCF-getting-started)
+                + [Managing your Hosted Private Cloud in the OVHcloud Console](hosted-private-cloud/powered-by-vmware/manager-ovh-private-cloud)
+                + [Logging in to the vSphere interface](hosted-private-cloud/powered-by-vmware/vsphere-interface-connection)
+                + [Public VCF as-a-Service - Logging in to your organization](hosted-private-cloud/powered-by-vmware/vcd-logging){label=Logging in to your organization}
+                + [Public VCF as-a-Service - How to use the Public VCF as-a-Service user interface](hosted-private-cloud/powered-by-vmware/vcd-getting-started-dashboard-overview){label=How to use the Public VCF as-a-Service user interface}
+            + [Configuration](hosted-private-cloud-public-VCF-configuration)
+                + [How to connect an ISO image to a VM](hosted-private-cloud/powered-by-vmware/connect-iso-to-vm)
+                + [How to disconnect an ISO image from a VM](hosted-private-cloud/powered-by-vmware/disconnect-iso-from-vm)
+                + [Configure an IP address on a virtual machine](hosted-private-cloud/powered-by-vmware/configure-ip-on-vm)
+                + [Public VCF as-a-Service - Network concepts and best practices](hosted-private-cloud/powered-by-vmware/vcd-network-concepts){label=Network concepts and best practices}
+                + [Public VCF as-a-Service - Creating network components from the Public VCF as-a-Service control panel](hosted-private-cloud/powered-by-vmware/vcd-network-creation){label=Creating network components from the Public VCF as-a-Service control panel}
+                + [Public VCF as-a-Service - Linking a public IP block with vRack](hosted-private-cloud/powered-by-vmware/vcd-link-ip-to-vrack){label=Linking a public IP block with vRack}
+                + [Public VCF as-a-Service - Declaring the public IP gateway in VCD](hosted-private-cloud/powered-by-vmware/vcd-declare-public-gateway){label=Declaring the public IP gateway in VCD}
+                + [Public VCF as-a-Service - Configuring and managing your Edge Gateways](hosted-private-cloud/powered-by-vmware/vcd-edge-gateway){label=Configuring and managing your Edge Gateways}
+                + [Public VCF as-a-Service - User roles](hosted-private-cloud/powered-by-vmware/vcd-user-role){label=User roles}
+            + [Migration](hosted-private-cloud-public-VCF-migration)
+                + [Migrating a PCC to Hosted Private Cloud](hosted-private-cloud/powered-by-vmware/service-migration)
+                + [Migrating an infrastructure to a new vDC](hosted-private-cloud/powered-by-vmware/service-migration-vdc)
+                + [End-Of-Life management for LV1 and LV2 storage](hosted-private-cloud/powered-by-vmware/eol-storage-migration)
+                + [Public VCF as-a-Service - Migrate from VMware vSphere on OVHcloud](hosted-private-cloud/powered-by-vmware/vcd-migration-use-cases){label=Migrate from VMware vSphere on OVHcloud}
+                + [Public VCF as-a-Service - Setting up your network after vSphere to Public VCF as-a-Service migration](hosted-private-cloud/powered-by-vmware/vcd-post-migration){label=Setting up your network after vSphere to Public VCF as-a-Service migration}
+                + [Enable the VCDA migration option on your Public VCF as-a-Service organisation](hosted-private-cloud/powered-by-vmware/vcda-enable-offer)
+                + [Public VCF as-a-Service Migration with VCDA - Getting Started](hosted-private-cloud/powered-by-vmware/vcda-getting-started)
+                + [Trigger your first VCDA migration to Public VCF as-a-Service](hosted-private-cloud/powered-by-vmware/vcda-trigger-migration)
+                + [Reversibility Policy for the Managed Mutualized Virtualization product](account-and-service-management/reversibility/mutualized-virtualization-vcd-reversibility)
+            + [Tutorials](hosted-private-cloud-public-VCF-tutorials)
+                + [Public VCF as-a-Service - Creating a new virtual machine](hosted-private-cloud/powered-by-vmware/vcd-vm-creation){label=Creating a new virtual machine}
+                + [Public VCF as-a-Service - Backups with Veeam Data Platform](hosted-private-cloud/powered-by-vmware/vcd-backup){label=Backups with Veeam Data Platform}
+            + [Security](hosted-private-cloud-public-VCF-security)
+            + [Troubleshooting](hosted-private-cloud-public-VCF-troubleshooting)
+            + [Additional resources](hosted-private-cloud-public-VCF-additional-resources)
+                + [Dedicated Cloud FAQ](hosted-private-cloud/powered-by-vmware/faq-private-cloud)
+                + [How to obtain the carbon footprint of your OVHcloud services](account-and-service-management/managing-billing-payments-and-services/carbon-footprint)
+                + [Public VCF as-a-Service - FAQ](hosted-private-cloud/powered-by-vmware/vcd-faq){label=FAQ}
+        + [Private VCF as-a-Service](products/hosted-private-cloud-private-vcf){landing=hosted-private-cloud/powered-by-vmware/private-vcf/overview}
+            + [Key Concepts](hosted-private-cloud-private-vcf-key-concepts)
+                + [Private VCF as-a-Service - 3-AZ Stretched Cluster concepts](hosted-private-cloud/powered-by-vmware/private-vcf/3az-stretched-cluster-concepts){label=3-AZ Stretched Cluster concepts}
+    + [SNC Cloud Platform](hosted-private-cloud-snc-cloud-platform){landing=hosted-private-cloud/cloud-platform/landing-page-snc-cloud-platform}
         + [Getting started](hosted-private-cloud-snc-cloud-platform-getting-started)
             + [Getting started with your SNC Cloud Platform project](hosted-private-cloud/cloud-platform/getting-started)
             + [Creating an instance and connecting to it](hosted-private-cloud/cloud-platform/snc-cloud-platform-create-instance)
@@ -592,8 +616,8 @@
             + [Using Terraform with SNC Cloud Platform](hosted-private-cloud/cloud-platform/snc-cloud-platform-terraform)
             + [Managing Glance images](hosted-private-cloud/cloud-platform/snc-cloud-platform-glance-image-management)
             + [Managing public IPs](hosted-private-cloud/cloud-platform/snc-cloud-platform-public-ip-management)
-            + [Creating a Windows Server VM](hosted-private-cloud/cloud-platform/snc-cloud-platform-create-windows-server-vm)
-    + [Bare Metal Pod](hosted-private-cloud-baremetal-pod)
+            + [Installing an operating system from an ISO image](hosted-private-cloud/cloud-platform/snc-cloud-platform-install-os-from-iso)
+    + [Bare Metal Pod](hosted-private-cloud-baremetal-pod){landing=hosted-private-cloud/baremetal-pod/landing-page-baremetal-pod}
         + [Getting started](hosted-private-cloud-baremetal-pod-getting-started)
             + [Mise en route de votre Bare Metal POD SecNumCloud](hosted-private-cloud/baremetal-pod/snc-getting-started)
             + [How to back up a Bare Metal Pod SecNumCloud instance](hosted-private-cloud/baremetal-pod/bmpod-secnumcloud-backup-instance)
@@ -615,18 +639,34 @@
             + [How to see node inventory](hosted-private-cloud/opcp/how-to-see-node-inventory)
             + [How to handle the NetBox rack elevation](hosted-private-cloud/opcp/how-to-handle-rack-elevation)
             + [How the Ironic to NetBox synchronisation works](hosted-private-cloud/opcp/netbox-ironic-synchronisation)
+            + [How to access the NetBox API with a token](hosted-private-cloud/opcp/netbox-api-access)
             + [How to use Terraform](hosted-private-cloud/opcp/use-terraform)
+            + [How to manage the OPCP configuration with opcp-cli](hosted-private-cloud/opcp/how-to-manage-configuration)
             + [How to update the backup S3 buckets](hosted-private-cloud/opcp/how-to-update-backup-s3-buckets)
             + [How to back up the OPCP controller data](hosted-private-cloud/opcp/how-to-create-a-backup)
             + [How to upgrade OPCP](hosted-private-cloud/opcp/how-to-upgrade-opcp)
             + [How to reset OPCP](hosted-private-cloud/opcp/how-to-reset-opcp)
+            + [How to restore OPCP from a backup](hosted-private-cloud/opcp/how-to-restore-backup)
+            + [How to diagnose the OPCP control plane with opcp-diag](hosted-private-cloud/opcp/how-to-diagnose-control-plane)
+            + [Observability on OPCP](hosted-private-cloud/opcp/observability-overview)
+            + [How to store the OPCP metrics in an external S3 bucket](hosted-private-cloud/opcp/how-to-store-metrics-in-external-s3-bucket)
         + [Security](hosted-private-cloud-hosted-private-cloud-opcp-security)
             + [IAM rights management](hosted-private-cloud/opcp/iam-rights-management)
             + [How to unlock the SED drives on a controller](hosted-private-cloud/opcp/how-to-sed-unlock-controller)
-        + [CloudStore](hosted-private-cloud-hosted-private-cloud-opcp-cloudstore)
-            + [Getting started with your CloudStore](hosted-private-cloud/opcp/cloudstore-getting-started)
-        + [Landing Zone Manager](hosted-private-cloud-hosted-private-cloud-opcp-landing-zone-manager)
-            + [Landing Zone Manager - Creating a user account](hosted-private-cloud/opcp/landing-zone-manager-create-user-account)
+        + [Cloud Store](hosted-private-cloud-hosted-private-cloud-opcp-cloud-store)
+            + [Getting started with Cloud Store](hosted-private-cloud/opcp/cloudstore-getting-started)
+            + [OPCP Admin Console](hosted-private-cloud/opcp/admin-console-getting-started)
+            + [OPCP Cloud Console](hosted-private-cloud/opcp/cloud-console-getting-started)
+            + [Compute and Block Storage](hosted-private-cloud-hosted-private-cloud-opcp-cloud-store-compute-block-storage)
+                + [Deploying and scaling Compute and Block Storage on OPCP](hosted-private-cloud/opcp/compute-block-storage-admin-console){label=Deploying and scaling Compute and Block Storage}
+                + [Using Compute and Block Storage on OPCP](hosted-private-cloud/opcp/compute-block-storage-cloud-console){label=Using Compute and Block Storage}
+            + [Object Storage](hosted-private-cloud-hosted-private-cloud-opcp-cloud-store-object-storage)
+                + [Deploying Object Storage on OPCP](hosted-private-cloud/opcp/object-storage-admin-console){label=Deploying Object Storage}
+                + [Using Object Storage on OPCP](hosted-private-cloud/opcp/object-storage-cloud-console){label=Using Object Storage}
+            + [Observability](hosted-private-cloud-hosted-private-cloud-opcp-cloud-store-observability)
+                + [Deploying the Observability service on OPCP](hosted-private-cloud/opcp/observability-admin-console){label=Deploying the Observability service}
+                + [Using the Observability service on OPCP](hosted-private-cloud/opcp/observability-cloud-console){label=Using the Observability service}
+                + [Sending and reading data with the OPCP Observability gateway](hosted-private-cloud/opcp/observability-gateway){label=Sending and reading data with the Observability gateway}
         + [Additional resources](hosted-private-cloud-hosted-private-cloud-opcp-additional-resources)
             + [OPCP Core compatibility matrix](hosted-private-cloud/opcp/opcp-compatibility-matrix)
             + [Object Storage features and specifications on OPCP](hosted-private-cloud/opcp/s3-opcp-limitations)
@@ -634,8 +674,7 @@
             + [How to create a custom CentOS image](hosted-private-cloud/opcp/how-to-create-centos-image)
             + [How to deploy Scality RING on OPCP](hosted-private-cloud/opcp/how-to-deploy-scality-ring)
             + [Ceph RBD Block Storage - Performance, Resilience and Scalability with OpenStack](hosted-private-cloud/opcp/storage-ceph-rbd-overview)
-    + [Nutanix on OVHcloud](products/hosted-private-cloud-nutanix)
-        + [Overview](hosted-private-cloud/nutanix-on-ovhcloud/overview)
+    + [Nutanix on OVHcloud](products/hosted-private-cloud-nutanix){landing=hosted-private-cloud/nutanix-on-ovhcloud/overview}
         + [Key Concepts](hosted-private-cloud-nutanix-key-concepts)
             + [Nutanix global high-level documentation](hosted-private-cloud/nutanix-on-ovhcloud/global-high-level-doc)
             + [Nutanix hardware compatibility - OVHcloud configurations](hosted-private-cloud/nutanix-on-ovhcloud/nutanix-hardware-compatibility)
@@ -647,6 +686,7 @@
         + [Getting started](hosted-private-cloud-nutanix-getting-started)
             + [Getting started with your Nutanix cluster](hosted-private-cloud/nutanix-on-ovhcloud/first-steps)
             + [Nutanix Hyperconvergence](hosted-private-cloud/nutanix-on-ovhcloud/nutanix-hci)
+            + [Installing your Nutanix cluster after delivery](hosted-private-cloud/nutanix-on-ovhcloud/install-cluster)
             + [Customised redeployment of your Cluster](hosted-private-cloud/nutanix-on-ovhcloud/cluster-custom-redeployment)
             + [Storage overview on Nutanix](hosted-private-cloud/nutanix-on-ovhcloud/storage)
             + [Importing ISO images](hosted-private-cloud/nutanix-on-ovhcloud/image-import)
@@ -688,8 +728,7 @@
             + [Configuring Disaster Recovery with Metro](hosted-private-cloud/nutanix-on-ovhcloud/metro-availability)
             + [Setting up Multicloud Snapshot Technology (MST) on a Nutanix on OVHcloud infrastructure](hosted-private-cloud/nutanix-on-ovhcloud/set-up-mst)
             + [Configuring Prism Central Point-in-Time Backup to OVHcloud S3-compatible Object Storage](hosted-private-cloud/nutanix-on-ovhcloud/set-up-pcbr)
-    + [SAP on OVHcloud](products/hosted-private-cloud-sap-ovhcloud)
-        + [Overview](hosted-private-cloud/sap-on-ovhcloud/overview)
+    + [SAP on OVHcloud](products/hosted-private-cloud-sap-ovhcloud){landing=hosted-private-cloud/sap-on-ovhcloud/overview}
         + [Concepts](hosted-private-cloud-sap-ovhcloud-concepts)
             + [SAP HANA on Bare Metal and SAP Application Servers on VMware on OVHcloud](hosted-private-cloud/sap-on-ovhcloud/hana-dedicated-server-sap-as-hpc)
             + [SAP infrastructure with VMware on OVHcloud solution](hosted-private-cloud/sap-on-ovhcloud/concept-vmware-for-sap)
@@ -716,8 +755,7 @@
             + [SAP logs on OVHcloud Logs Data Platform - Analyze and work with your logs](hosted-private-cloud/sap-on-ovhcloud/cookbook-sap-logs-on-ovhcloud-logs-data-platform-analyze-and-work-with-your-logs)
             + [SAP logs on OVHcloud Logs Data Platform - Index of SAP logs](hosted-private-cloud/sap-on-ovhcloud/cookbook-sap-logs-on-ovhcloud-logs-data-platform-index-of-sap-logs)
 + Public Cloud
-    + [General Information](products/public-cloud-cross-functional)
-        + [Overview](public-cloud/cross-functional/overview)
+    + [General Information](products/public-cloud-cross-functional){landing=public-cloud/cross-functional/overview}
         + [Key concepts](public-cloud-cross-functional-key-concepts)
             + [Public Cloud Glossary](public-cloud/cross-functional/introduction-about-instances)
             + [Public Cloud API Rate Limits](public-cloud/cross-functional/api-rate-limits)
@@ -725,6 +763,7 @@
             + [3-AZ resilience - Mechanisms and reference architectures](public-cloud/cross-functional/deployments-modes-reference-architecture)
             + [Disaster recovery plan - Mechanisms and reference architectures](public-cloud/cross-functional/disaster-recovery-plan-architecture)
             + [Disaster recovery plan - Implementation example](public-cloud/cross-functional/disaster-recovery-plan-implementation)
+            + [Public Cloud Well-Architected Framework](public-cloud/cross-functional/well-architected-framework)
             + [How do Savings Plans work?](public-cloud/cross-functional/savings-plans)
             + [Introduction to Public Cloud Logs](public-cloud/cross-functional/logs-concepts)
         + [Getting Started](public-cloud-cross-functional-getting-started)
@@ -768,176 +807,251 @@
             + [Information regarding Public Cloud billing options](public-cloud/cross-functional/analyze-billing)
             + [Proper Usage and Limitations of Classic Multi-Attach Block Storage in 3AZ Regions](public-cloud/compute/storage-classic-multi-attach-3az)
             + [Understanding Landing Zones](public-cloud/cross-functional/whats-is-landing-zone)
-    + [Compute](products/public-cloud-compute)
-        + [Overview](public-cloud/compute/overview)
-        + [Key Concepts](public-cloud-compute-key-concepts)
-            + [Public Cloud Instances - Key concepts](public-cloud/compute/key-concepts)
-        + [Getting started](public-cloud-compute-getting-started)
-            + [Adding cloud credit](account-and-service-management/managing-billing-payments-and-services/add-cloud-credit-to-project)
-            + [How to create a Public Cloud instance and connect to it](public-cloud/compute/getting-started)
-            + [Managing your Public Cloud instances](public-cloud/compute/first-steps-with-public-cloud-instance)
-            + [Starting an instance on an attached volume](public-cloud/compute/start-instance-on-attached-volume)
-            + [Shelve or pause an instance](public-cloud/compute/suspend-or-pause-an-instance)
-            + [Activating a Windows licence for an instance in private mode](public-cloud/compute/activate-windows-license-private-mode)
-            + [First steps with preinstalled applications](public-cloud/compute/apps-first-steps)
-        + [Configuration](products/public-cloud-compute-configuration)
-            + [Project management](public-cloud-compute-configuration-project-management)
-                + [Changing project contacts](public-cloud/compute/change-project-contacts)
-                + [Switching from hourly to monthly billing](account-and-service-management/managing-billing-payments-and-services/changing-hourly-monthly-billing)
-            + [Instance management](public-cloud-compute-configuration-instance-management)
+    + [Compute](products/public-cloud-compute){landing=public-cloud/compute/overview}
+        + [Instance](products/public-cloud-compute-instance)
+            + [Key concepts](public-cloud-compute-instance-key-concepts)
+                + [Public Cloud Instances - Key concepts](public-cloud/compute/key-concepts)
+            + [Getting started](public-cloud-compute-instance-getting-started)
+                + [How to create a Public Cloud instance and connect to it](public-cloud/compute/getting-started)
+                + [Managing your Public Cloud instances](public-cloud/compute/first-steps-with-public-cloud-instance)
+                + [Starting an instance on an attached volume](public-cloud/compute/start-instance-on-attached-volume)
+                + [Shelve or pause an instance](public-cloud/compute/suspend-or-pause-an-instance)
+                + [Activating a Windows licence on an instance with no Basic IP](public-cloud/compute/activate-windows-license-private-mode)
+                + [First steps with preinstalled applications](public-cloud/compute/apps-first-steps)
+            + [Configuration](public-cloud-compute-instance-configuration)
+                + [Instance management](public-cloud-compute-instance-configuration-instance-management)
+                    + [Changing the hostname of a Public Cloud instance](public-cloud/compute/changing-the-hostname-of-an-instance)
+                    + [How to activate rescue mode on a Public Cloud instance](public-cloud/compute/put-an-instance-in-rescue-mode)
+                    + [Putting a Metal instance in rescue mode](public-cloud/compute/rescue-mode-metal-instance)
+                    + [How to replace an SSH key pair on an instance](public-cloud/compute/replacing-lost-ssh-key-pair)
+                    + [Deploying a GPU instance](public-cloud/compute/deploy-a-gpu-instance)
+                    + [Deploying AI workloads on an 8x NVIDIA H200 NVL GPU instance](public-cloud/compute/deploy-8-h200-nvl-gpu-instance)
+                    + [How to configure reverse DNS for a Public Cloud instance](public-cloud/compute/setup-instance-reverse)
+                    + [Resize an instance](public-cloud/compute/resize-instance-manager)
+                    + [Creating and using a Server Group in Horizon and CLI](public-cloud/compute/create-server-group-horizon-cli)
+                + [Instance management using Horizon](public-cloud-compute-instance-configuration-instance-management-horizon)
+                    + [Creating an Instance via the Horizon interface](public-cloud/compute/create-instance-in-horizon)
+                    + [Managing your Public Cloud instances in Horizon](public-cloud/compute/managing-instances-horizon)
+                    + [Creating and configuring a security group in Horizon](public-cloud/compute/setup-security-group)
+                    + [Creating, launching and deleting images in Horizon](public-cloud/compute/creation-launch-deletion-of-images-in-horizon)
+                    + [Resize an instance](public-cloud/compute/resize-of-an-instance)
+                    + [How to revert a flex instance](public-cloud/compute/revert-a-flex-instance)
+                + [Instance management using OpenStack](public-cloud-compute-instance-configuration-instance-management-openstack)
+                    + [Getting started with the OpenStack API](public-cloud/compute/starting-with-nova)
+                    + [Getting started with managing volumes in the OpenStack API](public-cloud/compute/starting-with-managing-volumes-openstack-api)
+                    + [Uploading your own image](public-cloud/compute/upload-own-image)
+                    + [Resize a Public Cloud instance using the OpenStack CLI](public-cloud/compute/resize-instance-openstack)
+                    + [Launching a script when an instance is created](public-cloud/compute/launching-script-when-creating-instance)
+                    + [Sharing an object via a temporary URL](public-cloud/compute/share-an-object-via-a-temporary-url)
+                    + [Sharing images between Public Cloud projects](public-cloud/compute/share-images-between-projects)
+            + [Migration](public-cloud-compute-instance-migration)
+                + [Migration of instances between different regions](public-cloud/compute/migration-between-regions)
+            + [Tutorials](public-cloud-compute-instance-tutorials)
+                + [How to use PuTTY for SSH connections and authentication](web-cloud/web-hosting/ssh-using-putty-on-windows)
+                + [Using OVHcloud Object Storage as Terraform Backend to store your Terraform state](public-cloud/compute/use-object-storage-terraform-backend-state)
+                + [Using OVHcloud Object Storage as Pulumi Backend to store your Pulumi state](public-cloud/compute/use-object-storage-pulumi-backend-state)
+                + [Create a custom OpenStack image with Packer](public-cloud/compute/create-image-from-existing-image-with-packer)
+                + [How to install ownCloud on a Public Cloud instance](public-cloud/compute/install-owncloud-on-a-public-cloud-instance)
+                + [Installing Plesk on an instance](public-cloud/compute/install-plesk-on-an-instance)
+                + [Installing WordPress on an instance](public-cloud/compute/install-wordpress)
+                + [Installing Prometheus Agent on a Public Cloud instance](public-cloud/compute/install-prometheus-agent-on-instance)
+                + [How to deploy the 3CX IPBX automatically on OVHcloud Public Cloud](web-cloud/phone-and-fax/voip/3cx-public-cloud-automatic-deployment)
+                + [How to set up a web server (LAMP) on Debian or Ubuntu](bare-metal-cloud/dedicated-servers/installing-lamp-debian9-ubuntu18)
+                + [Local Zone VPN-as-a-Service (VPNaaS) with Tailscale Integration](public-cloud/compute/local-zones-vpn-tailscale-integration)
+                + [How to connect a Public Cloud instance to an EFS volume via vRack](storage-and-backup/file-storage/enterprise-file-storage/netapp-pci-connection-via-vrack)
+            + [Security](public-cloud-compute-instance-security)
+                + [How to create and use authentication keys for SSH connections to Public Cloud instances](public-cloud/compute/creating-ssh-keys)
+                + [How to configure additional SSH keys on an instance](public-cloud/compute/configuring-additional-ssh-keys)
+                + [Changing the admin password on a Windows server](bare-metal-cloud/virtual-private-servers/resetting-a-windows-password)
+                + [Upgrading your operating system](public-cloud/compute/upgrading-operating-system)
+            + [Troubleshooting](public-cloud-compute-instance-troubleshooting)
+                + [Forensics: How to deal with Public Cloud instances](public-cloud/compute/forensics)
+                + [Repairing the GRUB bootloader](public-cloud/compute/repairing-the-grub-bootloader)
+                + [Resizing the file system in FreeBSD](public-cloud/compute/resize-freebsd-file-system-after-install)
+                + [How to retrieve databases in rescue mode](bare-metal-cloud/dedicated-servers/restore-bdd-rescue)
+            + [Additional resources](public-cloud-compute-instance-additional-resources)
+                + [Public Cloud Instances - Shared Responsibility](public-cloud/compute/responsibility-model-instances)
+                + [Public Cloud & VPS - Image and OS life cycle and end of life/support announcements](public-cloud/compute/image-life-cycle)
+                + [Local Zone Compute - Features, Capabilities and Limitations](public-cloud/compute/local-zones-capabilities-limitations)
+                + [How to prevent your emails from being marked as spam](bare-metal-cloud/dedicated-servers/mail-sending-optimization)
+        + [Snapshot](products/public-cloud-compute-snapshot)
+            + [Configuration](public-cloud-compute-snapshot-configuration)
                 + [Backing up an instance](public-cloud/compute/save-an-instance)
                 + [Using instance backups to create or restore an instance](public-cloud/compute/create-restore-a-virtual-server-with-a-backup)
-                + [Changing the hostname of a Public Cloud instance](public-cloud/compute/changing-the-hostname-of-an-instance)
-                + [How to activate rescue mode on a Public Cloud instance](public-cloud/compute/put-an-instance-in-rescue-mode)
-                + [Putting a Metal instance in rescue mode](public-cloud/compute/rescue-mode-metal-instance)
-                + [How to replace an SSH key pair on an instance](public-cloud/compute/replacing-lost-ssh-key-pair)
-                + [Deploying a GPU instance](public-cloud/compute/deploy-a-gpu-instance)
-                + [Deploying AI workloads on an 8x NVIDIA H200 NVL GPU instance](public-cloud/compute/deploy-8-h200-nvl-gpu-instance)
-                + [How to configure reverse DNS for a Public Cloud instance](public-cloud/compute/setup-instance-reverse)
-                + [Resize an instance](public-cloud/compute/resize-instance-manager)
-                + [Creating and using a Server Group in Horizon and CLI](public-cloud/compute/create-server-group-horizon-cli)
-            + [Instance management using Horizon](public-cloud-compute-configuration-instance-management-horizon)
-                + [Creating an Instance via the Horizon interface](public-cloud/compute/create-instance-in-horizon)
-                + [Managing your Public Cloud instances in Horizon](public-cloud/compute/managing-instances-horizon)
-                + [Creating and configuring a security group in Horizon](public-cloud/compute/setup-security-group)
                 + [Managing snapshots of an instance in Horizon](public-cloud/compute/managing-snapshots-in-horizon)
-                + [Creating, launching and deleting images in Horizon](public-cloud/compute/creation-launch-deletion-of-images-in-horizon)
-                + [Resize an instance](public-cloud/compute/resize-of-an-instance)
-                + [How to revert a flex instance](public-cloud/compute/revert-a-flex-instance)
-            + [Instance management using OpenStack](public-cloud-compute-configuration-instance-management-openstack)
-                + [Getting started with the OpenStack API](public-cloud/compute/starting-with-nova)
-                + [Getting started with managing volumes in the OpenStack API](public-cloud/compute/starting-with-managing-volumes-openstack-api)
-                + [Uploading your own image](public-cloud/compute/upload-own-image)
-                + [Resize a Public Cloud instance using the OpenStack CLI](public-cloud/compute/resize-instance-openstack)
                 + [Transferring an instance backup from one OpenStack region to another](public-cloud/compute/transfer-instance-backup-from-one-datacentre-to-another)
-                + [Launching a script when an instance is created](public-cloud/compute/launching-script-when-creating-instance)
-                + [Sharing an object via a temporary URL](public-cloud/compute/share-an-object-via-a-temporary-url)
-                + [Sharing images between Public Cloud projects](public-cloud/compute/share-images-between-projects)
-        + [Migration](public-cloud-compute-migration)
-            + [Migration of instances between different regions](public-cloud/compute/migration-between-regions)
-        + [Tutorials](public-cloud-compute-tutorials)
-            + [How to use PuTTY for SSH connections and authentication](web-cloud/web-hosting/ssh-using-putty-on-windows)
-            + [Using OVHcloud Object Storage as Terraform Backend to store your Terraform state](public-cloud/compute/use-object-storage-terraform-backend-state)
-            + [Using OVHcloud Object Storage as Pulumi Backend to store your Pulumi state](public-cloud/compute/use-object-storage-pulumi-backend-state)
-            + [Create a custom OpenStack image with Packer](public-cloud/compute/create-image-from-existing-image-with-packer)
-            + [How to install ownCloud on a Public Cloud instance](public-cloud/compute/install-owncloud-on-a-public-cloud-instance)
-            + [Installing Plesk on an instance](public-cloud/compute/install-plesk-on-an-instance)
-            + [Installing WordPress on an instance](public-cloud/compute/install-wordpress)
-            + [Installing Prometheus Agent on a Public Cloud instance](public-cloud/compute/install-prometheus-agent-on-instance)
-            + [How to deploy the 3CX IPBX automatically on OVHcloud Public Cloud](web-cloud/phone-and-fax/voip/3cx-public-cloud-automatic-deployment)
-            + [How to set up a web server (LAMP) on Debian or Ubuntu](bare-metal-cloud/dedicated-servers/installing-lamp-debian9-ubuntu18)
-            + [Local Zone VPN-as-a-Service (VPNaaS) with Tailscale Integration](public-cloud/compute/local-zones-vpn-tailscale-integration)
-            + [How to connect a Public Cloud instance to an EFS volume via vRack](storage-and-backup/file-storage/enterprise-file-storage/netapp-pci-connection-via-vrack)
-        + [Security](public-cloud-compute-security)
-            + [How to create and use authentication keys for SSH connections to Public Cloud instances](public-cloud/compute/creating-ssh-keys)
-            + [How to configure additional SSH keys on an instance](public-cloud/compute/configuring-additional-ssh-keys)
-            + [Changing the admin password on a Windows server](bare-metal-cloud/virtual-private-servers/resetting-a-windows-password)
-            + [Upgrading your operating system](public-cloud/compute/upgrading-operating-system)
-        + [Troubleshooting](public-cloud-compute-Troubleshooting)
-            + [Forensics: How to deal with Public Cloud instances](public-cloud/compute/forensics)
-            + [Repairing the GRUB bootloader](public-cloud/compute/repairing-the-grub-bootloader)
-            + [Resizing the file system in FreeBSD](public-cloud/compute/resize-freebsd-file-system-after-install)
-            + [How to retrieve databases in rescue mode](bare-metal-cloud/dedicated-servers/restore-bdd-rescue)
-            + [Public Cloud FAQ - Change of monthly billing method](public-cloud/compute/faq-change-of-monthly-billing-method)
-            + [Understanding OpenStack API logs](public-cloud/compute/openstack-api-logs)
-        + [Additional resources](public-cloud-compute-additional-resources)
-            + [Public Cloud Instances - Shared Responsibility](public-cloud/compute/responsibility-model-instances)
-            + [Public Cloud & VPS - Image and OS life cycle and end of life/support announcements](public-cloud/compute/image-life-cycle)
-            + [Local Zone Compute - Features, Capabilities and Limitations](public-cloud/compute/local-zones-capabilities-limitations)
-            + [How to obtain the carbon footprint of your OVHcloud services](account-and-service-management/managing-billing-payments-and-services/carbon-footprint)
-            + [How to prevent your emails from being marked as spam](bare-metal-cloud/dedicated-servers/mail-sending-optimization)
-    + [Storage and Backup](products/public-cloud-storage)
+        + [Workflow](products/public-cloud-compute-workflow)
+            + [Configuration](public-cloud-compute-workflow-configuration)
+                + [Backing up an instance](public-cloud/compute/save-an-instance)
+        + [Common](public-cloud-compute-common)
+            + [Getting started](public-cloud-compute-common-getting-started)
+                + [Adding cloud credit](account-and-service-management/managing-billing-payments-and-services/add-cloud-credit-to-project)
+            + [Configuration](public-cloud-compute-common-configuration)
+                + [Changing project contacts](public-cloud/compute/change-project-contacts)
+                + [Switching from hourly to monthly billing](account-and-service-management/managing-billing-payments-and-services/changing-hourly-monthly-billing)
+            + [Troubleshooting](public-cloud-compute-common-troubleshooting)
+                + [Public Cloud FAQ - Change of monthly billing method](public-cloud/compute/faq-change-of-monthly-billing-method)
+                + [Understanding OpenStack API logs](public-cloud/compute/openstack-api-logs)
+            + [Additional resources](public-cloud-compute-common-additional-resources)
+                + [How to obtain the carbon footprint of your OVHcloud services](account-and-service-management/managing-billing-payments-and-services/carbon-footprint)
+    + [Network](products/public-cloud-network){landing=public-cloud/network-services/overview}
+        + [Private Network](products/public-cloud-network-private-network){landing=public-cloud/network-services/landing-page-private-network}
+            + [Getting started](public-cloud-network-private-network-getting-started)
+                + [Creating a private network with Gateway](public-cloud/network-services/create-private-network-gateway)
+                + [Configuring vRack for Public Cloud](public-cloud/network-services/vrack)
+                + [Changing the DNS servers of Public Cloud instances](public-cloud/network-services/change-instance-dns-servers)
+            + [Configuration](public-cloud-network-private-network-configuration)
+                + [How to share a private network between 2 Public Cloud projects](public-cloud/network-services/create-share-private-network)
+                + [How to extend a private OVHcloud network across Public Cloud regions](public-cloud/network-services/extend-private-network-multi-regions)
+                + [Update a subnet properties](public-cloud/network-services/update-subnet-properties)
+                + [Changing the MTU size for an existing network using OpenStack CLI/API](public-cloud/network-services/configuration-change-mtu-size)
+            + [Tutorials](public-cloud-network-private-network-tutorials)
+                + [Local Zone VPN-as-a-Service (VPNaaS) with Tailscale Integration](public-cloud/compute/local-zones-vpn-tailscale-integration)
+        + [Private Endpoint](products/public-cloud-network-private-endpoint)
+            + [Getting started](public-cloud-network-private-endpoint-getting-started)
+                + [Object Storage - Get started with Private Endpoint (Beta)](storage-and-backup/object-storage/s3-private-endpoint)
+        + [Public IP](products/public-cloud-network-public-ips){landing=public-cloud/network-services/landing-page-public-ip}
+            + [Key concepts](public-cloud-network-public-ips-key-concepts)
+                + [Concepts - Public Cloud IP types](public-cloud/network-services/additional-ip-vs-floating-ip)
+            + [Getting started](public-cloud-network-public-ips-getting-started)
+                + [Attaching a Floating IP to a Public Cloud instance](public-cloud/network-services/attach-floating-ip-to-instance)
+            + [Configuration](public-cloud-network-public-ips-configuration)
+                + [Configuring an Additional IP](public-cloud/network-services/configure-additional-ip)
+                + [Buying an Additional IP](public-cloud/network-services/buy-additional-ip)
+                + [Importing an Additional IP](public-cloud/network-services/import-additional-ip)
+                + [Migrating an Additional IP](public-cloud/network-services/migrate-additional-ip)
+                + [Configuring a public IP block in a vRack on a Public Cloud instance](public-cloud/network-services/configure-ip-block-vrack-instance)
+        + [Gateway](products/public-cloud-network-gateway){landing=public-cloud/network-services/landing-page-gateway}
+            + [Getting started](public-cloud-network-gateway-getting-started)
+                + [Getting started with OVHcloud Public Cloud Gateway](public-cloud/network-services/getting-started-gateway)
+            + [Configuration](public-cloud-network-gateway-configuration)
+                + [L3 services SNAT configuration](public-cloud/network-services/l3-services-snat-configuration)
+                + [Configuring IPv6 on a Public Cloud instance](public-cloud/network-services/ipv6-configuration)
+        + [Site-to-Site VPN](products/public-cloud-network-site-to-site-vpn){landing=public-cloud/network-services/landing-page-site-to-site-vpn}
+            + [Getting started](public-cloud-network-site-to-site-vpn-getting-started)
+                + [Site-to-Site VPN - Get started in the Console](public-cloud/network-services/site-to-site-vpn-getting-started)
+            + [Configuration](public-cloud-network-site-to-site-vpn-configuration)
+                + [Site-to-Site VPN - Connect to AWS](public-cloud/network-services/site-to-site-vpn-connect-aws)
+        + [Load Balancer](products/public-cloud-network-load-balancer){landing=public-cloud/network-services/landing-page-load-balancer}
+            + [Key concepts](public-cloud-network-load-balancer-key-concepts)
+                + [Concepts - Load Balancer](public-cloud/network-services/load-balancer-concepts)
+            + [Getting started](public-cloud-network-load-balancer-getting-started)
+                + [Getting started with Load Balancer on Public Cloud](public-cloud/network-services/getting-started-load-balancer)
+            + [Configuration](public-cloud-network-load-balancer-configuration)
+                + [Deploying a Public Cloud Load Balancer](public-cloud/network-services/octavia-use-lbaas-openstack)
+                + [Updating a Load Balancer size via the Horizon interface](public-cloud/network-services/loadbalancer-update-size)
+                + [Using the weight feature on a Load Balancer member](public-cloud/network-services/weight-load-balancer-member)
+                + [Public Cloud Load Balancer TCP / HTTP / HTTPS Logs Forwarding](public-cloud/network-services/loadbalancer-logs-forward)
+            + [Security](public-cloud-network-load-balancer-security)
+                + [Configuring a secure Load Balancer with Let's Encrypt](public-cloud/network-services/load-balancer-letsencrypt)
+                + [Configuring a TERMINATED_HTTPS listener via CLI / Horizon](public-cloud/network-services/load-balancer-third-party-certificat)
+            + [Additional resources](public-cloud-network-load-balancer-additional-resources)
+                + [How to create and manage a Health Monitor for OVHcloud Public Cloud Load Balancer](public-cloud/network-services/loadbalancer-create-health-monitor)
+                + [How to create and manage Level 7 (L7) Policies and Rules for OVHcloud Public Cloud Load Balancers](public-cloud/network-services/loadbalancer-create-l7-policies)
+                + [Monitor your Public Cloud Load Balancer with Prometheus](public-cloud/network-services/loadbalancer-monitoring-prometheus)
+        + [Common](public-cloud-network-common)
+            + [Key concepts](public-cloud-network-common-key-concepts)
+                + [Concepts - Public Cloud Networking](public-cloud/network-services/concepts)
+                + [Known limits](public-cloud/network-services/known-limits)
+            + [Security](public-cloud-network-common-security)
+                + [Securing your OVHcloud infrastructure with Stormshield Network Security](public-cloud/network-services/stormshield-vrack)
+                + [Securing your OVHcloud infrastructure with Ubika WAAP Gateway](public-cloud/network-services/ubika-vrack)
+            + [Troubleshooting](public-cloud-network-common-troubleshooting)
+                + [Network - FAQ](public-cloud/network-services/faq)
+                + [Understanding OpenStack API logs](public-cloud/compute/openstack-api-logs)
+    + [Storage](products/public-cloud-storage)
         + [Object Storage](products/public-cloud-storage-object-storage)
-            + [S3 compatible](products/public-cloud-storage-object-storage-s3){landing=storage-and-backup/object-storage/landing-page-object-storage}
+            + [S3 compatible](products/public-cloud-storage-object-storage-s3){landing=storage-and-backup/object-storage/landing-page-object-storage}{canonical=false}
                 + [Key Concepts](products/public-cloud-storage-object-storage-s3-key-concepts)
-                    + [Object Storage - Choosing the right storage class for your needs](storage-and-backup/object-storage/s3-choosing-the-right-storage-class-for-your-needs)
-                    + [Object Storage - Endpoints and Object Storage geoavailability](storage-and-backup/object-storage/s3-location)
+                    + [Object Storage - Choosing the right storage class for your needs](storage-and-backup/object-storage/s3-choosing-the-right-storage-class-for-your-needs){label=Choosing the right storage class for your needs}
+                    + [Object Storage - Endpoints and Object Storage geoavailability](storage-and-backup/object-storage/s3-location){label=Endpoints and Object Storage geoavailability}
                     + [Comparison of Object Storage Deployment Modes - Understanding 3-AZ / 1-AZ / Local Zones](storage-and-backup/object-storage/s3-regions-comparison)
                     + [Cold Archive - Overview](storage-and-backup/object-storage/cold-archive-overview)
                 + [Getting Started](products/public-cloud-storage-object-storage-s3-getting-started)
-                    + [Object Storage - Getting started with Object Storage](storage-and-backup/object-storage/s3-getting-started-with-object-storage)
-                    + [Cold Archive - Getting started with Cold Archive](storage-and-backup/object-storage/cold-archive-getting-started)
-                    + [Object Storage - Identity and access management](storage-and-backup/object-storage/s3-identity-and-access-management)
+                    + [Object Storage - Getting started with Object Storage](storage-and-backup/object-storage/s3-getting-started-with-object-storage){label=Getting started}
+                    + [Object Storage - Identity and access management](storage-and-backup/object-storage/s3-identity-and-access-management){label=Identity and access management}
                 + [Configuration](products/public-cloud-storage-object-storage-s3-configuration)
-                    + [Object Storage - Getting Started with Versioning](storage-and-backup/object-storage/s3-versioning) 
-                    + [Object Storage - Smart Storage Management with Lifecycle Rules](storage-and-backup/object-storage/s3-bucket-lifecycle)
-                    + [Object Storage - Master asynchronous replication across your buckets](storage-and-backup/object-storage/s3-asynchronous-replication)
-                    + [Object Storage - Conditional writes](storage-and-backup/object-storage/s3-conditional-writes)
-                    + [Object Storage - Servers Access Logging](storage-and-backup/object-storage/s3-server-access-logging)
-                    + [Object Storage - Setting up CORS on Object Storage](storage-and-backup/object-storage/s3-setting-up-cors)
-                    + [Object Storage - Bucket ACL](storage-and-backup/object-storage/s3-bucket-acl)
-                    + [Object Storage - Hosting a static website in an Object Storage bucket](storage-and-backup/object-storage/s3-website)
-                    + [Object Storage - Restoring an archived object from Cold Archive storage class](storage-and-backup/object-storage/s3-restoring-objects)
-                    + [Object Storage - Enabling HTTPS on a static website using a custom domain](storage-and-backup/object-storage/s3-website-https)
-                    + [Object Storage - How to connect Object Storage buckets with other resources in a vRack](storage-and-backup/object-storage/connect-other-ressources-in-vrack-private-network)
+                    + [Object Storage - Getting Started with Versioning](storage-and-backup/object-storage/s3-versioning){label=Getting Started with Versioning}
+                    + [Object Storage - Smart Storage Management with Lifecycle Rules](storage-and-backup/object-storage/s3-bucket-lifecycle){label=Smart Storage Management with Lifecycle Rules}
+                    + [Object Storage - Master asynchronous replication across your buckets](storage-and-backup/object-storage/s3-asynchronous-replication){label=Master asynchronous replication across your buckets}
+                    + [Object Storage - Conditional writes](storage-and-backup/object-storage/s3-conditional-writes){label=Conditional writes}
+                    + [Object Storage - Servers Access Logging](storage-and-backup/object-storage/s3-server-access-logging){label=Server Access Logging}
+                    + [Object Storage - Setting up CORS on Object Storage](storage-and-backup/object-storage/s3-setting-up-cors){label=Setting up CORS on Object Storage}
+                    + [Object Storage - Bucket ACL](storage-and-backup/object-storage/s3-bucket-acl){label=Bucket ACL}
+                    + [Object Storage - Hosting a static website in an Object Storage bucket](storage-and-backup/object-storage/s3-website){label=Hosting a static website in an Object Storage bucket}
+                    + [Object Storage - Restoring an archived object from Cold Archive storage class](storage-and-backup/object-storage/s3-restoring-objects){label=Restoring an archived object from Cold Archive storage class}
+                    + [Object Storage - Enabling HTTPS on a static website using a custom domain](storage-and-backup/object-storage/s3-website-https){label=Enabling HTTPS on a static website using a custom domain}
+                    + [Object Storage - How to connect Object Storage buckets with other resources in a vRack](storage-and-backup/object-storage/connect-other-ressources-in-vrack-private-network){label=How to connect Object Storage buckets with other resources in a vRack}
+                    + [Object Storage - Get started with Private Endpoint (Beta)](storage-and-backup/object-storage/s3-private-endpoint){label=Get started with Private Endpoint (Beta)}
                 + [Migration](products/public-cloud-storage-object-storage-s3-migration)
-                    + [Object Storage - How to migrate from an S3-compatible object storage provider to OVHcloud Object Storage](storage-and-backup/object-storage/s3-migration)
-                    + [Object Storage - How to migrate from OVHcloud Swift Object Storage to OVHcloud S3-compatible Object Storage](storage-and-backup/object-storage/s3-migration-swift-to-s3)
+                    + [Object Storage - How to migrate from an S3-compatible object storage provider to OVHcloud Object Storage](storage-and-backup/object-storage/s3-migration){label=How to migrate from an S3-compatible object storage provider to OVHcloud Object Storage}
+                    + [Object Storage - How to migrate from OVHcloud Swift Object Storage to OVHcloud S3-compatible Object Storage](storage-and-backup/object-storage/s3-migration-swift-to-s3){label=How to migrate from OVHcloud Swift Object Storage to OVHcloud S3-compatible Object Storage}
                 + [Tutorials](products/public-cloud-storage-object-storage-s3-tutorials)
-                    + [Object Storage - Use Object Storage with Rclone](storage-and-backup/object-storage/s3-rclone)
-                    + [Object Storage - Use Object Storage with S3cmd](storage-and-backup/object-storage/s3-s3cmd)
-                    + [Object Storage - Use Object Storage with WinSCP](storage-and-backup/object-storage/s3-winscp)
-                    + [Object Storage - Use Object Storage with Veeam](storage-and-backup/object-storage/s3-veeam)
-                    + [Object Storage - Use Object Storage with Nextcloud](storage-and-backup/object-storage/s3-nextcloud)
-                    + [Object Storage - Use Object Storage with Owncloud](storage-and-backup/object-storage/s3-owncloud)
-                    + [Object Storage - Use Object Storage with Cohesity NetBackup](storage-and-backup/object-storage/s3-cohesity-netbackup)
-                    + [Object Storage - Use Object Storage with Pure Storage Flashblade](storage-and-backup/object-storage/s3-pure-storage-flashblade)
-                    + [Object Storage - Manage an Object Storage bucket with Terraform](storage-and-backup/object-storage/s3-terraform)
-                    + [Object Storage – How to share an object or file externally](storage-and-backup/object-storage/s3-share-object-externally)
-                    + [Object Storage - How to retrieve object metadata with GetObjectAttributes](storage-and-backup/object-storage/s3-get-object-attributes)
-                    + [Object Storage - Lifecycle and replication use cases](storage-and-backup/object-storage/s3-use-cases-lifecycle-replication)
-                    + [Object Storage - Browser-based uploads using POST](storage-and-backup/object-storage/s3-post-object-upload)
+                    + [Object Storage - Use Object Storage with Rclone](storage-and-backup/object-storage/s3-rclone){label=Use Object Storage with Rclone}
+                    + [Object Storage - Use Object Storage with S3cmd](storage-and-backup/object-storage/s3-s3cmd){label=Use Object Storage with S3cmd}
+                    + [Object Storage - Use Object Storage with WinSCP](storage-and-backup/object-storage/s3-winscp){label=Use Object Storage with WinSCP}
+                    + [Object Storage - Use Object Storage with Veeam](storage-and-backup/object-storage/s3-veeam){label=Use Object Storage with Veeam}
+                    + [Object Storage - Use Object Storage with Nextcloud](storage-and-backup/object-storage/s3-nextcloud){label=Use Object Storage with Nextcloud}
+                    + [Object Storage - Use Object Storage with Owncloud](storage-and-backup/object-storage/s3-owncloud){label=Use Object Storage with Owncloud}
+                    + [Object Storage - Use Object Storage with Cohesity NetBackup](storage-and-backup/object-storage/s3-cohesity-netbackup){label=Use Object Storage with Cohesity NetBackup}
+                    + [Object Storage - Use Object Storage with Pure Storage Flashblade](storage-and-backup/object-storage/s3-pure-storage-flashblade){label=Use Object Storage with Pure Storage Flashblade}
+                    + [Object Storage - Manage an Object Storage bucket with Terraform](storage-and-backup/object-storage/s3-terraform){label=Manage an Object Storage bucket with Terraform}
+                    + [Object Storage – How to share an object or file externally](storage-and-backup/object-storage/s3-share-object-externally){label=How to share an object or file externally}
+                    + [Object Storage - How to retrieve object metadata with GetObjectAttributes](storage-and-backup/object-storage/s3-get-object-attributes){label=How to retrieve object metadata with GetObjectAttributes}
+                    + [Object Storage - Lifecycle and replication use cases](storage-and-backup/object-storage/s3-use-cases-lifecycle-replication){label=Lifecycle and replication use cases}
+                    + [Object Storage - Browser-based uploads using POST](storage-and-backup/object-storage/s3-post-object-upload){label=Browser-based uploads using POST}
                 + [Security](products/public-cloud-storage-object-storage-s3-security)
-                    + [Object Storage - Encrypt your server-side objects with SSE-C](storage-and-backup/object-storage/s3-encrypt-your-objects-with-sse-c)
-                    + [Object Storage - Managing object immutability with Object Lock (WORM)](storage-and-backup/object-storage/s3-managing-object-lock)
-                    + [Object Storage - Identity and access management (IAM)](storage-and-backup/object-storage/s3-identity-and-access-management)
+                    + [Object Storage - Encrypt your server-side objects with SSE-C](storage-and-backup/object-storage/s3-encrypt-your-objects-with-sse-c){label=Encrypt your server-side objects with SSE-C or SSE-OMK}
+                    + [Object Storage - Managing object immutability with Object Lock (WORM)](storage-and-backup/object-storage/s3-managing-object-lock){label=Managing object immutability with Object Lock (WORM)}
+                    + [Object Storage - Identity and access management (IAM)](storage-and-backup/object-storage/s3-identity-and-access-management){label=Identity and access management}
                 + [Troubleshooting](products/public-cloud-storage-object-storage-s3-troubleshooting)
-                    + [Object Storage - FAQ](storage-and-backup/object-storage/s3-faq)
+                    + [Object Storage - FAQ](storage-and-backup/object-storage/s3-faq){label=FAQ}
                     + [Cold Archive - FAQ](storage-and-backup/object-storage/cold-archive-faq)
-                    + [Object Storage - Local Zones specifications](storage-and-backup/object-storage/s3-local-zones-limitations)
-                    + [Object Storage - Compliancy](storage-and-backup/object-storage/s3-s3-compliancy)
-                    + [Object Storage - Technical Limitations](storage-and-backup/object-storage/s3-limitations)
-                    + [Object Storage - Optimising Performance](storage-and-backup/object-storage/s3-performance-optimization)
-                    + [Object Storage - Optimise the sending of your files to Object Storage](storage-and-backup/object-storage/s3-optimise-the-sending-of-your-files)
+                    + [Object Storage - Local Zones specifications](storage-and-backup/object-storage/s3-local-zones-limitations){label=Local Zones specifications}
+                    + [Object Storage - S3 API compatibility](storage-and-backup/object-storage/s3-s3-compliancy){label=S3 API compatibility}
+                    + [Object Storage - Technical Limitations](storage-and-backup/object-storage/s3-limitations){label=Technical Limitations}
+                    + [Object Storage - Optimising Performance](storage-and-backup/object-storage/s3-performance-optimization){label=Optimising Performance}
+                    + [Object Storage - Optimise the sending of your files to Object Storage](storage-and-backup/object-storage/s3-optimise-the-sending-of-your-files){label=Optimise the sending of your files to Object Storage}
                 + [Additional Resources](products/public-cloud-storage-object-storage-s3-additional-resources)
-                    + [Object Storage - Shared Responsibility RACI](storage-and-backup/object-storage/s3-object-storage-responsibility-model)
+                    + [Object Storage - Shared Responsibility RACI](storage-and-backup/object-storage/s3-object-storage-responsibility-model){label=Shared Responsibility}
                     + [Cold Storage - Shared Responsibility for archive and restoration services](storage-and-backup/object-storage/cold-storage-responsibility-model)
-                    + [Object Storage - Third-party applications compatibility](storage-and-backup/object-storage/s3-ecosystem)
-            + [Swift](products/public-cloud-storage-object-storage-swift)
+                    + [Legacy Cold Archive - Getting started with Cold Archive](storage-and-backup/object-storage/cold-archive-getting-started)
+                    + [Object Storage - Third-party applications compatibility](storage-and-backup/object-storage/s3-ecosystem){label=Third-party applications compatibility}
+            + [Swift](products/public-cloud-storage-object-storage-swift){landing=storage-and-backup/object-storage/swift/overview}{canonical=false}
                 + [Getting Started](public-cloud-storage-object-storage-swift-getting-started)
-                    + [Object Storage Swift - Getting started](storage-and-backup/object-storage/pcs-create-container)
+                    + [Object Storage Swift - Getting started](storage-and-backup/object-storage/pcs-create-container){label=Getting started}
                 + [Configuration](public-cloud-storage-object-storage-swift-configuration)
-                    + [Object Storage Swift - Configure a domain name on your Object Storage container](storage-and-backup/object-storage/pcs-link-domain)
-                    + [Object Storage Swift - Syncing object containers](storage-and-backup/object-storage/pcs-sync-object-containers)
-                    + [Object Storage Swift - Configure automatic object deletion](storage-and-backup/object-storage/pcs-configure-automatic-object-deletion)
-                    + [Object Storage Swift - Setting up CORS on Object Storage](storage-and-backup/object-storage/pcs-cors)
+                    + [Object Storage Swift - Configure a domain name on your Object Storage container](storage-and-backup/object-storage/pcs-link-domain){label=Configure a domain name on your Object Storage container}
+                    + [Object Storage Swift - Syncing object containers](storage-and-backup/object-storage/pcs-sync-object-containers){label=Syncing object containers}
+                    + [Object Storage Swift - Configure automatic object deletion](storage-and-backup/object-storage/pcs-configure-automatic-object-deletion){label=Configure automatic object deletion}
+                    + [Object Storage Swift - Setting up CORS on Object Storage](storage-and-backup/object-storage/pcs-cors){label=Setting up CORS on Object Storage}
                     + [Cloud Archive Swift - Manage your archives with an SFTP/SCP client](storage-and-backup/object-storage/pca-sftp)
                     + [Cloud Archive Swift - Creating a Public Cloud Archive container](storage-and-backup/object-storage/pca-create-container)
                     + [Cloud Archive Swift - Unfreezing your data stored in the Public Cloud Archive](storage-and-backup/object-storage/pca-unlock)
                     + [Cloud Archive Swift - Set up an Access Control List on Public Cloud Archive](storage-and-backup/object-storage/pca-acl)
                 + [Migration](public-cloud-storage-object-storage-swift-migration)
-                    + [Object Storage - How to migrate from OVHcloud Swift Object Storage to OVHcloud S3-compatible Object Storage](storage-and-backup/object-storage/s3-migration-swift-to-s3)
+                    + [Object Storage - How to migrate from OVHcloud Swift Object Storage to OVHcloud S3-compatible Object Storage](storage-and-backup/object-storage/s3-migration-swift-to-s3){label=How to migrate from OVHcloud Swift Object Storage to OVHcloud S3-compatible Object Storage}
                 + [Tutorials](public-cloud-storage-object-storage-swift-tutorials)
-                    + [Object Storage Swift - Synchronise Synology NAS with Object Storage](storage-and-backup/object-storage/pcs-pcs-syno)
-                    + [Object Storage Swift - Use S3QL to mount object storage containers](storage-and-backup/object-storage/pcs-use-s3ql-to-mount-object-storage-containers)
-                    + [Object Storage Swift - Managing Object Storage with CyberDuck](storage-and-backup/object-storage/pcs-manage-object-storage-with-cyberduck)
-                    + [Object Storage Swift - Using Object Storage with Rclone](storage-and-backup/object-storage/pcs-sync-rclone-object-storage)
-                    + [Object Storage Swift - Configure ownCloud with Object Storage](storage-and-backup/object-storage/pcs-configure-owncloud-with-object-storage)
+                    + [Object Storage Swift - Synchronise Synology NAS with Object Storage](storage-and-backup/object-storage/pcs-pcs-syno){label=Synchronise Synology NAS with Object Storage}
+                    + [Object Storage Swift - Use S3QL to mount object storage containers](storage-and-backup/object-storage/pcs-use-s3ql-to-mount-object-storage-containers){label=Use S3QL to mount object storage containers}
+                    + [Object Storage Swift - Managing Object Storage with CyberDuck](storage-and-backup/object-storage/pcs-manage-object-storage-with-cyberduck){label=Managing Object Storage with CyberDuck}
+                    + [Object Storage Swift - Using Object Storage with Rclone](storage-and-backup/object-storage/pcs-sync-rclone-object-storage){label=Using Object Storage with Rclone}
+                    + [Object Storage Swift - Configure ownCloud with Object Storage](storage-and-backup/object-storage/pcs-configure-owncloud-with-object-storage){label=Configure ownCloud with Object Storage}
                     + [Cloud Archive Swift - Managing your archives with a Swift client (Cyberduck)](storage-and-backup/object-storage/pca-cyberduck) 
                     + [Cloud Archive Swift - Managing your archives with Rsync](storage-and-backup/object-storage/pca-rsync)
                 + [Security](public-cloud-storage-object-storage-swift-security)
-                    + [Object Storage Swift - Set up an Access Control List on Object Storage](storage-and-backup/object-storage/pcs-acl)
+                    + [Object Storage Swift - Set up an Access Control List on Object Storage](storage-and-backup/object-storage/pcs-acl){label=Set up an Access Control List on Object Storage}
                 + [Troubleshooting](public-cloud-storage-object-storage-swift-troubleshooting)
-                    + [Object Storage Swift - S3/Swift REST API compatibility](storage-and-backup/object-storage/pcs-object-storage-standard-s3-and-swift-rest-api-compatibility)
-                    + [Object Storage Swift - Capabilities and limitations](storage-and-backup/object-storage/pcs-capabilities-and-limitations)
+                    + [Object Storage Swift - S3/Swift REST API compatibility](storage-and-backup/object-storage/pcs-object-storage-standard-s3-and-swift-rest-api-compatibility){label=S3/Swift REST API compatibility}
+                    + [Object Storage Swift - Capabilities and limitations](storage-and-backup/object-storage/pcs-capabilities-and-limitations){label=Capabilities and limitations}
                     + [Cloud Archive Swift - Capabilities and limitations](storage-and-backup/object-storage/pca-capabilities-and-limitations)
-                    + [Object Storage Swift - Optimised method for uploading files to Object Storage](storage-and-backup/object-storage/pcs-optimised-method-for-uploading-files-to-object-storage)
+                    + [Object Storage Swift - Optimised method for uploading files to Object Storage](storage-and-backup/object-storage/pcs-optimised-method-for-uploading-files-to-object-storage){label=Optimised method for uploading files to Object Storage}
                 + [Additional Resources](public-cloud-storage-object-storage-swift-additional-resources)
-                    + [Object Storage Swift - Curl Command Memo](storage-and-backup/object-storage/pcs-curl-commands-memo)
-                    + [Object Storage Swift - Swift commands Memo](storage-and-backup/object-storage/pcs-swift-commands-memo)
+                    + [Object Storage Swift - Curl Command Memo](storage-and-backup/object-storage/pcs-curl-commands-memo){label=Curl Command Memo}
+                    + [Object Storage Swift - Swift commands Memo](storage-and-backup/object-storage/pcs-swift-commands-memo){label=Swift commands Memo}
                     + [Cloud Archive Swift - Curl Command Memo](storage-and-backup/object-storage/pca-curl-commands-memo)
                     + [Cloud Archive Swift - Swift Command Memo](storage-and-backup/object-storage/pca-swift-commands-memo)
-        + [Block storage](products/public-cloud-storage-block-storage)
+        + [Block Storage](products/public-cloud-storage-block-storage){landing=storage-and-backup/block-storage/landing-page-block-volume}{canonical=false}
             + [Key concepts](public-cloud-storage-block-storage-key-concepts)
                 + [Choosing the Right Block Storage Class](storage-and-backup/block-storage/block-storage-the-right-storage-class)
                 + [Proper Usage and Limitations of Classic Multi-Attach Block Storage in 3AZ Regions](public-cloud/compute/storage-classic-multi-attach-3az)
@@ -946,7 +1060,7 @@
                 + [Creating a volume backup](public-cloud/compute/volume-backup)
                 + [Creating a volume snapshot](public-cloud/compute/storage-create-volume-snapshot)
             + [Configuration](public-cloud-storage-block-storage-configuration)
-                + [Creating a volume from a backup](public-cloud/compute/storage-create-volume-from-backup)
+                + [Creating a volume from a volume snapshot](public-cloud/compute/storage-create-volume-from-backup)
                 + [Increasing the size of an additional disk](public-cloud/compute/increase-the-size-of-an-additional-disk)
                 + [Test disk speed](public-cloud/compute/test-disk-speed)
                 + [Configure Classic Multi-Attach Block Storage with OCFS2](public-cloud/compute/storage-classic-multi-attach-ocfs2)
@@ -957,74 +1071,15 @@
             + [Troubleshooting](public-cloud-storage-block-storage-troubleshooting)
                 + [Understanding OpenStack API logs](public-cloud/compute/openstack-api-logs)
             + [Additional resources](public-cloud-storage-block-storage-additional-resources)
-                + [Public Cloud Block Storage - Shared responsibilities](storage-and-backup/block-storage/responsibility-model-block-storage)
+                + [Public Cloud Block Storage - Shared responsibilities](storage-and-backup/block-storage/responsibility-model-block-storage){label=Shared responsibilities}
         + [File Storage](products/public-cloud-storage-file-storage)
             + [Key concepts](public-cloud-storage-file-storage-key-concepts)
                 + [File Storage Service - Key concepts](storage-and-backup/file-storage/file-storage-service/key-concepts)
             + [Getting Started](public-cloud-storage-file-storage-getting-started)
                 + [File Storage Service - Getting started](storage-and-backup/file-storage/file-storage-service/getting-started)
                 + [File Storage Service - Managing Share Snapshots](storage-and-backup/file-storage/file-storage-service/create-snapshot)
-    + [Network Services](products/public-cloud-network)
-        + [Overview](public-cloud/network-services/overview)
-        + [Key concepts](public-cloud-network-key-concepts)
-            + [Concepts - Public Cloud Networking](public-cloud/network-services/concepts)
-            + [Concepts - Additional IP or Floating IP](public-cloud/network-services/additional-ip-vs-floating-ip)
-            + [Concepts - Load Balancer](public-cloud/network-services/load-balancer-concepts)
-            + [Known limits](public-cloud/network-services/known-limits)
-        + [Getting started](public-cloud-network-getting-started)
-            + [Private Network](public-cloud-network-getting-started-private-network)
-                + [Creating a private network with Gateway](public-cloud/network-services/create-private-network-gateway)
-                + [Configuring vRack for Public Cloud](public-cloud/network-services/vrack)
-                + [Changing the DNS servers of Public Cloud instances](public-cloud/network-services/change-instance-dns-servers)
-            + [Load Balancer](public-cloud-network-getting-started-load-balancer)
-                + [Getting started with Load Balancer on Public Cloud](public-cloud/network-services/getting-started-load-balancer)
-            + [Public IPs](public-cloud-network-getting-started-public-ips)
-                + [Attaching a Floating IP to a Public Cloud instance](public-cloud/network-services/attach-floating-ip-to-instance)
-            + [Gateway](public-cloud-network-getting-started-gateway)
-                + [Getting started with OVHcloud Public Cloud Gateway](public-cloud/network-services/getting-started-gateway)
-        + [Configuration](public-cloud-network-configuration)
-            + [Private Network](public-cloud-network-configuration-private-network)
-                + [How to share a private network between 2 Public Cloud projects](public-cloud/network-services/create-share-private-network)
-                + [How to extend a private OVHcloud network across Public Cloud regions](public-cloud/network-services/extend-private-network-multi-regions)
-                + [Update a subnet properties](public-cloud/network-services/update-subnet-properties)
-                + [Changing the MTU size for an existing network using OpenStack CLI/API](public-cloud/network-services/configuration-change-mtu-size)
-            + [Load Balancer](public-cloud-network-configuration-load-balancer)
-                + [Deploying a Public Cloud Load Balancer](public-cloud/network-services/octavia-use-lbaas-openstack)
-                + [Updating a Load Balancer size via the Horizon interface](public-cloud/network-services/loadbalancer-update-size)
-                + [Using the weight feature on a Load Balancer member](public-cloud/network-services/weight-load-balancer-member)
-                + [Public Cloud Load Balancer TCP / HTTP / HTTPS Logs Forwarding](public-cloud/network-services/loadbalancer-logs-forward)
-            + [Public IPs](public-cloud-network-configuration-public-ips)
-                + [Configuring an Additional IP](public-cloud/network-services/configure-additional-ip)
-                + [Buying an Additional IP](public-cloud/network-services/buy-additional-ip)
-                + [Importing an Additional IP](public-cloud/network-services/import-additional-ip)
-                + [Migrating an Additional IP](public-cloud/network-services/migrate-additional-ip)
-            + [Gateway](public-cloud-network-configuration-gateway)
-                + [L3 services SNAT configuration](public-cloud/network-services/l3-services-snat-configuration)
-                + [Configuring IPv6 on a Public Cloud instance](public-cloud/network-services/ipv6-configuration)
-                + [Configuring a public IP block in a vRack on a Public Cloud instance](public-cloud/network-services/configure-ip-block-vrack-instance)
-        + [Tutorials](public-cloud-network-tutorials)
-            + [General](public-cloud-network-tutorials-general)
-                + [Securing your OVHcloud infrastructure with Stormshield Network Security](public-cloud/network-services/stormshield-vrack)
-                + [Securing your OVHcloud infrastructure with Ubika WAAP Gateway](public-cloud/network-services/ubika-vrack)
-            + [Private Network](public-cloud-network-tutorials-private-network)
-                + [Local Zone VPN-as-a-Service (VPNaaS) with Tailscale Integration](public-cloud/compute/local-zones-vpn-tailscale-integration)
-            + [Load Balancer](public-cloud-network-tutorials-load-balancer)
-                + [Configuring a secure Load Balancer with Let's Encrypt](public-cloud/network-services/load-balancer-letsencrypt)
-        + [Security](public-cloud-network-security)
-            + [Configuring a secure Load Balancer with Let's Encrypt](public-cloud/network-services/load-balancer-letsencrypt)
-            + [Configuring a TERMINATED_HTTPS listener via CLI / Horizon](public-cloud/network-services/load-balancer-third-party-certificat)
-            + [Securing your OVHcloud infrastructure with Stormshield Network Security](public-cloud/network-services/stormshield-vrack)
-            + [Securing your OVHcloud infrastructure with Ubika WAAP Gateway](public-cloud/network-services/ubika-vrack)
-        + [Troubleshooting](public-cloud-network-troubleshooting)
-            + [Public Cloud Network Services - FAQ](public-cloud/network-services/faq)
-            + [Understanding OpenStack API logs](public-cloud/compute/openstack-api-logs)
-        + [Additional resources](public-cloud-network-additional-resources)
-            + [How to create and manage a Health Monitor for OVHcloud Public Cloud Load Balancer](public-cloud/network-services/loadbalancer-create-health-monitor)
-            + [How to create and manage Level 7 (L7) Policies and Rules for OVHcloud Public Cloud Load Balancers](public-cloud/network-services/loadbalancer-create-l7-policies)
-            + [Monitor your Public Cloud Load Balancer with Prometheus](public-cloud/network-services/loadbalancer-monitoring-prometheus)
-    + [Containers & Orchestration](products/public-cloud-containers-orchestration)
-        + [Managed Kubernetes Service (MKS)](products/public-cloud-containers-orchestration-managed-kubernetes-k8s)
-            + [Overview](public-cloud/containers-orchestration/managed-kubernetes/overview)
+    + [Container](products/public-cloud-containers-orchestration)
+        + [Managed Kubernetes Service (MKS)](products/public-cloud-containers-orchestration-managed-kubernetes-k8s){landing=public-cloud/containers-orchestration/managed-kubernetes/overview}
             + [Key concepts](public-cloud-containers-orchestration-managed-kubernetes-k8s-key-concepts)
                 + [Understanding OVHcloud Managed Kubernetes architecture](public-cloud/containers-orchestration/managed-kubernetes/understanding-mks-architecture)
                 + [Known limits](public-cloud/containers-orchestration/managed-kubernetes/known-limits)
@@ -1055,10 +1110,9 @@
                     + [How to manage nodes and node pools on an OVHcloud Managed Kubernetes cluster](public-cloud/containers-orchestration/managed-kubernetes/managing-nodes)
                     + [Dynamically resizing a cluster with the cluster autoscaler](public-cloud/containers-orchestration/managed-kubernetes/using-cluster-autoscaler)
                     + [Configuring the cluster autoscaler](public-cloud/containers-orchestration/managed-kubernetes/configure-cluster-autoscaler)
-                    + [Adding Labels & Taint on Node Pool (Node Pool template)](public-cloud/containers-orchestration/managed-kubernetes/automatically-label-taint-node-pool)
+                    + [Managing labels and taints on Nodes and Node Pools](public-cloud/containers-orchestration/managed-kubernetes/automatically-label-taint-node-pool)
                     + [Cluster autoscaler example](public-cloud/containers-orchestration/managed-kubernetes/cluster-autoscaler-example)
                     + [Deploy applications to specific Nodes and Nodes Pools](public-cloud/containers-orchestration/managed-kubernetes/label-nodeaffinity-node-pools)
-                    + [Taint, cordon and drain specific Nodes and Nodes Pools](public-cloud/containers-orchestration/managed-kubernetes/taint-drain-node-pools)
                     + [Adapt your Inotify parameters for your deployments](public-cloud/containers-orchestration/managed-kubernetes/adapt-inotify-parameters-deployments)
                 + [Storage](public-cloud-containers-orchestration-managed-kubernetes-k8s-configuration-storage)
                     + [Persistent Volumes on OVHcloud Managed Kubernetes Service](public-cloud/containers-orchestration/managed-kubernetes/set-up-persistent-volume)
@@ -1138,9 +1192,8 @@
                 + [Orchestration product reversibility policy](account-and-service-management/reversibility/reversibility-orchestration)
                 + [Recommended external resources for Kubernetes](public-cloud/containers-orchestration/managed-kubernetes/recommended-external-resources)
                 + [Available and planned features](public-cloud/containers-orchestration/managed-kubernetes/available-upcoming-features)
-                + [Kubernetes Plugins (CNI, CRI, CSI...) & softwares versions and reserved resources](public-cloud/containers-orchestration/managed-kubernetes/plugins-software-versions-reserved-resources)
-        + [Managed Private Registry (MPR)](products/public-cloud-containers-orchestration-managed-private-registry)
-            + [Overview](public-cloud/containers-orchestration/managed-private-registry/overview)
+                + [Kubernetes Plugins (CNI, CRI, CSI...) & software versions and reserved resources](public-cloud/containers-orchestration/managed-kubernetes/plugins-software-versions-reserved-resources)
+        + [Managed Private Registry (MPR)](products/public-cloud-containers-orchestration-managed-private-registry){landing=public-cloud/containers-orchestration/managed-private-registry/overview}
             + [Getting started](public-cloud-containers-orchestration-managed-private-registry-getting-started)
                 + [Creating a private registry](public-cloud/containers-orchestration/managed-private-registry/creation)
                 + [Creating and using a Docker image stored in an OVHcloud Managed Private Registry](public-cloud/containers-orchestration/managed-private-registry/create-private-image)
@@ -1151,6 +1204,7 @@
                 + [Managing Helm charts in the OVHcloud Managed Private Registry](public-cloud/containers-orchestration/managed-private-registry/helm-charts)
                 + [Deploying a Helm chart from your private registry in Kubernetes](public-cloud/containers-orchestration/managed-private-registry/deploy-chart-from-kubernetes-registry)
                 + [Configuring Proxy Cache on an OVHcloud Managed Private Registry](public-cloud/containers-orchestration/managed-private-registry/configure-proxy-cache)
+                + [Replicating an OVHcloud Managed Private Registry to another region](public-cloud/containers-orchestration/managed-private-registry/configure-replication)
                 + [Migrate Helm Charts from Chartmuseum to OCI](public-cloud/containers-orchestration/managed-private-registry/migrate-helm-charts)
             + [Security](public-cloud-containers-orchestration-managed-private-registry-security)
                 + [Configure access control using OVHcloud IAM on an OVHcloud Managed Private Registry](public-cloud/containers-orchestration/managed-private-registry/managed-private-registry-iam-authentication)
@@ -1163,8 +1217,7 @@
             + [Additional resources](public-cloud-containers-orchestration-managed-private-registry-additional-resources)
                 + [Managed Private Registry - Responsibility model](public-cloud/containers-orchestration/managed-private-registry/responsibility-model)
                 + [Managed OCI artifact Registry Product Reversibility Policy](account-and-service-management/reversibility/reversibility-oci-registry)
-        + [Managed Rancher Service (MRS)](products/public-cloud-containers-orchestration-managed-rancher-service)
-            + [Overview](public-cloud/containers-orchestration/managed-rancher-service/overview)
+        + [Managed Rancher Service (MRS)](products/public-cloud-containers-orchestration-managed-rancher-service){landing=public-cloud/containers-orchestration/managed-rancher-service/overview}
             + [Getting started](public-cloud-containers-orchestration-managed-rancher-service-getting-started)
                 + [Getting started with Managed Rancher Service](public-cloud/containers-orchestration/managed-rancher-service/getting-started)
                 + [Creating, Updating and Accessing a Managed Rancher Service](public-cloud/containers-orchestration/managed-rancher-service/creation)
@@ -1184,10 +1237,8 @@
             + [Additional resources](public-cloud-containers-orchestration-managed-rancher-service-additional-resources)
                 + [Managed Rancher Service supported versions and lifecycle policy](public-cloud/containers-orchestration/managed-rancher-service/lifecycle-policy)
                 + [Orchestration product reversibility policy](account-and-service-management/reversibility/reversibility-orchestration)
-    + [Databases](products/public-cloud-databases)
-        + [Overview](public-cloud/databases/overview)
-        + [PostgreSQL](products/public-cloud-databases-postgresql)
-            + [Overview](public-cloud/databases/postgresql/overview)
+    + [Databases](products/public-cloud-databases){landing=public-cloud/databases/overview}
+        + [PostgreSQL](products/public-cloud-databases-postgresql){landing=public-cloud/databases/postgresql/overview}
             + [Key concepts](public-cloud-databases-postgresql-key-concepts)
                 + [Lifecycle policy for Public Cloud Databases](public-cloud/databases/lifecycle-policy)
                 + [FAQ for Public Cloud Databases](public-cloud/databases/faq)
@@ -1226,6 +1277,7 @@
                 + [Build a Strapi app connected to Public Cloud Databases for PostgreSQL](public-cloud/databases/postgresql-tuto-connect-strapi-to-managed-postgresql)
                 + [Install and connect Wagtail to Public Cloud Databases for PostgreSQL](public-cloud/databases/postgresql-tuto-connect-wagtail-to-managed-postgresql)
                 + [Migrate an on-premises database to Public Cloud Databases for PostgreSQL](public-cloud/databases/postgresql-tuto-migrate-ecdb)
+                + [Build a semantic search with AI Endpoints and Public Cloud Databases for PostgreSQL](public-cloud/databases/postgresql-tuto-vector-search-ai-endpoints)
             + [Security](public-cloud-databases-postgresql-security)
                 + [Security Overview for Public Cloud Databases](public-cloud/databases/concepts-security-overview)
                 + [Responsibility model for Public Cloud Databases](public-cloud/databases/responsibility-model)
@@ -1236,8 +1288,65 @@
                 + [Handle 'Disk Full' situations for Public Cloud Databases](public-cloud/databases/handling-disk-full)
             + [Additional resources](public-cloud-databases-postgresql-additional-resources)
                 + [Available extensions for Public Cloud Databases for PostgreSQL](public-cloud/databases/postgresql-extensions)
-        + [MySQL](products/public-cloud-databases-mysql)
-            + [Overview](public-cloud/databases/mysql/overview)
+        + [MongoDB](products/public-cloud-databases-mongodb){landing=public-cloud/databases/mongodb/overview}
+            + [Key concepts](public-cloud-databases-mongodb-key-concepts)
+                + [Why choose MongoDB?](public-cloud/databases/mongodb-why-mongodb)
+                + [Cluster sizing for Public Cloud Databases for MongoDB](public-cloud/databases/mongodb-cluster-sizing)
+                + [Developer Best Practices with Public Cloud Databases for MongoDB](public-cloud/databases/mongodb-developer-best-practices)
+                + [Operational Best Practices with Public Cloud Databases for MongoDB](public-cloud/databases/mongodb-operational-best-practices)
+                + [Lifecycle policy for Public Cloud Databases](public-cloud/databases/lifecycle-policy)
+                + [FAQ for Public Cloud databases](public-cloud/databases/faq)
+                + [Capabilities and Limitations of Public Cloud Databases](public-cloud/databases/capabilities)
+                + [Capabilities and Limitations of Public Cloud Databases for MongoDB](public-cloud/databases/mongodb-concept-capabilities)
+                + [Automated Backups for Public Cloud Databases](public-cloud/databases/backups)
+                + [Understand the connection strings URI format of Public Cloud Databases for MongoDB](public-cloud/databases/mongodb-connection-strings)
+            + [Getting started](public-cloud-databases-mongodb-getting-started)
+                + [Getting started with Public Cloud Databases for MongoDB](public-cloud/databases/mongodb-getting-started)
+                + [Getting started with Public Cloud Databases](public-cloud/databases/getting-started)
+                + [Deploy with Terraform for Public Cloud for MongoDB](public-cloud/databases/mongodb-deploy-with-terraform)
+                + [Configure incoming connections of a Public Cloud Databases for MongoDB service](public-cloud/databases/mongodb-manage-control-panel)
+                + [Connect using the CLI for Public Cloud Databases for MongoDB](public-cloud/databases/mongodb-connect-cli)
+                + [Connect using PHP for Public Cloud Databases for MongoDB](public-cloud/databases/mongodb-connect-php)
+                + [Connect using Python for Public Cloud Databases for MongoDB](public-cloud/databases/mongodb-connect-python)
+                + [Connect using Compass for Public Cloud Databases for MongoDB](public-cloud/databases/mongodb-connect-compass)
+                + [Developer Tools for Public Cloud Databases for MongoDB](public-cloud/databases/mongodb-developer-tools)
+                + [Cluster monitoring for Public Cloud Databases for MongoDB](public-cloud/databases/mongodb-monitoring)
+            + [Configuration](public-cloud-databases-mongodb-configuration)
+                + [Maintenance operations for Public Cloud Databases](public-cloud/databases/maintenance)
+                + [Configure the private network for Public Cloud Databases](public-cloud/databases/configure-vrack)
+                + [Configure the advanced parameters for Public Cloud Databases](public-cloud/databases/advanced-configuration)
+                + [Restore a backup of Public Cloud Databases](public-cloud/databases/restore-backup)
+                + [Backup and restore a service with the CLI for Public Cloud Databases for MongoDB](public-cloud/databases/mongodb-howto-backup-restore)
+                + [Resize the storage of Public Cloud Databases](public-cloud/databases/resize-cluster-storage)
+                + [Update the flavor of Public Cloud Databases](public-cloud/databases/update-cluster-flavor)
+                + [Update the plan of Public Cloud Databases](public-cloud/databases/update-cluster-plan)
+                + [Update the network configuration of Public Cloud Databases](public-cloud/databases/update-cluster-network)
+                + [Set up logs forwarding for Public Cloud Databases](public-cloud/databases/logs-to-customers)
+                + [Set up the Kubernetes operator for Public Cloud Databases](public-cloud/databases/database-operator)
+                + [Set up service integration for Public Cloud Databases](public-cloud/databases/databases-cross-service-integration)
+                + [Fetch service metrics with Prometheus for Public Cloud Databases](public-cloud/databases/service-metrics-with-prometheus)
+                + [Enable deletion protection for Public Cloud Databases](public-cloud/databases/databases-deletion-protection)
+            + [Migration](public-cloud-databases-mongodb-migration)
+                + [Manage a suspended Discovery service of Public Cloud Databases for MongoDB](public-cloud/databases/mongodb-discovery-suspended-service)
+                + [Migrate to OVHcloud Public Cloud Databases](public-cloud/databases/databases-move-to-cloud)
+                + [Migrate to OVHcloud Public Cloud Databases for MongoDB](public-cloud/databases/mongodb-migrate-to-ovhcloud)
+                + [Relational Migrator for Public Cloud Databases for MongoDB](public-cloud/databases/mongodb-relational-migrator)
+                + [Reversibility Policy for Managed Document Database product](account-and-service-management/reversibility/ddb-mongo)
+            + [Tutorials](public-cloud-databases-mongodb-tutorials)
+                + [Build and connect a Node.js application to Public Cloud Databases for MongoDB](public-cloud/databases/mongodb-tuto-connect-nodejs-to-managed-mongodb)
+            + [Security](public-cloud-databases-mongodb-security)
+                + [Security Overview for Public Cloud Databases](public-cloud/databases/concepts-security-overview)
+                + [Responsibility model for Public Cloud Databases](public-cloud/databases/responsibility-model)
+            + [Troubleshooting](public-cloud-databases-mongodb-troubleshooting)
+                + [Troubleshoot your Public Cloud Databases](public-cloud/databases/troubleshooting)
+                + [Handle 'Disk Full' situations for Public Cloud Databases](public-cloud/databases/handling-disk-full)
+            + [Additional resources](public-cloud-databases-mongodb-additional-resources)
+                + [Setup BI Connector for Public Cloud Databases for MongoDB](public-cloud/databases/mongodb-bi-connector)
+                + [Configure an Analytics node for Public Databases for MongoDB](public-cloud/databases/mongodb-analytics)
+                + [Setup a Kafka integration for Public Cloud for MongoDB](public-cloud/databases/mongodb-kafka-connector)
+                + [Understand readPreference and writeConcern of Public Cloud Databases for MongoDB](public-cloud/databases/mongodb-read-preference-and-write-concern)
+                + [Benchmark Public Cloud Databases for MongoDB](public-cloud/databases/mongodb-benchmark)
+        + [MySQL](products/public-cloud-databases-mysql){landing=public-cloud/databases/mysql/overview}
             + [Key concepts](public-cloud-databases-mysql-key-concepts)
                 + [Lifecycle policy for Public Cloud Databases](public-cloud/databases/lifecycle-policy)
                 + [FAQ for Public Cloud databases](public-cloud/databases/faq)
@@ -1278,66 +1387,7 @@
             + [Troubleshooting](public-cloud-databases-mysql-troubleshooting)
                 + [Troubleshoot your Public Cloud Databases](public-cloud/databases/troubleshooting)
                 + [Handle 'Disk Full' situations for Public Cloud Databases](public-cloud/databases/handling-disk-full)
-        + [MongoDB](products/public-cloud-databases-mongodb)
-            + [Overview](public-cloud/databases/mongodb/overview)
-            + [Key concepts](public-cloud-databases-mongodb-key-concepts)
-                + [Why choose MongoDB?](public-cloud/databases/mongodb-why-mongodb)
-                + [Cluster sizing for Public Cloud Databases for MongoDB](public-cloud/databases/mongodb-cluster-sizing)
-                + [Developer Best Practices with Public Cloud Databases for MongoDB](public-cloud/databases/mongodb-developer-best-practices)
-                + [Operational Best Practices with Public Cloud Databases for MongoDB](public-cloud/databases/mongodb-operational-best-practices)
-                + [Lifecycle policy for Public Cloud Databases](public-cloud/databases/lifecycle-policy)
-                + [FAQ for Public Cloud databases](public-cloud/databases/faq)
-                + [Capabilities and Limitations of Public Cloud Databases](public-cloud/databases/capabilities)
-                + [Capabilities and Limitations of Public Cloud Databases for MongoDB](public-cloud/databases/mongodb-concept-capabilities)
-                + [Automated Backups for Public Cloud Databases](public-cloud/databases/backups)
-                + [Understand the connection strings URI format of Public Cloud Databases for MongoDB](public-cloud/databases/mongodb-connection-strings)
-            + [Getting started](public-cloud-databases-mongodb-getting-started)
-                + [Getting started with Public Cloud Databases for MongoDB](public-cloud/databases/mongodb-getting-started)
-                + [Getting started with Public Cloud Databases](public-cloud/databases/getting-started)
-                + [Deploy with Terraform for Public Cloud for MongoDB](public-cloud/databases/mongodb-deploy-with-terraform)
-                + [Configure incoming connections of a Public Cloud Databases for MongoDB service](public-cloud/databases/mongodb-manage-control-panel)
-                + [Connect using the CLI for Public Cloud Databases for MongoDB](public-cloud/databases/mongodb-connect-cli)
-                + [Connect using PHP for Public Cloud Databases for MongoDB](public-cloud/databases/mongodb-connect-php)
-                + [Connect using Python for Public Cloud Databases for MongoDB](public-cloud/databases/mongodb-connect-python)
-                + [Connect using Compass for Public Cloud Databases for MongoDB](public-cloud/databases/mongodb-connect-compass)
-                + [Developer Tools for Public Cloud Databases for MongoDB](public-cloud/databases/mongodb-developer-tools)
-                + [Cluster monitoring for Public Cloud Databases for MongoDB](public-cloud/databases/mongodb-monitoring)
-            + [Configuration](public-cloud-databases-mongodb-configuration)
-                + [Maintenance operations for Public Cloud Databases](public-cloud/databases/maintenance)
-                + [Configure the private network for Public Cloud Databases](public-cloud/databases/configure-vrack)
-                + [Configure the advanced parameters for Public Cloud Databases](public-cloud/databases/advanced-configuration)
-                + [Restore a backup of Public Cloud Databases](public-cloud/databases/restore-backup)
-                + [Backup and restore a service with the CLI for Public Cloud Databases for MongoDB](public-cloud/databases/mongodb-howto-backup-restore)
-                + [Resize the storage of Public Cloud Databases](public-cloud/databases/resize-cluster-storage)
-                + [Update the flavor of Public Cloud Databases](public-cloud/databases/update-cluster-flavor)
-                + [Update the plan of Public Cloud Databases](public-cloud/databases/update-cluster-plan)
-                + [Update the network configuration of Public Cloud Databases](public-cloud/databases/update-cluster-network)
-                + [Set up logs forwarding for Public Cloud Databases](public-cloud/databases/logs-to-customers)
-                + [Set up the Kubernetes operator for Public Cloud Databases](public-cloud/databases/database-operator)
-                + [Set up service integration for Public Cloud Databases](public-cloud/databases/databases-cross-service-integration)
-                + [Fetch service metrics with Prometheus for Public Cloud Databases](public-cloud/databases/service-metrics-with-prometheus)
-                + [Enable deletion protection for Public Cloud Databases](public-cloud/databases/databases-deletion-protection)
-            + [Migration](public-cloud-databases-mongodb-migration)
-                + [Migrate to OVHcloud Public Cloud Databases](public-cloud/databases/databases-move-to-cloud)
-                + [Migrate to OVHcloud Public Cloud Databases for MongoDB](public-cloud/databases/mongodb-migrate-to-ovhcloud)
-                + [Relational Migrator for Public Cloud Databases for MongoDB](public-cloud/databases/mongodb-relational-migrator)
-                + [Reversibility Policy for Managed Document Database product](account-and-service-management/reversibility/ddb-mongo)
-            + [Tutorials](public-cloud-databases-mongodb-tutorials)
-                + [Build and connect a Node.js application to Public Cloud Databases for MongoDB](public-cloud/databases/mongodb-tuto-connect-nodejs-to-managed-mongodb)
-            + [Security](public-cloud-databases-mongodb-security)
-                + [Security Overview for Public Cloud Databases](public-cloud/databases/concepts-security-overview)
-                + [Responsibility model for Public Cloud Databases](public-cloud/databases/responsibility-model)
-            + [Troubleshooting](public-cloud-databases-mongodb-troubleshooting)
-                + [Troubleshoot your Public Cloud Databases](public-cloud/databases/troubleshooting)
-                + [Handle 'Disk Full' situations for Public Cloud Databases](public-cloud/databases/handling-disk-full)
-            + [Additional resources](public-cloud-databases-mongodb-additional-resources)
-                + [Setup BI Connector for Public Cloud Databases for MongoDB](public-cloud/databases/mongodb-bi-connector)
-                + [Configure an Analytics node for Public Databases for MongoDB](public-cloud/databases/mongodb-analytics)
-                + [Setup a Kafka integration for Public Cloud for MongoDB](public-cloud/databases/mongodb-kafka-connector)
-                + [Understand readPreference and writeConcern of Public Cloud Databases for MongoDB](public-cloud/databases/mongodb-read-preference-and-write-concern)
-                + [Benchmark Public Cloud Databases for MongoDB](public-cloud/databases/mongodb-benchmark)
-        + [Valkey](products/public-cloud-databases-valkey)
-            + [Overview](public-cloud/databases/valkey/overview)
+        + [Valkey](products/public-cloud-databases-valkey){landing=public-cloud/databases/valkey/overview}
             + [Key concepts](public-cloud-databases-valkey-key-concepts)
                 + [Lifecycle policy for Public Cloud Databases](public-cloud/databases/lifecycle-policy)
                 + [FAQ for Public Cloud databases](public-cloud/databases/faq)
@@ -1416,22 +1466,7 @@
                 + [Troubleshoot your Public Cloud Databases](public-cloud/databases/troubleshooting)
                 + [Handle 'Disk Full' situations for Public Cloud Databases](public-cloud/databases/handling-disk-full)
     + [Analytics](products/public-cloud-data-analytics)
-        + [ClickHouse](products/public-cloud-data-analytics-clickhouse)
-            + [Overview](public-cloud/data-analytics/clickhouse/overview)
-            + [Key concepts](public-cloud-data-analytics-clickhouse-key-concepts)
-                + [Capabilities and Limitations of Public Cloud Analytics with ClickHouse](public-cloud/data-analytics/analytics/clickhouse-capabilities-limitations)
-            + [Getting started](public-cloud-data-analytics-clickhouse-getting-started)
-                + [Getting started with Public Cloud Analytics with ClickHouse](public-cloud/data-analytics/analytics/clickhouse-getting-started)
-                + [How to create a ClickHouse cluster](public-cloud/data-analytics/analytics/clickhouse-create-cluster)
-                + [ClickHouse - How to connect to a ClickHouse cluster with CLI](public-cloud/data-analytics/analytics/clickhouse-connect-cluster-cli)
-            + [Configuration](public-cloud-data-analytics-clickhouse-configuration)
-                + [ClickHouse - Configure incoming connections](public-cloud/data-analytics/analytics/clickhouse-incoming-connections)
-                + [Update the network configuration of Analytics](public-cloud/data-analytics/analytics/update-cluster-network)
-            + [Tutorials](public-cloud-data-analytics-clickhouse-tutorials)
-                + [ClickHouse - Connect with Tabix](public-cloud/data-analytics/analytics/clickhouse-connect-tabix)
-                + [ClickHouse – Real-time Analytics with Kafka integration](public-cloud/data-analytics/analytics/clickhouse-integration-with-kafka)
-        + [Kafka](products/public-cloud-data-analytics-kafka)
-            + [Overview](public-cloud/data-analytics/kafka/overview)
+        + [Kafka](products/public-cloud-data-analytics-kafka){landing=public-cloud/data-analytics/kafka/overview}
             + [Key concepts](public-cloud-data-analytics-kafka-key-concepts)
                 + [Lifecycle policy for Analytics](public-cloud/data-analytics/analytics/lifecycle-policy)
                 + [Capabilities and Limitations of Analytics](public-cloud/data-analytics/analytics/capabilities)
@@ -1448,7 +1483,10 @@
                 + [Connect using the CLI for Analytics with Kafka](public-cloud/data-analytics/analytics/kafka-connect-cluster-cli)
                 + [Create topics for Analytics with Kafka](public-cloud/data-analytics/analytics/kafka-create-topics)
                 + [Use Access Control Lists (ACLs) for Analytics with Kafka](public-cloud/data-analytics/analytics/kafka-configure-acl)
-                + [Enable schema registry for Analytics with Kafka](public-cloud/data-analytics/analytics/kafka-enable-schema-registry)
+                + [Enable the Schema Registry for Analytics with Kafka](public-cloud/data-analytics/analytics/kafka-enable-schema-registry)
+                + [Enable the REST API for Analytics with Kafka](public-cloud/data-analytics/analytics/kafka-enable-rest-api)
+                + [Link Kafka Connect to Kafka and create a connector](public-cloud/data-analytics/analytics/kafkaconnect-create-connector)
+                + [Replicate topics with Kafka MirrorMaker](public-cloud/data-analytics/analytics/mirrormaker-replicate-topics)
             + [Configuration](public-cloud-data-analytics-kafka-configuration)
                 + [Maintenance operations for Analytics](public-cloud/data-analytics/analytics/maintenance)
                 + [Configure the advanced parameters for Analytics](public-cloud/data-analytics/analytics/advanced-configuration)
@@ -1472,7 +1510,34 @@
             + [Troubleshooting](public-cloud-data-analytics-kafka-troubleshooting)
                 + [Troubleshoot your Analytics](public-cloud/data-analytics/analytics/troubleshooting)
                 + [Handle 'Disk Full' situations for Analytics](public-cloud/data-analytics/analytics/handling-disk-full)
-        + [OpenSearch](products/public-cloud-data-analytics-opensearch)
+        + [ClickHouse](products/public-cloud-data-analytics-clickhouse){landing=public-cloud/data-analytics/clickhouse/overview}
+            + [Key concepts](public-cloud-data-analytics-clickhouse-key-concepts)
+                + [Capabilities and Limitations of Public Cloud Analytics with ClickHouse](public-cloud/data-analytics/analytics/clickhouse-capabilities-limitations)
+            + [Getting started](public-cloud-data-analytics-clickhouse-getting-started)
+                + [Getting started with Public Cloud Analytics with ClickHouse](public-cloud/data-analytics/analytics/clickhouse-getting-started)
+                + [How to create a ClickHouse cluster](public-cloud/data-analytics/analytics/clickhouse-create-cluster)
+                + [ClickHouse - How to connect to a ClickHouse cluster with CLI](public-cloud/data-analytics/analytics/clickhouse-connect-cluster-cli)
+            + [Configuration](public-cloud-data-analytics-clickhouse-configuration)
+                + [ClickHouse - Configure incoming connections](public-cloud/data-analytics/analytics/clickhouse-incoming-connections)
+                + [Update the network configuration of Analytics](public-cloud/data-analytics/analytics/update-cluster-network)
+            + [Tutorials](public-cloud-data-analytics-clickhouse-tutorials)
+                + [ClickHouse - Connect with Tabix](public-cloud/data-analytics/analytics/clickhouse-connect-tabix)
+                + [ClickHouse – Real-time Analytics with Kafka integration](public-cloud/data-analytics/analytics/clickhouse-integration-with-kafka)
+                + [ClickHouse - Query files stored in OVHcloud Object Storage](public-cloud/data-analytics/analytics/clickhouse-query-object-storage)
+                + [ClickHouse - Query PostgreSQL and MySQL databases](public-cloud/data-analytics/analytics/clickhouse-query-postgresql-mysql)
+                + [ClickHouse - Query Iceberg and Delta Lake tables and ingest files continuously](public-cloud/data-analytics/analytics/clickhouse-iceberg-delta-s3queue)
+        + [Lakehouse](products/public-cloud-data-analytics-lakehouse){landing=public-cloud/data-analytics/lakehouse/overview}
+            + [Key concepts](public-cloud-data-analytics-lakehouse-key-concepts)
+                + [Lakehouse - Key concepts](public-cloud/data-analytics/lakehouse/lakehouse-concepts)
+            + [Getting started](public-cloud-data-analytics-lakehouse-getting-started)
+                + [Lakehouse - Getting started](public-cloud/data-analytics/lakehouse/lakehouse-getting-started)
+            + [Configuration](public-cloud-data-analytics-lakehouse-configuration)
+                + [Lakehouse - Managing access to your data](public-cloud/data-analytics/lakehouse/lakehouse-manage-access)
+                + [Lakehouse - Using a dedicated Compute Pool](public-cloud/data-analytics/lakehouse/lakehouse-compute-pools)
+                + [Lakehouse - Restricting network access](public-cloud/data-analytics/lakehouse/lakehouse-network-access)
+            + [Tutorials](public-cloud-data-analytics-lakehouse-tutorials)
+                + [Lakehouse - Connecting your own tools](public-cloud/data-analytics/lakehouse/lakehouse-connect-tools)
+        + [OpenSearch](products/public-cloud-data-analytics-opensearch){landing=public-cloud/data-analytics/analytics/landing-page-opensearch}
             + [Key concepts](public-cloud-data-analytics-opensearch-key-concepts)
                 + [Lifecycle policy for Analytics](public-cloud/data-analytics/analytics/lifecycle-policy)
                 + [Capabilities and Limitations of Analytics](public-cloud/data-analytics/analytics/capabilities)
@@ -1504,8 +1569,7 @@
             + [Troubleshooting](public-cloud-data-analytics-opensearch-troubleshooting)
                 + [Troubleshoot your Analytics](public-cloud/data-analytics/analytics/troubleshooting)
                 + [Handle 'Disk Full' situations for Analytics](public-cloud/data-analytics/analytics/handling-disk-full)
-        + [Dashboards](products/public-cloud-data-analytics-grafana)
-            + [Overview](public-cloud/data-analytics/grafana/overview)
+        + [Managed Dashboards](products/public-cloud-data-analytics-grafana){landing=public-cloud/data-analytics/grafana/overview}
             + [Guides](public-cloud-data-analytics-grafana-guides)
                 + [Dashboards - Capabilities and Limitations](public-cloud/databases/grafana-capabilities)
                 + [Dashboards - Configure your Dashboards instance to accept incoming connections](public-cloud/databases/grafana-prepare-for-incoming-connections)
@@ -1545,14 +1609,12 @@
             + [Troubleshooting](public-cloud-data-analytics-common-troubleshooting)
                 + [Troubleshoot your Analytics](public-cloud/data-analytics/analytics/troubleshooting)
                 + [Handle 'Disk Full' situations for Analytics](public-cloud/data-analytics/analytics/handling-disk-full)
-    + [AI & Machine Learning](products/public-cloud-ai-and-machine-learning)
-        + [Overview](public-cloud/ai-machine-learning/overview)
+    + [AI](products/public-cloud-ai-and-machine-learning){landing=public-cloud/ai-machine-learning/overview}
         + [General information](public-cloud-ai-and-machine-learning-general-information)
             + [Comparative tables - AI Notebooks, AI Training, AI Deploy](public-cloud/ai-machine-learning/ai-comparative-tables)
             + [AI Tools - Lifecycle policy](public-cloud/ai-machine-learning/ai-tools-lifecycle-policy)
             + [Data - Concept and best practices](public-cloud/ai-machine-learning/ai-data)
             + [Data - Compliance between AI Tools and S3 compatible Object Storage](public-cloud/ai-machine-learning/ai-s3-compliance)
-            + [AI Dashboard - Getting started](public-cloud/ai-machine-learning/ai-dashboard-getting-started)
             + [Users - Manage AI users and roles](public-cloud/ai-machine-learning/ai-users)
             + [Registries - Use & manage registries](public-cloud/ai-machine-learning/ai-manage-registries)
             + [AI Tools - Remote SSH Connection](public-cloud/ai-machine-learning/ai-solutions-remote-connect)
@@ -1571,8 +1633,7 @@
             + [CLI - Commands reference for data](public-cloud/ai-machine-learning/ai-cli-data)
             + [CLI - Use your data in a notebook](public-cloud/ai-machine-learning/ai-cli-access-data)
             + [CLI - Launch an AI Deploy app](public-cloud/ai-machine-learning/ai-cli-deploy-app)
-        + [AI Notebooks](products/public-cloud-ai-and-machine-learning-ai-notebooks)
-            + [Overview](public-cloud/ai-machine-learning/ai-notebooks/overview)
+        + [AI Notebooks](products/public-cloud-ai-and-machine-learning-ai-notebooks){landing=public-cloud/ai-machine-learning/ai-notebooks/overview}
             + [Key concepts](public-cloud-ai-and-machine-learning-ai-notebooks-key-concepts)
                 + [AI Notebooks - Notebook concept](public-cloud/ai-machine-learning/ai-notebooks-concept)
                 + [AI Notebooks - Features, Capabilities and Limitations](public-cloud/ai-machine-learning/ai-notebooks-capabilities)
@@ -1610,8 +1671,7 @@
                 + [AI Notebooks - Troubleshooting](public-cloud/ai-machine-learning/ai-notebooks-debug)
             + [Additional resources](public-cloud-ai-and-machine-learning-ai-notebooks-additional-resources)
                 + [AI Notebooks - Billing and lifecycle](public-cloud/ai-machine-learning/ai-notebooks-billing)
-        + [AI Training](products/public-cloud-ai-and-machine-learning-ai-training)
-            + [Overview](public-cloud/ai-machine-learning/ai-training/overview)
+        + [AI Training](products/public-cloud-ai-and-machine-learning-ai-training){landing=public-cloud/ai-machine-learning/ai-training/overview}
             + [Key concepts](public-cloud-ai-and-machine-learning-ai-training-key-concepts)
                 + [AI Training - Job concept](public-cloud/ai-machine-learning/ai-training-jobs)
                 + [AI Training - Features, Capabilities and Limitations](public-cloud/ai-machine-learning/ai-training-capabilities)
@@ -1628,6 +1688,8 @@
                     + [AI Training - Tutorial - Compare models with W&B for audio classification task](public-cloud/ai-machine-learning/ai-training-models-comparaison-wandb)
                 + [NLP](public-cloud-ai-and-machine-learning-ai-training-tutorials-nlp)
                     + [AI Training - Tutorial - Train a Rasa chatbot with Docker and AI Training](public-cloud/ai-machine-learning/ai-training-train-rasa-chatbot)
+                + [LLM](public-cloud-ai-and-machine-learning-ai-training-tutorials-llm)
+                    + [AI Training - Tutorial - Fine-tune Olala Mini 7A1B with LoRA](public-cloud/ai-machine-learning/ai-training-fine-tune-olala-mini)
                 + [Audio/Signal processing](public-cloud-ai-and-machine-learning-ai-training-tutorials-audio-signal-processing)
                     + [AI Training - Tutorial - Train a model to recognize marine mammal sounds](public-cloud/ai-machine-learning/ai-training-train-marine_mammal_sound)
                 + [Computer vision](public-cloud-ai-and-machine-learning-ai-training-tutorials-computer-vision)
@@ -1640,8 +1702,7 @@
                 + [AI Training - Troubleshooting](public-cloud/ai-machine-learning/ai-training-debug-jobs)
             + [Additional resources](public-cloud-ai-and-machine-learning-ai-training-additional-resources)
                 + [AI Training - Billing and lifecycle](public-cloud/ai-machine-learning/ai-training-billing-lifecycle)
-        + [AI Deploy](products/public-cloud-ai-and-machine-learning-ai-deploy)
-            + [Overview](public-cloud/ai-machine-learning/ai-deploy/overview)
+        + [AI Deploy](products/public-cloud-ai-and-machine-learning-ai-deploy){landing=public-cloud/ai-machine-learning/ai-deploy/overview}
             + [Key concepts](public-cloud-ai-and-machine-learning-ai-deploy-key-concepts)
                 + [AI Deploy - App concept](public-cloud/ai-machine-learning/ai-deploy-apps)
                 + [AI Deploy - Features, Capabilities and Limitations](public-cloud/ai-machine-learning/ai-deploy-capabilities)
@@ -1656,6 +1717,7 @@
             + [Security](public-cloud-ai-and-machine-learning-ai-deploy-security)
                 + [AI Deploy - Accessing your app with tokens](public-cloud/ai-machine-learning/ai-deploy-tokens)
             + [Tutorials](public-cloud-ai-and-machine-learning-ai-deploy-tutorials)
+                + [AI Deploy - Tutorial - Deploy a fine-tuned Olala Mini 7A1B](public-cloud/ai-machine-learning/ai-deploy-fine-tuned-olala-mini)
                 + [AI Deploy - Tutorial - Build & use a custom Docker image](public-cloud/ai-machine-learning/ai-deploy-build-use-custom-image)
                 + [AI Deploy - Tutorial - Build & use a Streamlit image](public-cloud/ai-machine-learning/ai-deploy-build-use-streamlit-image)
                 + [AI Deploy - Tutorial - Deploy a simple app with Flask](public-cloud/ai-machine-learning/ai-deploy-build-use-flask-image)
@@ -1680,8 +1742,7 @@
                 + [AI Deploy - Troubleshooting](public-cloud/ai-machine-learning/ai-deploy-debug-apps)
             + [Additional resources](public-cloud-ai-and-machine-learning-ai-deploy-additional-resources)
                 + [AI Deploy - Billing and lifecycle](public-cloud/ai-machine-learning/ai-deploy-billing)
-        + [AI Endpoints](products/public-cloud-ai-and-machine-learning-ai-endpoints)
-            + [Overview](public-cloud/ai-machine-learning/ai-endpoints/overview)
+        + [AI Endpoints](products/public-cloud-ai-and-machine-learning-ai-endpoints){landing=public-cloud/ai-machine-learning/ai-endpoints/overview}
             + [Key concepts](public-cloud-ai-and-machine-learning-ai-endpoints-key-concepts)
                 + [AI Endpoints - Features, Capabilities and Limitations](public-cloud/ai-machine-learning/ai-endpoints-capabilities)
                 + [AI Endpoints - Structured Output](public-cloud/ai-machine-learning/ai-endpoints-structured-output)
@@ -1695,7 +1756,9 @@
                 + [AI Endpoints - Create your own audio summarizer](public-cloud/ai-machine-learning/ai-endpoints-audio-summarizer)
                 + [AI Endpoints - Create your own voice assistant](public-cloud/ai-machine-learning/ai-endpoints-voice-virtual-assistant)
                 + [AI Endpoints - Virtual Models](public-cloud/ai-machine-learning/ai-endpoints-virtual-models)
-                + [AI Endpoints - Speech to Text](public-cloud/ai-machine-learning/ai-endpoints-audio-models)
+                + [AI Endpoints - Speech to Text with the OpenAI-compatible API](public-cloud/ai-machine-learning/ai-endpoints-audio-models)
+                + [AI Endpoints - Speech to Text with the Gladia API](public-cloud/ai-machine-learning/ai-endpoints-gladia-speech-to-text)
+                + [AI Endpoints - Decision Models](public-cloud/ai-machine-learning/ai-endpoints-decision-models)
                 + [AI Endpoints - Create a sentiment analyzer](public-cloud/ai-machine-learning/ai-endpoints-sentiment-analyzer)
                 + [Integrations](public-cloud-ai-and-machine-learning-ai-endpoints-tutorials-integrations)
                     + [AI Endpoints - Create a code assistant with Continue](public-cloud/ai-machine-learning/ai-endpoints-code-assistant)
@@ -1719,20 +1782,12 @@
                 + [AI Endpoints - Troubleshooting](public-cloud/ai-machine-learning/ai-endpoints-troubleshooting)
             + [Additional resources](public-cloud-ai-and-machine-learning-ai-endpoints-additional-resources)
                 + [AI Endpoints - Billing and lifecycle](public-cloud/ai-machine-learning/ai-endpoints-billing)
-        + [AI Partners Ecosystem](products/public-cloud-ai-and-machine-learning-ai-ecosystem)
-            + [Overview](public-cloud/ai-machine-learning/ai-ecosystem/overview)
-            + [Key concepts](public-cloud-ai-and-machine-learning-ai-ecosystem-key-concepts)
-                + [AI Partners Ecosystem - Voxist - Models concept](public-cloud/ai-machine-learning/ai-ecosystem-voxist-models)
-                + [AI Partners Ecosystem - Lettria - Models concept](public-cloud/ai-machine-learning/ai-ecosystem-lettria-models)
-            + [Getting started](public-cloud-ai-and-machine-learning-ai-ecosystem-getting-started)
-                + [AI Partners Ecosystem - Lettria - Models features, capabilities and billing](public-cloud/ai-machine-learning/ai-ecosystem-lettria-billing-features)
-                + [AI Partners Ecosystem - Voxist - Models features, capabilities and billing](public-cloud/ai-machine-learning/ai-ecosystem-voxist-billing-features)
-    + [Quantum computing](products/public-cloud-quantum-computing)
+    + [Quantum](products/public-cloud-quantum-computing){landing=public-cloud/quantum-computing/landing-page-quantum-computing}
         + [General information](products/public-cloud-quantum-computing-general-information)
             + [Capabilities](public-cloud/quantum-computing/capabilities)
             + [Billing concepts](public-cloud/quantum-computing/billing)
             + [Troubleshooting](public-cloud/quantum-computing/troubleshooting)
-            + [Quantum computing - Users and roles](public-cloud/quantum-computing/quantum-computing-users)
+            + [Quantum - Users and roles](public-cloud/quantum-computing/quantum-computing-users)
         + [Emulators](products/public-cloud-quantum-computing-emulators)
             + [Guides](public-cloud-quantum-computing-emulators-guides)
                 + [Quantum emulators - Getting started](public-cloud/quantum-computing/emulators/getting-started)
@@ -1747,12 +1802,11 @@
             + [2. Organize data](public-cloud/data-platform/getting-started-organize-data){label=2. Organize data}
             + [3. Prepare data](public-cloud/data-platform/getting-started-prepare-data){label=3. Prepare data}
             + [4. Create queries](public-cloud/data-platform/getting-started-create-queries){label=4. Create queries}
-            + [5. Expose through API](public-cloud/data-platform/getting-started-expose-api){label=5. Expose through API}
-            + [6. Visualize data](public-cloud/data-platform/getting-started-visualize-data){label=6. Visualize data}
+            + [5. Expose and visualise](public-cloud/data-platform/getting-started-expose-and-visualize){label=5. Expose and visualise}
         + [Tutorials](public-cloud-data-platform-tutorials){landing=public-cloud/data-platform/landing-page-tutorials}
             + [Your project checklist](public-cloud/data-platform/tutorials-project-checklist){label=Your project checklist}
             + [Project setup & configuration](public-cloud-data-platform-project-setup-and-configuration){landing=public-cloud/data-platform/landing-page-tutorials-project-setup}
-                + [Customize your first app](public-cloud/data-platform/tutorials-customize-first-app){label=Customize your first app}
+                + [Customise your first app](public-cloud/data-platform/tutorials-customize-first-app){label=Customise your first app}
                 + [Develop your own app](public-cloud-data-platform-develop-your-own-app){landing=public-cloud/data-platform/tutorials-app-development}
                     + [1. Build with an external repo](public-cloud/data-platform/tutorials-app-development-build){label=1. Build with an external repo}
                     + [2. Discover the config files](public-cloud/data-platform/tutorials-app-development-config){label=2. Discover the config files}
@@ -1766,8 +1820,11 @@
                 + [Stream data from Apache Kafka](public-cloud/data-platform/tutorials-kafka){label=Stream data from Apache Kafka}
                 + [Build an IoT fleet-monitoring pipeline](public-cloud-data-platform-build-an-iot-fleet-monitoring-pipeline){landing=public-cloud/data-platform/tutorials-iot-fleet-monitoring}
                     + [Build the Superset dashboards](public-cloud/data-platform/tutorials-iot-fleet-monitoring-superset-dashboards)
+                + [Analyse Vélib' availability with Apache Superset](public-cloud-data-platform-analyze-velib-availability){landing=public-cloud/data-platform/tutorials-velib-availability}
+                    + [Build the Vélib' dashboard in Superset](public-cloud/data-platform/tutorials-velib-availability-superset-dashboard){label=Build a Vélib' availability dashboard in Superset}
                 + [Transform data using the Python SDK](public-cloud/data-platform/tutorials-python-sdk-transform){label=Transform data using the Python SDK}
                 + [SQL Transformation](public-cloud/data-platform/tutorials-sql-transformation){label=SQL Transformation}
+                + [Check data quality after each load](public-cloud/data-platform/tutorials-data-quality-checks){label=Check data quality after each load}
                 + [Data models with external datasets](public-cloud/data-platform/tutorials-external-datasets){label=Data models with external datasets}
                 + [Apply segmentation to your jobs](public-cloud-data-platform-apply-segmentation-to-your-jobs){landing=public-cloud/data-platform/tutorials-segmentation}
                     + [Project table attribute](public-cloud/data-platform/tutorials-segmentation-table-attribute){label=Project table attribute}
@@ -1789,9 +1846,14 @@
                 + [OVHcloud Billing Data Analysis](public-cloud/data-platform/tutorials-billing-analysis){label=OVHcloud Billing Data Analysis}
                 + [Deploy Apache Superset](public-cloud/data-platform/tutorials-install-apache-superset){label=Deploy Apache Superset}
                 + [FOCUS & Apache Superset Use Case](public-cloud/data-platform/tutorials-finops-focus-superset){label=FOCUS & Apache Superset Use Case}
+                + [Analyse online store sales with Apache Superset](public-cloud-data-platform-analyze-online-store-sales){landing=public-cloud/data-platform/tutorials-ecommerce-sales}
+                    + [Build the sales dashboard in Superset](public-cloud/data-platform/tutorials-ecommerce-sales-superset-dashboard){label=Build a sales dashboard for an online store in Superset}
+                + [Forecast regional electricity consumption](public-cloud-data-platform-forecast-regional-electricity-consumption){landing=public-cloud/data-platform/tutorials-eco2mix-forecast}
+                    + [Train and schedule the forecast with PySpark](public-cloud/data-platform/tutorials-eco2mix-forecast-production){label=Train and schedule the forecast with PySpark}
             + [Data export & management](public-cloud-data-platform-data-export-and-management){landing=public-cloud/data-platform/landing-page-tutorials-data-export}
                 + [Export folders with a custom date](public-cloud/data-platform/tutorials-dated-export-folders)
                 + [Set role conditions on one bucket](public-cloud/data-platform/tutorials-bucket-role-conditions){label=Set role conditions on one bucket}
+                + [Govern a customer dataset](public-cloud/data-platform/tutorials-customer-data-governance){label=Govern a customer dataset}
                 + [Custom event handling action](public-cloud/data-platform/tutorials-custom-event-handling){label=Custom event handling action}
                 + [Access your buckets with S3-compatible tools](public-cloud/data-platform/tutorials-bucket-s3-access)
         + [Services](public-cloud-data-platform-services){landing=public-cloud/data-platform/landing-page-services}
@@ -1826,6 +1888,7 @@
                     + [Trino](public-cloud/data-platform/connectors-sources-trino){label=Trino}
                     + [Twitter](public-cloud/data-platform/connectors-sources-twitter){label=Twitter}
                     + [FHIR](public-cloud/data-platform/connectors-sources-fhir){label=FHIR}
+                + [Custom Sources](public-cloud/data-platform/connectors-custom-sources){label=Custom Sources}
                 + [Analyzer](public-cloud-data-platform-analyzer){landing=public-cloud/data-platform/landing-page-connectors-analyzer}
                     + [Extract the metadata](public-cloud/data-platform/connectors-analyzer-extract-metadata){label=Extract the metadata}
                     + [Blueprint rules](public-cloud/data-platform/connectors-analyzer-blueprint-rules){label=Blueprint rules}
@@ -1833,12 +1896,14 @@
                     + [PowerBI](public-cloud/data-platform/connectors-consumers-power-bi){label=PowerBI}
                     + [OpenLineage](public-cloud/data-platform/connectors-consumers-openlineage){label=OpenLineage}
                     + [Trino](public-cloud/data-platform/connectors-consumers-trino){label=Trino}
+                    + [Trino AI functions](public-cloud/data-platform/connectors-consumers-trino-ai-functions){label=Trino AI functions}
             + [Lakehouse Manager](public-cloud-data-platform-lakehouse-manager){landing=public-cloud/data-platform/landing-page-lakehouse-manager}
                 + [Discover key concepts](public-cloud/data-platform/lakehouse-manager-key-concepts){label=Discover key concepts}
                 + [Datasets](public-cloud/data-platform/lakehouse-manager-datasets){label=Datasets}
                 + [Tables](public-cloud-data-platform-tables){landing=public-cloud/data-platform/lakehouse-manager-tables}
                     + [Manage a table](public-cloud/data-platform/lakehouse-manager-manage-tables){label=Manage a table}
                     + [Time Travel](public-cloud/data-platform/lakehouse-manager-time-travel){label=Time Travel}
+                    + [Data quality](public-cloud/data-platform/lakehouse-manager-data-quality){label=Data quality}
                 + [Views](public-cloud/data-platform/lakehouse-manager-views){label=Views}
                 + [Attributes](public-cloud/data-platform/lakehouse-manager-attributes){label=Attributes}
                 + [Buckets](public-cloud/data-platform/lakehouse-manager-buckets){label=Buckets}
@@ -1859,6 +1924,8 @@
                         + [Advanced Mode](public-cloud/data-platform/dpe-actions-aggregate-advanced-mode){label=Advanced Mode}
                     + [Aggregate PySpark](public-cloud/data-platform/dpe-actions-aggregate-pyspark){label=Aggregate PySpark}
                     + [SQL](public-cloud/data-platform/dpe-actions-sql){label=SQL}
+                    + [Data quality](public-cloud/data-platform/dpe-actions-data-quality){label=Data quality}
+                    + [Data quality (Spark)](public-cloud/data-platform/dpe-actions-data-quality-pyspark){label=Data quality (Spark)}
                     + [Custom](public-cloud-data-platform-custom){landing=public-cloud/data-platform/dpe-actions-custom}
                         + [Default Packages](public-cloud/data-platform/dpe-actions-custom-default-packages){label=Default Packages}
                     + [Custom PySpark](public-cloud/data-platform/dpe-actions-custom-pyspark){label=Custom PySpark}
@@ -1878,6 +1945,7 @@
                     + [Maintenance actions](public-cloud/data-platform/dpe-actions-maintenance){label=Maintenance actions}
                     + [Send OpenLineage Events](public-cloud/data-platform/dpe-actions-send-openlineage-events)
                 + [Workflows](public-cloud-data-platform-workflows){landing=public-cloud/data-platform/dpe-workflows}
+                    + [Workflow builder](public-cloud/data-platform/dpe-workflows-builder){label=Workflow builder}
                     + [Advanced Mode](public-cloud/data-platform/dpe-workflows-advanced-mode){label=Advanced Mode}
                 + [Notebooks](public-cloud-data-platform-notebooks){landing=public-cloud/data-platform/dpe-notebooks}
                     + [Data Platform Extension](public-cloud/data-platform/dpe-notebooks-data-platform-extension)
@@ -1962,6 +2030,7 @@
                     + [Override a Load action](public-cloud/data-platform/developers-python-sdk-load-override)
                     + [Use custom Python modules via Git](public-cloud/data-platform/developers-python-sdk-git){label=Use custom Python modules via Git}
                     + [Track data lineage](public-cloud/data-platform/developers-python-sdk-lineage){label=Track data lineage}
+                    + [Manage rules and send quality reports](public-cloud/data-platform/developers-python-sdk-data-quality){label=Manage rules and send quality reports}
             + [Front App and API SDKs](public-cloud/data-platform/developers-front-sdks)
         + [Manage your platform](public-cloud-data-platform-manage-your-platform){landing=public-cloud/data-platform/landing-page-manage}
             + [Navigate the platform](public-cloud/data-platform/manage-navigation)
@@ -1978,10 +2047,8 @@
                 + [Delete a Project](public-cloud/data-platform/manage-projects-delete)
         + [Release notes](public-cloud/data-platform/release-notes)
 + Web Cloud
-    + [Domains](products/web-cloud-domains)
-        + [Overview](web-cloud/domains/overview)
-        + [API](products/web-cloud-domains-api)
-            + [Overview](web-cloud/domains/api/overview)
+    + [Domains](products/web-cloud-domains){landing=web-cloud/domains/overview}
+        + [API](products/web-cloud-domains-api){landing=web-cloud/domains/api/overview}
             + [Key concepts](web-cloud-domains-api-key-concepts)
                 + [Introduction](web-cloud/domains/api-domain-intro)
             + [Getting started](web-cloud-domains-api-getting-started)
@@ -2036,7 +2103,7 @@
                 + [How to connect an OVHcloud domain name to a GoDaddy hosting plan](web-cloud/domains/how-to-connect-domain-to-godaddy)
                 + [How to connect an OVHcloud domain name to a Webflow hosting plan](web-cloud/domains/how-to-connect-domain-to-webflow)
                 + [How to use an OVHcloud domain with iCloud Mail](web-cloud/domains/domain-icloud)
-        + [DNS (Domain Name System)](products/web-cloud-domains-dns){landing=web-cloud/domains/dns/landing-page-dns}
+        + [DNS](products/web-cloud-domains-dns){landing=web-cloud/domains/dns/landing-page-dns}
             + [Key concepts](web-cloud-domains-dns-key-concepts)
                 + [Everything you need to know about DNS servers](web-cloud/domains/dns-server-general-information)
                 + [Everything you need to know about DNS zone](web-cloud/domains/dns-zone-general-information)
@@ -2075,7 +2142,6 @@
             + [Getting started with an Individual or Business Web Hosting plan](web-cloud/web-hosting/web-hosting-getting-started)
             + [Getting started with a Cloud Web hosting plan](web-cloud/web-hosting/getting-started-cloud-web)
             + [Premiers pas avec la solution Visibilité Pro](web-cloud/web-hosting/premiers-pas-avec-visibilite-pro)
-            + [View and manage all your websites from the OVHcloud Control Panel](web-cloud/web-hosting/access-websites-view)
             + [Web Hosting - How to get started in a few steps](web-cloud/web-hosting/website-project)
             + [Web Hosting FAQ](web-cloud/web-hosting/faq)
             + [Publishing a website on your Web Hosting plan](web-cloud/web-hosting/hosting-how-to-get-my-website-online)
@@ -2205,19 +2271,17 @@
             + [Reversibility Policy for the Managed Web Hosting product](account-and-service-management/reversibility/web-hosting-reversibility-policy)
             + [SQL Database EOS and EOL announcements](web-cloud/web-hosting/sql-eos-eol)
             + [MySQL migration to Percona Server for MySQL](web-cloud/web-hosting/percona-server-mysql-migration-info)
-    + [Managed Hosting for WordPress](web-cloud-managed-hosting-for-wordpress)
+    + [Managed Hosting for WordPress](web-cloud-managed-hosting-for-wordpress){landing=web-cloud/managed-hosting/landing-page-managed-hosting-wordpress}
         + [Getting started](web-cloud-managed-hosting-for-wordpress-getting-started)
             + [Discover Managed Hosting for WordPress (Beta version)](web-cloud/managed-hosting/wordpress)
             + [Linking a domain name to your Managed Hosting for WordPress](web-cloud/managed-hosting/wordpress-domain-link)
             + [Retrieving and analysing your Managed Hosting for WordPress logs](web-cloud/managed-hosting/wordpress-logs)
+        + [Tutorials](web-cloud-managed-hosting-for-wordpress-tutorials)
+            + [Managing your Managed Hosting for WordPress with an AI agent (MCP)](web-cloud/managed-hosting/wordpress-mcp)
     + [Video Center](web-cloud-video-center)
         + [Getting started](web-cloud-video-center-getting-started)
             + [Video Center - Manage your videos online](web-cloud/video-center/manage-videos)
             + [Video Center - Embed a video on your website](web-cloud/video-center/website-integration)
-    + [SSL Gateway](products/web-cloud-ssl-gateway)
-        + [Getting started](web-cloud-ssl-gateway-getting-started)
-            + [Order an SSL Gateway](web-cloud/ssl-gateway/order)
-            + [Using the SSL Gateway](web-cloud/ssl-gateway/use)
     + [Web Cloud Databases](products/web-cloud-clouddb){landing=web-cloud/databases/landing-page-databases}
         + [Getting started](web-cloud-clouddb-getting-started)
             + [Getting started with the Web Cloud Databases service](web-cloud/databases/db-getting-started)
@@ -2240,6 +2304,13 @@
             + [Web Cloud Databases EOS and EOL announcements](web-cloud/databases/db-eos-eol)
             + [Managed databases EOL policy](web-cloud/databases/db-managed-db-lifecycle-policy)
             + [Reversibility Policy for the Managed Database System for Web Hosting product](account-and-service-management/reversibility/db-web-hosting-reversibility)
+    + [OVHai Workspace](products/web-cloud-ovhai-workspace){landing=web-cloud/ovhai-workspace/landing-page-ovhai-workspace}
+        + [Account management](web-cloud/ovhai-workspace/account){label=Account management}
+        + [Email](web-cloud/ovhai-workspace/email){label=Email}
+        + [Calendar](web-cloud/ovhai-workspace/calendar){label=Calendar}
+        + [Drive](web-cloud/ovhai-workspace/drive){label=Drive}
+        + [Visio](web-cloud/ovhai-workspace/visio){label=Visio}
+        + [Contacts](web-cloud/ovhai-workspace/contacts){label=Contacts}
     + [Email and Collaborative Solutions](products/web-cloud-email-collaborative-solutions)
         + [Common email features](web-cloud-email-collaborative-solutions-common-email-features)
             + [Managing the security policy of an email service](web-cloud/email-and-collaborative-solutions/common-email-features/security-policy)
@@ -2255,10 +2326,10 @@
             + [Using Zimbra webmail](web-cloud/email-and-collaborative-solutions/mx-plan/email-zimbra){label=Webmail Zimbra}
             + [Using your email account via the RoundCube webmail interface](web-cloud/email-and-collaborative-solutions/mx-plan/email-roundcube){label=Webmail Roundcube}
         + [Migrating](web-cloud-email-collaborative-solutions-migration)
-            + [MX Plan - Migrate to Exchange, Email Pro or Zimbra](web-cloud/email-and-collaborative-solutions/migrating/migration-control-panel)
-            + [Manually migrate your email account](web-cloud/email-and-collaborative-solutions/migrating/manual-email-migration)
+            + [Migrate your email accounts to another OVHcloud email offer](web-cloud/email-and-collaborative-solutions/migrating/migration-platform)
+            + [MX Plan - Migrate automatically to Email Pro or Exchange](web-cloud/email-and-collaborative-solutions/migrating/migration-control-panel)
             + [Migrating email accounts using OVHcloud Mail Migrator](web-cloud/email-and-collaborative-solutions/migrating/omm-migrate-email-account-to-ovhcloud)
-            + [Migrate email accounts between OVHcloud platforms](web-cloud/email-and-collaborative-solutions/migrating/migration-platform)
+            + [Manually migrate your email account](web-cloud/email-and-collaborative-solutions/migrating/manual-email-migration)
         + [Troubleshooting](web-cloud-email-collaborative-solutions-troubleshooting){landing=web-cloud/email-and-collaborative-solutions/troubleshooting/landing-page-troubleshooting}
             + [Unable to send or receive emails](web-cloud/email-and-collaborative-solutions/troubleshooting/diagnostic-advanced){label=Cannot send or receive}
             + [What to do if your account is blocked for spam](web-cloud/email-and-collaborative-solutions/troubleshooting/locked-for-spam){label=Blocked for spam}
@@ -2337,7 +2408,8 @@
                 + [Exporting an Exchange mailbox to a PST file](web-cloud/email-and-collaborative-solutions/microsoft-exchange/exchange-export-pst)
                 + [Creating automatic signatures](web-cloud/email-and-collaborative-solutions/microsoft-exchange/feature-footers)
                 + [How to obtain an Outlook licence for Exchange](web-cloud/email-and-collaborative-solutions/microsoft-exchange/office-outlook-license)
-                + [Creating send connector for Private and Trusted Exchange](web-cloud/email-and-collaborative-solutions/microsoft-exchange/feature-send-connector)
+                + [Exchange - Configure a send connector](web-cloud/email-and-collaborative-solutions/microsoft-exchange/feature-send-connector)
+                + [Exchange - Configure a receive connector](web-cloud/email-and-collaborative-solutions/microsoft-exchange/feature-receive-connector)
                 + [Signing and encrypting Exchange emails with S/MIME](web-cloud/email-and-collaborative-solutions/microsoft-exchange/feature-smime)
             + [Setting up an email application on your computer](web-cloud-email-collaborative-solutions-microsoft-exchange-setting-up-email-application-on-computer)
                 + [Configuring your Exchange account in Outlook for Windows](web-cloud/email-and-collaborative-solutions/microsoft-exchange/how-to-configure-outlook-2016)
@@ -2349,6 +2421,7 @@
             + [Setting up an email application on your mobile device](web-cloud-email-collaborative-solutions-microsoft-exchange-setting-up-email-application-on-mobile-device)
                 + [Configuring an Exchange account on iPhone and iPad](web-cloud/email-and-collaborative-solutions/microsoft-exchange/how-to-configure-ios)
                 + [Configuring an Exchange account on Android via the Gmail app](web-cloud/email-and-collaborative-solutions/microsoft-exchange/how-to-configure-android)
+                + [Configuring an Exchange account in Outlook for Android](web-cloud/email-and-collaborative-solutions/microsoft-exchange/how-to-configure-outlook-android)
             + [Troubleshooting](web-cloud-email-collaborative-solutions-microsoft-exchange-troubleshooting)
                 + [Using Exchange error diagnostics](web-cloud/email-and-collaborative-solutions/microsoft-exchange/diagnostic-advanced)
                 + [Exchange - Outlook sign-in prompts to Office 365](web-cloud/email-and-collaborative-solutions/microsoft-exchange/outlook-connecting-to-office-365)
@@ -2363,7 +2436,6 @@
                 + [Using Zimbra webmail](web-cloud/email-and-collaborative-solutions/mx-plan/email-zimbra)
                 + [FAQ Zimbra OVHcloud](web-cloud/email-and-collaborative-solutions/mx-plan/faq-zimbra)
                 + [Configure Zimbra account on email client](web-cloud/email-and-collaborative-solutions/zimbra/mail-apps)
-                + [Zimbra - Migrate an MX Plan email account](web-cloud/email-and-collaborative-solutions/zimbra/migrate-mxplan-to-zimbra)
                 + [How to configure a Zimbra email account on the Zimbra mobile application](web-cloud/email-and-collaborative-solutions/zimbra/mail-app-zimbra-for-android-ios)
                 + [Synchronize a Zimbra CalDAV calendar in an application](web-cloud/email-and-collaborative-solutions/zimbra/zimbra-calendar-sync)
                 + [How to mount a Zimbra WebDAV folder in an OS](web-cloud/email-and-collaborative-solutions/zimbra/webdav-mount)
@@ -2387,7 +2459,7 @@
                 + [Obtenir les identifiants PPPoE](web-cloud/internet/internet-access/obtenir-id-ppp)
             + [Configuration](products/web-cloud-internet-internet-access-configuration)
                 + [Setting up your access](web-cloud-internet-internet-access-configuration-setting-up-your-access)
-                    + [Configurer sa box à partir de l'espace client OVHcloud](web-cloud/internet/internet-access/configuration-du-modem-a-partir-de-votre-espace-client)
+                    + [Configurer sa box à partir de la console OVHcloud](web-cloud/internet/internet-access/configuration-du-modem-a-partir-de-votre-espace-client)
                     + [Modification du profil de synchronisation](web-cloud/internet/internet-access/modification-du-profil-de-synchronisation)
                     + [Comment configurer le reverse DNS de ma connexion](web-cloud/internet/internet-access/comment-configurer-le-reverse-dns-de-ma-connexion)
                     + [Activer l'adresse IPv6 d'une connexion internet OVHcloud](web-cloud/internet/internet-access/comment-gerer-ipv6)
@@ -2515,17 +2587,16 @@
                 + [Dépannage SPA504G](web-cloud/phone-and-fax/voip/depannage-spa504g)
                 + [Branchements IP5000](web-cloud/phone-and-fax/voip/branchements-ip5000)
                 + [Dépannage IP5000](web-cloud/phone-and-fax/voip/depannage-ip5000)
-        + [Fax](products/web-cloud-phone-and-fax-fax)
-            + [Overview](web-cloud/phone-and-fax/fax/overview)
+        + [Fax](products/web-cloud-phone-and-fax-fax){landing=web-cloud/phone-and-fax/fax/overview}
             + [Getting started](web-cloud-phone-and-fax-fax-getting-started)
                 + [FAQ sur la solution Fax OVHcloud](web-cloud/phone-and-fax/fax/faq)
                 + [Configuration de votre ligne Fax](web-cloud/phone-and-fax/fax/configuration-fax-espace-client)
                 + [Utiliser son fax physique avec l’offre Plug & Fax](web-cloud/phone-and-fax/fax/utiliser-son-fax-physique-avec-l-offre-plug-and-fax)
-                + [Activation du répondeur Fax EcoFax Pro / Plug & Fax](web-cloud/phone-and-fax/fax/activer-repondeur-fax)
+                + [Activation du répondeur Fax EcoFax Pro](web-cloud/phone-and-fax/fax/activer-repondeur-fax)
             + [Configuration](web-cloud-phone-and-fax-fax-configuration)
                 + [Sending and receiving faxes](web-cloud-phone-and-fax-fax-configuration-sending-and-receiving-faxes)
                     + [Envoyer des fax et créer des campagnes par e-mail](web-cloud/phone-and-fax/fax/envoyer-des-fax-et-creer-des-campagnes-par-e-mail)
-                    + [Envoyer une campagne de fax depuis l'espace client OVHcloud](web-cloud/phone-and-fax/fax/envoyer-une-campagne-de-fax-via-le-manager)
+                    + [Envoyer une campagne de fax depuis la console OVHcloud](web-cloud/phone-and-fax/fax/envoyer-une-campagne-de-fax-via-le-manager)
                     + [Envoyer des Fax via l’imprimante virtuelle EcoFax - Mac OS X](web-cloud/phone-and-fax/fax/send-fax-ecofax-macos)
                     + [Envoyer des Fax via l’imprimante virtuelle EcoFax- Windows](web-cloud/phone-and-fax/fax/send-fax-ecofax-windows)
                     + [Comment résilier un service VoIP ou une ligne Fax](web-cloud/phone-and-fax/voip/resilier-services-voip)
@@ -2536,7 +2607,7 @@
             + [Time2Chat, la messagerie conversationnelle par SMS pour les entreprises](web-cloud/messaging/sms/time-2-chat)
         + [Configuration](web-cloud-messaging-sms-configuration)
             + [Sending SMS messages](web-cloud-messaging-sms-configuration-sending-sms-messages)
-                + [Sending SMS messages via the OVHcloud Control Panel](web-cloud/messaging/sms/send-sms-control-panel)
+                + [Sending SMS messages via the OVHcloud Console](web-cloud/messaging/sms/send-sms-control-panel)
                 + [Sending SMS messages via an email address](web-cloud/messaging/sms/send-sms-email)
                 + [Sending SMS messages with the OVHcloud API in PHP](web-cloud/messaging/sms/send-sms-api-php)
                 + [Sending SMS messages with the OVHcloud API in Node.js](web-cloud/messaging/sms/send-sms-api-nodejs)
@@ -2561,135 +2632,139 @@
                 + [SMPP Technical Specifications](web-cloud/messaging/sms/smpp-specification)
 + Storage and Backup
     + [Object Storage](products/storage-object-storage)
-        + [Overview](storage-and-backup/object-storage/overview)
         + [S3 compatible](products/storage-object-storage-s3){landing=storage-and-backup/object-storage/landing-page-object-storage}
             + [Key Concepts](products/storage-object-storage-s3-key-concepts)
-                + [Object Storage - Choosing the right storage class for your needs](storage-and-backup/object-storage/s3-choosing-the-right-storage-class-for-your-needs)
-                + [Object Storage - Endpoints and Object Storage geoavailability](storage-and-backup/object-storage/s3-location)
+                + [Object Storage - Choosing the right storage class for your needs](storage-and-backup/object-storage/s3-choosing-the-right-storage-class-for-your-needs){label=Choosing the right storage class for your needs}
+                + [Object Storage - Endpoints and Object Storage geoavailability](storage-and-backup/object-storage/s3-location){label=Endpoints and Object Storage geoavailability}
                 + [Comparison of Object Storage Deployment Modes - Understanding 3-AZ / 1-AZ / Local Zones](storage-and-backup/object-storage/s3-regions-comparison)
                 + [Cold Archive - Overview](storage-and-backup/object-storage/cold-archive-overview)
             + [Getting Started](products/storage-object-storage-s3-getting-started)
-                + [Object Storage - Getting started with Object Storage](storage-and-backup/object-storage/s3-getting-started-with-object-storage)
-                + [Cold Archive - Getting started with Cold Archive](storage-and-backup/object-storage/cold-archive-getting-started)
-                + [Object Storage - Identity and access management](storage-and-backup/object-storage/s3-identity-and-access-management)
+                + [Object Storage - Getting started with Object Storage](storage-and-backup/object-storage/s3-getting-started-with-object-storage){label=Getting started}
+                + [Object Storage - Identity and access management](storage-and-backup/object-storage/s3-identity-and-access-management){label=Identity and access management}
             + [Configuration](products/storage-object-storage-s3-configuration)
-                + [Object Storage - Getting Started with Versioning](storage-and-backup/object-storage/s3-versioning) 
-                + [Object Storage - Smart Storage Management with Lifecycle Rules](storage-and-backup/object-storage/s3-bucket-lifecycle)
-                + [Object Storage - Master asynchronous replication across your buckets](storage-and-backup/object-storage/s3-asynchronous-replication)
-                + [Object Storage - Conditional writes](storage-and-backup/object-storage/s3-conditional-writes)
-                + [Object Storage - Servers Access Logging](storage-and-backup/object-storage/s3-server-access-logging)
-                + [Object Storage - Setting up CORS on Object Storage](storage-and-backup/object-storage/s3-setting-up-cors)
-                + [Object Storage - Bucket ACL](storage-and-backup/object-storage/s3-bucket-acl)
-                + [Object Storage - Hosting a static website in an Object Storage bucket](storage-and-backup/object-storage/s3-website)
-                + [Object Storage - Enabling HTTPS on a static website using a custom domain](storage-and-backup/object-storage/s3-website-https)
-                + [Object Storage - How to connect Object Storage buckets with other resources in a vRack](storage-and-backup/object-storage/connect-other-ressources-in-vrack-private-network) 
+                + [Object Storage - Getting Started with Versioning](storage-and-backup/object-storage/s3-versioning){label=Getting Started with Versioning}
+                + [Object Storage - Smart Storage Management with Lifecycle Rules](storage-and-backup/object-storage/s3-bucket-lifecycle){label=Smart Storage Management with Lifecycle Rules}
+                + [Object Storage - Master asynchronous replication across your buckets](storage-and-backup/object-storage/s3-asynchronous-replication){label=Master asynchronous replication across your buckets}
+                + [Object Storage - Conditional writes](storage-and-backup/object-storage/s3-conditional-writes){label=Conditional writes}
+                + [Object Storage - Servers Access Logging](storage-and-backup/object-storage/s3-server-access-logging){label=Server Access Logging}
+                + [Object Storage - Setting up CORS on Object Storage](storage-and-backup/object-storage/s3-setting-up-cors){label=Setting up CORS on Object Storage}
+                + [Object Storage - Bucket ACL](storage-and-backup/object-storage/s3-bucket-acl){label=Bucket ACL}
+                + [Object Storage - Hosting a static website in an Object Storage bucket](storage-and-backup/object-storage/s3-website){label=Hosting a static website in an Object Storage bucket}
+                + [Object Storage - Restoring an archived object from Cold Archive storage class](storage-and-backup/object-storage/s3-restoring-objects){label=Restoring an archived object from Cold Archive storage class}
+                + [Object Storage - Enabling HTTPS on a static website using a custom domain](storage-and-backup/object-storage/s3-website-https){label=Enabling HTTPS on a static website using a custom domain}
+                + [Object Storage - How to connect Object Storage buckets with other resources in a vRack](storage-and-backup/object-storage/connect-other-ressources-in-vrack-private-network){label=How to connect Object Storage buckets with other resources in a vRack}
+                + [Object Storage - Get started with Private Endpoint (Beta)](storage-and-backup/object-storage/s3-private-endpoint){label=Get started with Private Endpoint (Beta)}
             + [Migration](products/storage-object-storage-s3-migration)
-                + [Object Storage - How to migrate from an S3-compatible object storage provider to OVHcloud Object Storage](storage-and-backup/object-storage/s3-migration)
-                + [Object Storage - How to migrate from OVHcloud Swift Object Storage to OVHcloud S3-compatible Object Storage](storage-and-backup/object-storage/s3-migration-swift-to-s3)
+                + [Object Storage - How to migrate from an S3-compatible object storage provider to OVHcloud Object Storage](storage-and-backup/object-storage/s3-migration){label=How to migrate from an S3-compatible object storage provider to OVHcloud Object Storage}
+                + [Object Storage - How to migrate from OVHcloud Swift Object Storage to OVHcloud S3-compatible Object Storage](storage-and-backup/object-storage/s3-migration-swift-to-s3){label=How to migrate from OVHcloud Swift Object Storage to OVHcloud S3-compatible Object Storage}
             + [Tutorials](products/storage-object-storage-s3-tutorials)
-                + [Object Storage - Use Object Storage with Rclone](storage-and-backup/object-storage/s3-rclone)
-                + [Object Storage - Use Object Storage with S3cmd](storage-and-backup/object-storage/s3-s3cmd)
-                + [Object Storage - Use Object Storage with WinSCP](storage-and-backup/object-storage/s3-winscp)
-                + [Object Storage - Use Object Storage with Veeam](storage-and-backup/object-storage/s3-veeam)
-                + [Object Storage - Use Object Storage with Nextcloud](storage-and-backup/object-storage/s3-nextcloud)
-                + [Object Storage - Use Object Storage with Owncloud](storage-and-backup/object-storage/s3-owncloud)
-                + [Object Storage - Use Object Storage with Cohesity NetBackup](storage-and-backup/object-storage/s3-cohesity-netbackup)
-                + [Object Storage - Use Object Storage with Pure Storage Flashblade](storage-and-backup/object-storage/s3-pure-storage-flashblade)
-                + [Object Storage - Manage an Object Storage bucket with Terraform](storage-and-backup/object-storage/s3-terraform)
-                + [Object Storage – How to share an object or file externally](storage-and-backup/object-storage/s3-share-object-externally)
+                + [Object Storage - Use Object Storage with Rclone](storage-and-backup/object-storage/s3-rclone){label=Use Object Storage with Rclone}
+                + [Object Storage - Use Object Storage with S3cmd](storage-and-backup/object-storage/s3-s3cmd){label=Use Object Storage with S3cmd}
+                + [Object Storage - Use Object Storage with WinSCP](storage-and-backup/object-storage/s3-winscp){label=Use Object Storage with WinSCP}
+                + [Object Storage - Use Object Storage with Veeam](storage-and-backup/object-storage/s3-veeam){label=Use Object Storage with Veeam}
+                + [Object Storage - Use Object Storage with Nextcloud](storage-and-backup/object-storage/s3-nextcloud){label=Use Object Storage with Nextcloud}
+                + [Object Storage - Use Object Storage with Owncloud](storage-and-backup/object-storage/s3-owncloud){label=Use Object Storage with Owncloud}
+                + [Object Storage - Use Object Storage with Cohesity NetBackup](storage-and-backup/object-storage/s3-cohesity-netbackup){label=Use Object Storage with Cohesity NetBackup}
+                + [Object Storage - Use Object Storage with Pure Storage Flashblade](storage-and-backup/object-storage/s3-pure-storage-flashblade){label=Use Object Storage with Pure Storage Flashblade}
+                + [Object Storage - Manage an Object Storage bucket with Terraform](storage-and-backup/object-storage/s3-terraform){label=Manage an Object Storage bucket with Terraform}
+                + [Object Storage – How to share an object or file externally](storage-and-backup/object-storage/s3-share-object-externally){label=How to share an object or file externally}
+                + [Object Storage - How to retrieve object metadata with GetObjectAttributes](storage-and-backup/object-storage/s3-get-object-attributes){label=How to retrieve object metadata with GetObjectAttributes}
+                + [Object Storage - Lifecycle and replication use cases](storage-and-backup/object-storage/s3-use-cases-lifecycle-replication){label=Lifecycle and replication use cases}
+                + [Object Storage - Browser-based uploads using POST](storage-and-backup/object-storage/s3-post-object-upload){label=Browser-based uploads using POST}
             + [Security](products/storage-object-storage-s3-security)
-                + [Object Storage - Encrypt your server-side objects with SSE-C](storage-and-backup/object-storage/s3-encrypt-your-objects-with-sse-c)
-                + [Object Storage - Managing object immutability with Object Lock (WORM)](storage-and-backup/object-storage/s3-managing-object-lock)
-                + [Object Storage - Identity and access management (IAM)](storage-and-backup/object-storage/s3-identity-and-access-management)
+                + [Object Storage - Encrypt your server-side objects with SSE-C](storage-and-backup/object-storage/s3-encrypt-your-objects-with-sse-c){label=Encrypt your server-side objects with SSE-C or SSE-OMK}
+                + [Object Storage - Managing object immutability with Object Lock (WORM)](storage-and-backup/object-storage/s3-managing-object-lock){label=Managing object immutability with Object Lock (WORM)}
+                + [Object Storage - Identity and access management (IAM)](storage-and-backup/object-storage/s3-identity-and-access-management){label=Identity and access management}
             + [Troubleshooting](products/storage-object-storage-s3-troubleshooting)
-                + [Object Storage - FAQ](storage-and-backup/object-storage/s3-faq)
+                + [Object Storage - FAQ](storage-and-backup/object-storage/s3-faq){label=FAQ}
                 + [Cold Archive - FAQ](storage-and-backup/object-storage/cold-archive-faq)
-                + [Object Storage - Local Zones specifications](storage-and-backup/object-storage/s3-local-zones-limitations)
-                + [Object Storage - Compliancy](storage-and-backup/object-storage/s3-s3-compliancy)
-                + [Object Storage - Technical Limitations](storage-and-backup/object-storage/s3-limitations)
-                + [Object Storage - Optimising Performance](storage-and-backup/object-storage/s3-performance-optimization)
-                + [Object Storage - Optimise the sending of your files to Object Storage](storage-and-backup/object-storage/s3-optimise-the-sending-of-your-files)
+                + [Object Storage - Local Zones specifications](storage-and-backup/object-storage/s3-local-zones-limitations){label=Local Zones specifications}
+                + [Object Storage - S3 API compatibility](storage-and-backup/object-storage/s3-s3-compliancy){label=S3 API compatibility}
+                + [Object Storage - Technical Limitations](storage-and-backup/object-storage/s3-limitations){label=Technical Limitations}
+                + [Object Storage - Optimising Performance](storage-and-backup/object-storage/s3-performance-optimization){label=Optimising Performance}
+                + [Object Storage - Optimise the sending of your files to Object Storage](storage-and-backup/object-storage/s3-optimise-the-sending-of-your-files){label=Optimise the sending of your files to Object Storage}
             + [Additional Resources](products/storage-object-storage-s3-additional-resources)
-                + [Object Storage - Shared Responsibility RACI](storage-and-backup/object-storage/s3-object-storage-responsibility-model)
+                + [Object Storage - Shared Responsibility RACI](storage-and-backup/object-storage/s3-object-storage-responsibility-model){label=Shared Responsibility}
                 + [Cold Storage - Shared Responsibility for archive and restoration services](storage-and-backup/object-storage/cold-storage-responsibility-model)
-                + [Object Storage - Third-party applications compatibility](storage-and-backup/object-storage/s3-ecosystem)
-        + [Swift](products/storage-object-storage-swift)
-            + [Overview](storage-and-backup/object-storage/swift/overview)
+                + [Legacy Cold Archive - Getting started with Cold Archive](storage-and-backup/object-storage/cold-archive-getting-started)
+                + [Object Storage - Third-party applications compatibility](storage-and-backup/object-storage/s3-ecosystem){label=Third-party applications compatibility}
+        + [Swift](products/storage-object-storage-swift){landing=storage-and-backup/object-storage/swift/overview}
             + [Getting Started](storage-object-storage-swift-getting-started)
-                + [Object Storage Swift - Getting started](storage-and-backup/object-storage/pcs-create-container)
+                + [Object Storage Swift - Getting started](storage-and-backup/object-storage/pcs-create-container){label=Getting started}
             + [Configuration](storage-object-storage-swift-configuration)
-                + [Object Storage Swift - Configure a domain name on your Object Storage container](storage-and-backup/object-storage/pcs-link-domain)
-                + [Object Storage Swift - Syncing object containers](storage-and-backup/object-storage/pcs-sync-object-containers)
-                + [Object Storage Swift - Configure automatic object deletion](storage-and-backup/object-storage/pcs-configure-automatic-object-deletion)
-                + [Object Storage Swift - Setting up CORS on Object Storage](storage-and-backup/object-storage/pcs-cors)
+                + [Object Storage Swift - Configure a domain name on your Object Storage container](storage-and-backup/object-storage/pcs-link-domain){label=Configure a domain name on your Object Storage container}
+                + [Object Storage Swift - Syncing object containers](storage-and-backup/object-storage/pcs-sync-object-containers){label=Syncing object containers}
+                + [Object Storage Swift - Configure automatic object deletion](storage-and-backup/object-storage/pcs-configure-automatic-object-deletion){label=Configure automatic object deletion}
+                + [Object Storage Swift - Setting up CORS on Object Storage](storage-and-backup/object-storage/pcs-cors){label=Setting up CORS on Object Storage}
                 + [Cloud Archive Swift - Manage your archives with an SFTP/SCP client](storage-and-backup/object-storage/pca-sftp)
                 + [Cloud Archive Swift - Creating a Public Cloud Archive container](storage-and-backup/object-storage/pca-create-container)
                 + [Cloud Archive Swift - Unfreezing your data stored in the Public Cloud Archive](storage-and-backup/object-storage/pca-unlock)
                 + [Cloud Archive Swift - Set up an Access Control List on Public Cloud Archive](storage-and-backup/object-storage/pca-acl)
             + [Migration](storage-object-storage-swift-migration)
-                + [Object Storage - How to migrate from OVHcloud Swift Object Storage to OVHcloud S3-compatible Object Storage](storage-and-backup/object-storage/s3-migration-swift-to-s3)
+                + [Object Storage - How to migrate from OVHcloud Swift Object Storage to OVHcloud S3-compatible Object Storage](storage-and-backup/object-storage/s3-migration-swift-to-s3){label=How to migrate from OVHcloud Swift Object Storage to OVHcloud S3-compatible Object Storage}
             + [Tutorials](storage-object-storage-swift-tutorials)
-                + [Object Storage Swift - Synchronise Synology NAS with Object Storage](storage-and-backup/object-storage/pcs-pcs-syno)
-                + [Object Storage Swift - Use S3QL to mount object storage containers](storage-and-backup/object-storage/pcs-use-s3ql-to-mount-object-storage-containers)
-                + [Object Storage Swift - Managing Object Storage with CyberDuck](storage-and-backup/object-storage/pcs-manage-object-storage-with-cyberduck)
-                + [Object Storage Swift - Using Object Storage with Rclone](storage-and-backup/object-storage/pcs-sync-rclone-object-storage)
-                + [Object Storage Swift - Configure ownCloud with Object Storage](storage-and-backup/object-storage/pcs-configure-owncloud-with-object-storage)
+                + [Object Storage Swift - Synchronise Synology NAS with Object Storage](storage-and-backup/object-storage/pcs-pcs-syno){label=Synchronise Synology NAS with Object Storage}
+                + [Object Storage Swift - Use S3QL to mount object storage containers](storage-and-backup/object-storage/pcs-use-s3ql-to-mount-object-storage-containers){label=Use S3QL to mount object storage containers}
+                + [Object Storage Swift - Managing Object Storage with CyberDuck](storage-and-backup/object-storage/pcs-manage-object-storage-with-cyberduck){label=Managing Object Storage with CyberDuck}
+                + [Object Storage Swift - Using Object Storage with Rclone](storage-and-backup/object-storage/pcs-sync-rclone-object-storage){label=Using Object Storage with Rclone}
+                + [Object Storage Swift - Configure ownCloud with Object Storage](storage-and-backup/object-storage/pcs-configure-owncloud-with-object-storage){label=Configure ownCloud with Object Storage}
                 + [Cloud Archive Swift - Managing your archives with a Swift client (Cyberduck)](storage-and-backup/object-storage/pca-cyberduck) 
                 + [Cloud Archive Swift - Managing your archives with Rsync](storage-and-backup/object-storage/pca-rsync)
             + [Security](storage-object-storage-swift-security)
-                + [Object Storage Swift - Set up an Access Control List on Object Storage](storage-and-backup/object-storage/pcs-acl)
+                + [Object Storage Swift - Set up an Access Control List on Object Storage](storage-and-backup/object-storage/pcs-acl){label=Set up an Access Control List on Object Storage}
             + [Troubleshooting](storage-object-storage-swift-troubleshooting)
-                + [Object Storage Swift - S3/Swift REST API compatibility](storage-and-backup/object-storage/pcs-object-storage-standard-s3-and-swift-rest-api-compatibility)
-                + [Object Storage Swift - Capabilities and limitations](storage-and-backup/object-storage/pcs-capabilities-and-limitations)
+                + [Object Storage Swift - S3/Swift REST API compatibility](storage-and-backup/object-storage/pcs-object-storage-standard-s3-and-swift-rest-api-compatibility){label=S3/Swift REST API compatibility}
+                + [Object Storage Swift - Capabilities and limitations](storage-and-backup/object-storage/pcs-capabilities-and-limitations){label=Capabilities and limitations}
                 + [Cloud Archive Swift - Capabilities and limitations](storage-and-backup/object-storage/pca-capabilities-and-limitations)
-                + [Object Storage Swift - Optimised method for uploading files to Object Storage](storage-and-backup/object-storage/pcs-optimised-method-for-uploading-files-to-object-storage)
+                + [Object Storage Swift - Optimised method for uploading files to Object Storage](storage-and-backup/object-storage/pcs-optimised-method-for-uploading-files-to-object-storage){label=Optimised method for uploading files to Object Storage}
             + [Additional Resources](storage-object-storage-swift-additional-resources)
-                + [Object Storage Swift - Curl Command Memo](storage-and-backup/object-storage/pcs-curl-commands-memo)
-                + [Object Storage Swift - Swift commands Memo](storage-and-backup/object-storage/pcs-swift-commands-memo)
+                + [Object Storage Swift - Curl Command Memo](storage-and-backup/object-storage/pcs-curl-commands-memo){label=Curl Command Memo}
+                + [Object Storage Swift - Swift commands Memo](storage-and-backup/object-storage/pcs-swift-commands-memo){label=Swift commands Memo}
                 + [Cloud Archive Swift - Curl Command Memo](storage-and-backup/object-storage/pca-curl-commands-memo)
                 + [Cloud Archive Swift - Swift Command Memo](storage-and-backup/object-storage/pca-swift-commands-memo)
-    + [File Storage](products/storage-file-storage)
-        + [Overview](storage-and-backup/file-storage/overview)
-        + [Enterprise File Storage](products/storage-file-storage-enterprise-file-storage)
-            + [Overview](storage-and-backup/file-storage/enterprise-file-storage/overview)
+    + [File Storage](products/storage-file-storage){landing=storage-and-backup/file-storage/overview}
+        + [Enterprise File Storage](products/storage-file-storage-enterprise-file-storage){landing=storage-and-backup/file-storage/enterprise-file-storage/overview}
             + [Key concepts](storage-file-storage-enterprise-file-storage-key-concepts)
-                + [Enterprise File Storage - Concepts](storage-and-backup/file-storage/enterprise-file-storage/netapp-concepts)
-                + [Enterprise File Storage - Performance Concepts](storage-and-backup/file-storage/enterprise-file-storage/netapp-concepts-performances)
-                + [Enterprise File Storage - FAQ](storage-and-backup/file-storage/enterprise-file-storage/netapp-faq)
+                + [Enterprise File Storage - Concepts](storage-and-backup/file-storage/enterprise-file-storage/netapp-concepts){label=Concepts}
+                + [Enterprise File Storage - Performance Concepts](storage-and-backup/file-storage/enterprise-file-storage/netapp-concepts-performances){label=Performance Concepts}
+                + [Enterprise File Storage - FAQ](storage-and-backup/file-storage/enterprise-file-storage/netapp-faq){label=FAQ}
             + [Getting Started](storage-file-storage-enterprise-file-storage-getting-started)
-                + [Managing Enterprise File Storage from the OVHcloud Control Panel](storage-and-backup/file-storage/enterprise-file-storage/netapp-control-panel)
-                + [Managing Enterprise File Storage with OVHcloud Terraform provider](storage-and-backup/file-storage/enterprise-file-storage/netapp-terraform)
-                + [Enterprise File Storage - API Quickstart](storage-and-backup/file-storage/enterprise-file-storage/netapp-quick-start)
-                + [Enterprise File Storage - Getting started with Trident CSI](storage-and-backup/file-storage/enterprise-file-storage/netapp-trident-csi)
+                + [Managing Enterprise File Storage from the OVHcloud Console](storage-and-backup/file-storage/enterprise-file-storage/netapp-control-panel){label=Managing from the OVHcloud Console}
+                + [Managing Enterprise File Storage with OVHcloud Terraform provider](storage-and-backup/file-storage/enterprise-file-storage/netapp-terraform){label=Managing with the OVHcloud Terraform provider}
+                + [Enterprise File Storage - API Quickstart](storage-and-backup/file-storage/enterprise-file-storage/netapp-quick-start){label=API Quickstart}
+                + [Enterprise File Storage - Getting started with Trident CSI](storage-and-backup/file-storage/enterprise-file-storage/netapp-trident-csi){label=Getting started with Trident CSI}
             + [Configuration](storage-file-storage-enterprise-file-storage-configuration)
-                + [Enterprise File Storage - Manage your snapshot policies](storage-and-backup/file-storage/enterprise-file-storage/netapp-snapshot-policy)
-                + [Enterprise File Storage - Hold an automatic snapshot](storage-and-backup/file-storage/enterprise-file-storage/netapp-hold-automatic-snapshot)
-                + [Enterprise File Storage - Restore volume using snapshot revert API](storage-and-backup/file-storage/enterprise-file-storage/netapp-revert-snapshot)
-                + [Enterprise File Storage - Managing volumes](storage-and-backup/file-storage/enterprise-file-storage/netapp-volumes)
-                + [Enterprise File Storage - Managing volume ACLs](storage-and-backup/file-storage/enterprise-file-storage/netapp-volume-acl)
-                + [Enterprise File Storage - Managing volume snapshots](storage-and-backup/file-storage/enterprise-file-storage/netapp-volume-snapshots)
-                + [Enterprise File Storage - NFS Client considerations](storage-and-backup/file-storage/enterprise-file-storage/netapp-nfs-client-considerations)
-                + [Enterprise File Storage - Connect a Public Cloud instance to an EFS volume via vRack](storage-and-backup/file-storage/enterprise-file-storage/netapp-pci-connection-via-vrack)
-                + [Enterprise File Storage - Private network configuration](storage-and-backup/file-storage/enterprise-file-storage/netapp-network-config)
+                + [Enterprise File Storage - Manage your snapshot policies](storage-and-backup/file-storage/enterprise-file-storage/netapp-snapshot-policy){label=Manage your snapshot policies}
+                + [Enterprise File Storage - Hold an automatic snapshot](storage-and-backup/file-storage/enterprise-file-storage/netapp-hold-automatic-snapshot){label=Hold an automatic snapshot}
+                + [Enterprise File Storage - Restore volume using snapshot revert API](storage-and-backup/file-storage/enterprise-file-storage/netapp-revert-snapshot){label=Restore a volume using the snapshot revert API}
+                + [Enterprise File Storage - Managing volumes](storage-and-backup/file-storage/enterprise-file-storage/netapp-volumes){label=Managing volumes}
+                + [Enterprise File Storage - Managing volume ACLs](storage-and-backup/file-storage/enterprise-file-storage/netapp-volume-acl){label=Managing volume ACLs}
+                + [Enterprise File Storage - Managing volume snapshots](storage-and-backup/file-storage/enterprise-file-storage/netapp-volume-snapshots){label=Managing volume snapshots}
+                + [Enterprise File Storage - NFS Client considerations](storage-and-backup/file-storage/enterprise-file-storage/netapp-nfs-client-considerations){label=NFS Client considerations}
+                + [Enterprise File Storage - Connect a Public Cloud instance to an EFS volume via vRack](storage-and-backup/file-storage/enterprise-file-storage/netapp-pci-connection-via-vrack){label=Connect a Public Cloud instance to an EFS Volume via vRack Private Network}
+                + [Enterprise File Storage - Private network configuration](storage-and-backup/file-storage/enterprise-file-storage/netapp-network-config){label=Private network configuration}
                 + [Enterprise File Storage - How to deploy an EFS stack for Trident CSI with Terraform](storage-and-backup/file-storage/enterprise-file-storage/netapp-trident-terraform)
             + [Migration](storage-file-storage-enterprise-file-storage-migration)
-                + [Enterprise File Storage - Clone a volume](storage-and-backup/file-storage/enterprise-file-storage/netapp-clone-volume)
+                + [Enterprise File Storage - Clone a volume](storage-and-backup/file-storage/enterprise-file-storage/netapp-clone-volume){label=Clone a volume}
+                + [Enterprise File Storage - Migrate a volume to vRack using share replication](storage-and-backup/file-storage/enterprise-file-storage/netapp-migrate-vrack-replication){label=Migrate a volume to the vRack}
             + [Additional resources](storage-file-storage-enterprise-file-storage-additional-resources)
                 + [File Storage services - Responsibility model](account-and-service-management/responsibility-sharing/file-storage)
                 + [File Storage reversibility policy](account-and-service-management/reversibility/file-storage-reversibility-policy)
-        + [HA-NAS](products/storage-file-storage-ha-nas)
-            + [Overview](storage-and-backup/file-storage/ha-nas/overview)
+        + [HA-NAS](products/storage-file-storage-ha-nas){landing=storage-and-backup/file-storage/ha-nas/overview}
             + [Key concepts](storage-file-storage-ha-nas-key-concepts)
-                + [HA-NAS - Frequently Asked Questions](storage-and-backup/file-storage/ha-nas/nas-faq)
+                + [HA-NAS - Frequently Asked Questions](storage-and-backup/file-storage/ha-nas/nas-faq){label=FAQ}
             + [Getting Started](storage-file-storage-ha-nas-getting-started)
                 + [Getting started with a HA-NAS solution](storage-and-backup/file-storage/ha-nas/nas-get-started)
-                + [HA-NAS - API Quickstart](storage-and-backup/file-storage/ha-nas/nas-quick-api)
+                + [HA-NAS - API Quickstart](storage-and-backup/file-storage/ha-nas/nas-quick-api){label=API Quickstart}
             + [Configuration](storage-file-storage-ha-nas-configuration)
                 + [Mounting HA-NAS via NFS share](storage-and-backup/file-storage/ha-nas/nas-nfs)
                 + [Mount your HA-NAS on Windows Server via CIFS](storage-and-backup/file-storage/ha-nas/nas-cifs)
-                + [HA-NAS - Managing ACLs via API](storage-and-backup/file-storage/ha-nas/nas-manage-acls)
-                + [HA-NAS - Managing partitions via API](storage-and-backup/file-storage/ha-nas/nas-partitions-api)
-                + [HA-NAS - Managing snapshots via API](storage-and-backup/file-storage/ha-nas/nas-snapshots-api)
+                + [HA-NAS - Managing ACLs via API](storage-and-backup/file-storage/ha-nas/nas-manage-acls){label=Managing ACLs via API}
+                + [HA-NAS - Configuring the ZFS settings of a partition](storage-and-backup/file-storage/ha-nas/nas-zfs-settings){label=Configuring the ZFS settings of a partition}
+                + [HA-NAS - Managing partitions via API](storage-and-backup/file-storage/ha-nas/nas-partitions-api){label=Managing partitions via API}
+                + [HA-NAS - Managing snapshots via API](storage-and-backup/file-storage/ha-nas/nas-snapshots-api){label=Managing snapshots via API}
+                + [HA-NAS - Private network configuration (Beta)](storage-and-backup/file-storage/ha-nas/nas-network-config){label=Private network configuration (Beta)}
+                + [HA-NAS - Connect a Public Cloud instance to a HA-NAS volume via vRack (Beta)](storage-and-backup/file-storage/ha-nas/nas-pci-connection-via-vrack){label=Connect a Public Cloud instance to a HA-NAS volume via vRack (Beta)}
             + [Migration](storage-file-storage-ha-nas-migration)
                 + [Migrating data from one HA-NAS to another via NFS](storage-and-backup/file-storage/ha-nas/nas-migration)
             + [Additional resources](storage-file-storage-ha-nas-additional-resources)
@@ -2700,17 +2775,17 @@
             + [Getting Started](storage-file-storage-public-cloud-file-storage-getting-started)
                 + [File Storage Service - Getting started](storage-and-backup/file-storage/file-storage-service/getting-started)
                 + [Getting started with NFS Subdir External Provisioner and OVHcloud File Storage Service](public-cloud/containers-orchestration/managed-kubernetes/configure-nfs-subdir-external-provisioner-file-storage-service)
-    + [Block storage](products/storage-block-storage)
-        + [Overview](storage-and-backup/block-storage/overview)
-        + [Block volume](storage-block-storage-block-volume)
+    + [Block storage](products/storage-block-storage){landing=storage-and-backup/block-storage/overview}
+        + [Block volume](storage-block-storage-block-volume){landing=storage-and-backup/block-storage/landing-page-block-volume}
             + [Key concepts](storage-block-storage-block-volume-key-concepts)
+                + [Choosing the Right Block Storage Class](storage-and-backup/block-storage/block-storage-the-right-storage-class)
                 + [Proper Usage and Limitations of Classic Multi-Attach Block Storage in 3AZ Regions](public-cloud/compute/storage-classic-multi-attach-3az)
             + [Getting Started](storage-block-storage-block-volume-getting-started)
                 + [Creating and configuring an additional disk on an instance](public-cloud/compute/create-and-configure-an-additional-disk-on-an-instance)
                 + [Creating a volume backup](public-cloud/compute/volume-backup)
                 + [Creating a volume snapshot](public-cloud/compute/storage-create-volume-snapshot)
             + [Configuration](storage-block-storage-block-volume-configuration)
-                + [Creating a volume from a backup](public-cloud/compute/storage-create-volume-from-backup)
+                + [Creating a volume from a volume snapshot](public-cloud/compute/storage-create-volume-from-backup)
                 + [Increasing the size of an additional disk](public-cloud/compute/increase-the-size-of-an-additional-disk)
                 + [Test disk speed](public-cloud/compute/test-disk-speed)
                 + [Configure Classic Multi-Attach Block Storage with OCFS2](public-cloud/compute/storage-classic-multi-attach-ocfs2)
@@ -2718,16 +2793,17 @@
             + [Migration](storage-block-storage-block-volume-migration)
                 + [Migrating a Block Storage volume to an encrypted LUKS volume](public-cloud/compute/migrating-non-encrypted-to-encrypted-volume)
                 + [Change your Block Storage volume type](public-cloud/compute/switch-volume-type)
+            + [Troubleshooting](storage-block-storage-block-volume-troubleshooting)
+                + [Understanding OpenStack API logs](public-cloud/compute/openstack-api-logs)
             + [Additional resources](storage-block-storage-block-volume-additional-resources)
-                + [Public Cloud Block Storage - Shared responsibilities](storage-and-backup/block-storage/responsibility-model-block-storage)
-        + [Cloud Disk Array](storage-block-storage-cloud-disk-array)
-            + [Overview](storage-and-backup/block-storage/cloud-disk-array/overview)
+                + [Public Cloud Block Storage - Shared responsibilities](storage-and-backup/block-storage/responsibility-model-block-storage){label=Shared responsibilities}
+        + [Cloud Disk Array](storage-block-storage-cloud-disk-array){landing=storage-and-backup/block-storage/cloud-disk-array/overview}
             + [Key concepts](storage-block-storage-cloud-disk-array-key-concepts)
                 + [FAQ](storage-and-backup/block-storage/cloud-disk-array/ceph-faq)
             + [Getting Started](storage-block-storage-cloud-disk-array-getting-started)
-                + [User creation](storage-and-backup/block-storage/cloud-disk-array/ceph-create-a-user)
-                + [Pool creation](storage-and-backup/block-storage/cloud-disk-array/ceph-create-a-pool)
-                + [IP ACL creation](storage-and-backup/block-storage/cloud-disk-array/ceph-create-an-ip-acl) 
+                + [User creation](storage-and-backup/block-storage/cloud-disk-array/ceph-create-a-user){label=User creation}
+                + [Pool creation](storage-and-backup/block-storage/cloud-disk-array/ceph-create-a-pool){label=Pool creation}
+                + [IP ACL creation](storage-and-backup/block-storage/cloud-disk-array/ceph-create-an-ip-acl){label=IP ACL creation}
             + [Configuration](storage-block-storage-cloud-disk-array-configuration)
                 + [Change user rights](storage-and-backup/block-storage/cloud-disk-array/ceph-change-user-rights)
                 + [CephFS distributed filesystem](storage-and-backup/block-storage/cloud-disk-array/ceph-cephfs)
@@ -2739,38 +2815,49 @@
             + [Additional resources](storage-block-storage-cloud-disk-array-additional-resources)
                 + [Cluster status](storage-and-backup/block-storage/cloud-disk-array/ceph-check-cluster-status)
                 + [Storage Benchmarking](storage-and-backup/block-storage/cloud-disk-array/ceph-io-benchmarking)
-    + [Backup and disaster recovery solutions](products/storage-backup-and-disaster-recovery-solution)
-        + [Overview](storage-and-backup/backup-and-disaster-recovery-solutions/overview)
-        + [Backup Agent](products/storage-backup-and-disaster-recovery-solution-backup-agent)
-            + [Overview](storage-and-backup/backup-agent/overview)
+    + [Backup and disaster recovery solutions](products/storage-backup-and-disaster-recovery-solution){landing=storage-and-backup/backup-and-disaster-recovery-solutions/overview}
+        + [Backup Agent](products/storage-backup-and-disaster-recovery-solution-backup-agent){landing=storage-and-backup/backup-agent/overview}
             + [Key concepts](storage-backup-and-disaster-recovery-solution-backup-agent-key-concepts)
-                + [Backup Agent - Product Overview](storage-and-backup/backup-agent/product-presentation)
-                + [Backup Agent - Understanding Vault](storage-and-backup/backup-agent/backup-agent-vault)
+                + [Backup Agent - Product Overview](storage-and-backup/backup-agent/product-presentation){label=Product Overview}
+                + [Backup Agent - Understanding Vault](storage-and-backup/backup-agent/backup-agent-vault){label=How Vaults work}
             + [Getting started](storage-backup-and-disaster-recovery-solution-backup-agent-getting-started)
-                + [Backup Agent - How to configure your first backup](storage-and-backup/backup-agent/first-configuration)
-                + [Backup Agent - Managing your backups](storage-and-backup/backup-agent/backup-restore)
-                + [Backup Agent - Triggering restores](storage-and-backup/backup-agent/restore)
-                + [Backup Agent - First steps with VSPC](storage-and-backup/backup-agent/vspc-presentation)
+                + [Backup Agent - How to configure your first backup](storage-and-backup/backup-agent/first-configuration){label=How to configure your first backup}
+                + [Backup Agent - Managing your backups](storage-and-backup/backup-agent/backup-restore){label=Managing your backups}
+                + [Backup Agent - Triggering restores](storage-and-backup/backup-agent/restore){label=Triggering restores}
+                + [Backup Agent - First steps with VSPC](storage-and-backup/backup-agent/vspc-presentation){label=Connect to VSPC}
             + [Troubleshooting](storage-backup-and-disaster-recovery-solution-backup-agent-troubleshooting)
-                + [Backup Agent - Troubleshooting Guide](storage-and-backup/backup-agent/troubleshooting)
+                + [Backup Agent - Troubleshooting Guide](storage-and-backup/backup-agent/troubleshooting){label=Troubleshooting}
             + [Additional resources](storage-backup-and-disaster-recovery-solution-backup-agent-additional-resources)
-                + [Backup Agent - Known restrictions](storage-and-backup/backup-agent/restrictions)
-                + [Backup Agent - Billing](storage-and-backup/backup-agent/billing)
-                + [Backup Agent - Service updates](storage-and-backup/backup-agent/update)
-                + [Backup Agent - Cancellation process](storage-and-backup/backup-agent/deletion)
-                + [Backup Agent - Linux CLI Assistant](storage-and-backup/backup-agent/linux-cli-assistant)
+                + [Backup Agent - Known restrictions](storage-and-backup/backup-agent/restrictions){label=Known Restrictions}
+                + [Backup Agent - Billing](storage-and-backup/backup-agent/billing){label=Billing}
+                + [Backup Agent - Service updates](storage-and-backup/backup-agent/update){label=Service updates}
+                + [Backup Agent - Cancellation process](storage-and-backup/backup-agent/deletion){label=Deletion Procedure}
+                + [Backup Agent - Linux CLI Assistant](storage-and-backup/backup-agent/linux-cli-assistant){label=Linux CLI Assistant}
         + [Backup Licenses](products/storage-backup-and-disaster-recovery-solution-backup-licenses){landing=storage-and-backup/backup-licenses/landing-page-backup-licenses}
             + [Getting started](storage-backup-and-disaster-recovery-solution-backup-licenses-getting-started)
-                + [Backup Licenses - Ordering and configuring your first licence](storage-and-backup/backup-licenses/first-configuration)
-                + [Backup Licenses - Migrating from Veeam Enterprise to Backup Licenses](storage-and-backup/backup-licenses/migration-veeam-enterprise)
+                + [Backup Licenses - Ordering and configuring your first licence](storage-and-backup/backup-licenses/first-configuration){label=Ordering and configuring your first licence}
+                + [Backup Licenses - Migrating from Veeam Enterprise to Backup Licenses](storage-and-backup/backup-licenses/migration-veeam-enterprise){label=Migrating from Veeam Enterprise to Backup Licenses}
             + [Key concepts](storage-backup-and-disaster-recovery-solution-backup-licenses-key-concepts)
-                + [Backup Licenses - How Vaults work](storage-and-backup/backup-licenses/vault)
+                + [Backup Licenses - How Vaults work](storage-and-backup/backup-licenses/vault){label=How Vaults work}
             + [Troubleshooting](storage-backup-and-disaster-recovery-solution-backup-licenses-troubleshooting)
-                + [Backup Licenses - Troubleshooting guide](storage-and-backup/backup-licenses/troubleshooting)
+                + [Backup Licenses - Troubleshooting guide](storage-and-backup/backup-licenses/troubleshooting){label=Troubleshooting guide}
             + [Additional resources](storage-backup-and-disaster-recovery-solution-backup-licenses-additional-resources)
-                + [Backup Licenses - Known restrictions](storage-and-backup/backup-licenses/restrictions)
-        + [Veeam Enterprise Plus](products/storage-backup-and-disaster-recovery-solution-veeam-enterprise-plus)
-            + [Overview](storage-and-backup/backup-and-disaster-recovery-solutions/veeam/overview)
+                + [Backup Licenses - Known restrictions](storage-and-backup/backup-licenses/restrictions){label=Known restrictions}
+        + [Managed Backup for VMware](products/storage-backup-and-disaster-recovery-solution-managed-backup-for-vmware){landing=storage-and-backup/managed-backup-for-vmware/landing-page-managed-backup-for-vmware}
+            + [Getting started](storage-backup-and-disaster-recovery-solution-managed-backup-for-vmware-getting-started)
+                + [Managed Backup for VMware - Getting started](storage-and-backup/managed-backup-for-vmware/getting-started){label=Getting started}
+                + [Managed Backup for VMware - Protecting your virtual machines](storage-and-backup/managed-backup-for-vmware/tag-vm){label=Protecting your virtual machines}
+                + [Managed Backup for VMware - Backing up and restoring from the VBR console](storage-and-backup/managed-backup-for-vmware/backup-restore){label=Backing up and restoring from the VBR console}
+                + [Managed Backup for VMware - Monitoring your protection in the OVHcloud Console](storage-and-backup/managed-backup-for-vmware/monitor-protection){label=Monitoring your protection in the OVHcloud Console}
+                + [Managed Backup for VMware - Migrating from Veeam Managed Backup](storage-and-backup/managed-backup-for-vmware/migrate){label=Migrating from Veeam Managed Backup}
+            + [Key concepts](storage-backup-and-disaster-recovery-solution-managed-backup-for-vmware-key-concepts)
+                + [Managed Backup for VMware - Security and guarantees of your backups](storage-and-backup/managed-backup-for-vmware/security){label=Security and guarantees of your backups}
+            + [Troubleshooting](storage-backup-and-disaster-recovery-solution-managed-backup-for-vmware-troubleshooting)
+                + [Managed Backup for VMware - FAQ and troubleshooting](storage-and-backup/managed-backup-for-vmware/faq){label=FAQ and troubleshooting}
+            + [Additional resources](storage-backup-and-disaster-recovery-solution-managed-backup-for-vmware-additional-resources)
+                + [Managed Backup for VMware - Understanding your billing](storage-and-backup/managed-backup-for-vmware/billing){label=Understanding your billing}
+                + [Managed Backup for VMware - Terminating and reactivating a service](storage-and-backup/managed-backup-for-vmware/terminate){label=Terminating and reactivating a service}
+        + [Veeam Enterprise Plus](products/storage-backup-and-disaster-recovery-solution-veeam-enterprise-plus){landing=storage-and-backup/backup-and-disaster-recovery-solutions/veeam/overview}
             + [Getting started](storage-backup-and-disaster-recovery-solution-veeam-enterprise-plus-getting-started)
                 + [Setting up Veeam Backup & Replication](storage-and-backup/backup-and-disaster-recovery-solutions/veeam/veeam-veeam-backup-replication)
             + [Configuration](storage-backup-and-disaster-recovery-solution-veeam-enterprise-plus-configuration)
@@ -2794,55 +2881,92 @@
                 + [Backing-up an OVHcloud Managed Kubernetes cluster using Velero](public-cloud/containers-orchestration/managed-kubernetes/backing-up-cluster-velero)
                 + [Backing-up Persistent Volumes using Stash](public-cloud/containers-orchestration/managed-kubernetes/backing-up-volumes-stash)
 + Network
-    + [Additional IP](network-additional-ip)
-        + [Overview](network/additional-ip/overview)
-        + [Key concepts](network-additional-ip-key-concepts)
-            + [Concepts - Primary and Additional IP](network/additional-ip/primary-additional-ip-concepts)
-        + [Configuration](network-additional-ip-configuration)
-            + [Moving an Additional IP](bare-metal-cloud/dedicated-servers/move-failover-ip)
-            + [Configuring an Additional IP block in a vRack](bare-metal-cloud/dedicated-servers/configuring-an-ip-block-in-a-vrack)
-            + [Configuring an IPv6 block in a vRack](bare-metal-cloud/dedicated-servers/configure-ipv6-in-vrack)
-        + [Product-specific guides](network-additional-ip-products)
-            + [Dedicated Servers](network-additional-ip-products-dedicated-servers)
-                + [Configuring the network on Proxmox VE on the High Grade, Scale & Advance ranges](bare-metal-cloud/dedicated-servers/proxmox-network-hg-scale)
-                + [Configuring Additional IPs in bridge mode on your virtual machines](bare-metal-cloud/dedicated-servers/network-bridging)
-                + [Tutorial - Configuring pfSense network bridge](bare-metal-cloud/dedicated-servers/pfsense-bridging)
-                + [Dedicated Servers - Configuring IP aliasing](bare-metal-cloud/dedicated-servers/network-ipaliasing)
-                + [Configuring the network on Windows Server 2016/2019 with Hyper-V](bare-metal-cloud/dedicated-servers/hyperv-network-hg-scale)
-                + [Assigning a Virtual MAC to an Additional IP](bare-metal-cloud/dedicated-servers/network-virtual-mac)
-                + [Setting up a Virtual Machine using Additional IPs and Hyper-V over a vRack](bare-metal-cloud/dedicated-servers/ipfo-vrack-hyperv)
-            + [Hosted Private Cloud](network-additional-ip-products-hosted-private-cloud)
-                + [Adding a public IP address to a new VM](hosted-private-cloud/nutanix-on-ovhcloud/public-ip)
-                + [Adding an IP block](hosted-private-cloud/powered-by-vmware/add-ip-block)
-            + [Load Balancer](network-additional-ip-products-load-balancer)
-                + [Routing an Additional IP](network/load-balancer/howto-route-ipfo)
-            + [Public Cloud](network-additional-ip-products-public-cloud)
-                + [Concepts - Additional IP or Floating IP](public-cloud/network-services/additional-ip-vs-floating-ip)
-                + [Configuring an Additional IP](public-cloud/network-services/configure-additional-ip)
-                + [Buying an Additional IP](public-cloud/network-services/buy-additional-ip)
-                + [Migrating an Additional IP](public-cloud/network-services/migrate-additional-ip)
-                + [Importing an Additional IP](public-cloud/network-services/import-additional-ip)
-            + [Virtual Private Servers](network-additional-ip-products-vps)
-                + [Configuring IP aliasing](bare-metal-cloud/virtual-private-servers/configuring-ip-aliasing)
-        + [Troubleshooting](network-additional-ip-troubleshooting)
-            + [Delisting blocklisted IP addresses](network/additional-ip/blocklist-ip-delist)
-            + [Cancelling an Additional IP service](network/additional-ip/additional-ip-cancellation)
-    + [Bring Your Own IP](network-additional-ip-byoip)
-        + [How to use the Bring Your Own IP feature](network/bring-your-own-ip/bring-your-own-ip)
     + [BGP Service](network-bgp)
         + [BGP Service configuration](network/bgp-service/bgp-service-config)
-    + [Content Delivery Network (CDN) Infrastructure](network-content-delivery-network-cdninfrastructure)
-        + [Configuring a domain name for the first time](network/content-delivery-network-infrastructure/cdn-infrastructure-first-domain-configuration)
-        + [Understanding quota on the CDN](network/content-delivery-network-infrastructure/quota)
-        + [Adding an SSL certificate on the CDN](network/content-delivery-network-infrastructure/cdn-infrastructure-ssl-certificate)
-        + [List of IP addresses to authorize for your CDN Infrastructure](network/content-delivery-network-infrastructure/cdn-infrastructure-ip-range)
-    + [Load Balancer](products/network-load-balancer)
-        + [Overview](network/load-balancer/overview)
+    + [CDN](network-content-delivery-network-cdninfrastructure){landing=network/cdn/landing-page-cdn}
+        + [Configuring a domain name for the first time](network/cdn/cdn-infrastructure-first-domain-configuration)
+        + [Understanding quota on the CDN](network/cdn/quota)
+        + [Adding an SSL certificate on the CDN](network/cdn/cdn-infrastructure-ssl-certificate)
+        + [List of IP addresses to authorize for your CDN Infrastructure](network/cdn/cdn-infrastructure-ip-range)
+    + [DNS](products/network-dns){landing=web-cloud/domains/dns/landing-page-dns}
+        + [Key concepts](network-dns-key-concepts)
+            + [Everything you need to know about DNS servers](web-cloud/domains/dns-server-general-information)
+            + [Everything you need to know about DNS zone](web-cloud/domains/dns-zone-general-information)
+            + [Everything you need to know about DNS records](web-cloud/domains/dns-zone-records)
+        + [Configuration](network-dns-configuration)
+            + [DNS servers](network-dns-configuration-dns-servers)
+                + [Editing the DNS servers for an OVHcloud domain name](web-cloud/domains/dns-server-edit)
+                + [List of IP addresses of OVHcloud DNS servers](web-cloud/domains/dns-ips-update)
+            + [DNS zone](network-dns-configuration-dns-zone)
+                + [Creating an OVHcloud DNS zone for a domain name](web-cloud/domains/dns-zone-create)
+                + [Creating an OVHcloud DNS zone for a subdomain](web-cloud/domains/dns-zone-create-subdomain)
+                + [Editing an OVHcloud DNS zone](web-cloud/domains/dns-zone-edit)
+                + [How to view the history of your DNS records](web-cloud/domains/dns-zone-history)
+                + [How to delete a DNS zone ?](web-cloud/domains/dns-zone-deletion)
+            + [DNS records](network-dns-configuration-dns-records)
+                + [How to add a DNS A record for a domain name](web-cloud/domains/dns-zone-a-record-creation)
+                + [How to add a DNS AAAA record for a domain name](web-cloud/domains/dns-zone-aaaa-record-creation)
+                + [How to add a DNS CNAME record for a domain name](web-cloud/domains/dns-zone-cname-record-creation)
+                + [How to add a DNS TXT record for a domain name](web-cloud/domains/dns-zone-txt-record-creation)
+                + [Add an MX record to your domain name’s configuration](web-cloud/domains/dns-zone-mx)
+            + [DNS options](network-dns-configuration-dns-options)
+                + [How to enable Anycast DNS for your domain name](web-cloud/domains/dns-anycast-enable)
+                + [How to disable Anycast DNS for your domain name](web-cloud/domains/dns-anycast-disable)
+                + [Customising the DNS servers for an OVHcloud domain name](web-cloud/domains/glue-registry)
+                + [Configuring a dynamic DNS for a domain name](web-cloud/domains/dns-dynhost)
+        + [Security](network-dns-security)
+            + [Adding an SPF record to the configuration of your domain name](web-cloud/domains/dns-zone-spf)
+            + [Adding a DKIM record to the configuration of your domain name](web-cloud/domains/dns-zone-dkim)
+            + [Adding a DMARC record to the configuration of your domain name](web-cloud/domains/dns-zone-dmarc)
+            + [Securing your domain name with DNSSEC](web-cloud/domains/dns-dnssec)
+        + [Tutorials](network-dns-tutorials)
+            + [Tutorial - Using Zonemaster](web-cloud/domains/dns-zonemaster)
+    + [Global Load Balancer](products/network-global-load-balancer)
+        + [Getting started](network-global-load-balancer-getting-started)
+            + [Getting started with Global Load Balancer in the Console](network/global-load-balancer/global-load-balancer-getting-started){label=Get started in the Console}
+        + [Key concepts](network-global-load-balancer-key-concepts)
+            + [Global Load Balancer routing policies and health checks](network/global-load-balancer/global-load-balancer-routing-policies){label=Routing policies and health checks}
+    + [IP Addresses](products/network-ip-addresses)
+        + [Additional IP](network-additional-ip){landing=network/ip-addresses/additional-ip/overview}
+            + [Key concepts](network-additional-ip-key-concepts)
+                + [Concepts - Primary and Additional IP](network/ip-addresses/additional-ip/primary-additional-ip-concepts)
+            + [Configuration](network-additional-ip-configuration)
+                + [Moving an Additional IP](bare-metal-cloud/dedicated-servers/move-failover-ip)
+                + [Configuring an Additional IP block in a vRack](bare-metal-cloud/dedicated-servers/configuring-an-ip-block-in-a-vrack)
+                + [Configuring an IPv6 block in a vRack](bare-metal-cloud/dedicated-servers/configure-ipv6-in-vrack)
+            + [Product-specific guides](network-additional-ip-products)
+                + [Dedicated Servers](network-additional-ip-products-dedicated-servers)
+                    + [Configuring the network on Proxmox VE on the High Grade, Scale & Advance ranges](bare-metal-cloud/dedicated-servers/proxmox-network-hg-scale)
+                    + [Configuring Additional IPs in bridge mode on your virtual machines](bare-metal-cloud/dedicated-servers/network-bridging)
+                    + [Tutorial - Configuring pfSense network bridge](bare-metal-cloud/dedicated-servers/pfsense-bridging)
+                    + [Dedicated Servers - Configuring IP aliasing](bare-metal-cloud/dedicated-servers/network-ipaliasing)
+                    + [Configuring the network on Windows Server 2016/2019 with Hyper-V](bare-metal-cloud/dedicated-servers/hyperv-network-hg-scale)
+                    + [Assigning a Virtual MAC to an Additional IP](bare-metal-cloud/dedicated-servers/network-virtual-mac)
+                    + [Setting up a Virtual Machine using Additional IPs and Hyper-V over a vRack](bare-metal-cloud/dedicated-servers/ipfo-vrack-hyperv)
+                + [Hosted Private Cloud](network-additional-ip-products-hosted-private-cloud)
+                    + [Adding a public IP address to a new VM](hosted-private-cloud/nutanix-on-ovhcloud/public-ip){label=Nutanix - Adding a public IP address to a new VM}
+                    + [Adding an IP block](hosted-private-cloud/powered-by-vmware/add-ip-block){label=VMware - Adding an IP block}
+                + [Load Balancer](network-additional-ip-products-load-balancer)
+                    + [Routing an Additional IP](network/load-balancer/howto-route-ipfo)
+                + [Public Cloud](network-additional-ip-products-public-cloud)
+                    + [Concepts - Public Cloud IP types](public-cloud/network-services/additional-ip-vs-floating-ip)
+                    + [Configuring an Additional IP](public-cloud/network-services/configure-additional-ip)
+                    + [Buying an Additional IP](public-cloud/network-services/buy-additional-ip)
+                    + [Migrating an Additional IP](public-cloud/network-services/migrate-additional-ip)
+                    + [Importing an Additional IP](public-cloud/network-services/import-additional-ip)
+                + [Virtual Private Servers](network-additional-ip-products-vps)
+                    + [Configuring IP aliasing](bare-metal-cloud/virtual-private-servers/configuring-ip-aliasing)
+            + [Troubleshooting](network-additional-ip-troubleshooting)
+                + [Delisting blocklisted IP addresses](network/ip-addresses/additional-ip/blocklist-ip-delist)
+                + [Cancelling an Additional IP service](network/ip-addresses/additional-ip/additional-ip-cancellation)
+        + [Bring Your Own IP](network-additional-ip-byoip)
+            + [How to use the Bring Your Own IP feature](network/ip-addresses/bring-your-own-ip/bring-your-own-ip)
+    + [Load Balancer](products/network-load-balancer){landing=network/load-balancer/overview}
         + [Key concepts](network-load-balancer-key-concepts)
             + [Introduction to the OVHcloud Load Balancer](network/load-balancer/use-presentation)
             + [Load Balancer FAQ](network/load-balancer/create-faq)
         + [Getting Started](network-load-balancer-getting-started)
-            + [Managing your Load Balancer service via the Control Panel](network/load-balancer/use-lb)
+            + [Managing your Load Balancer service in the OVHcloud Console](network/load-balancer/use-lb)
             + [Order a free SSL certificate](network/load-balancer/order-freecertificate)
             + [Load Balancer API Quick Reference](network/load-balancer/use-api-reference)
             + [OVHcloud Load Balancer TCP / HTTP / HTTPS Logs Forwarding](network/load-balancer/use-api-logs-customers)
@@ -2868,12 +2992,12 @@
             + [Details of API functions](network/load-balancer/use-api-details)
         + [Troubleshooting](network-load-balancer-troubleshooting)
             + [Retrieve server health status](network/load-balancer/retrieve-servers-state)
-    + [Network Security](network-security)
+    + [Network Security](network-security){landing=network/landing-page-network-security}
         + [Enabling and configuring the Edge Network Firewall](bare-metal-cloud/dedicated-servers/firewall-network)
         + [How to protect a Game server with the application firewall](bare-metal-cloud/dedicated-servers/firewall-game-ddos)
-        + [Monitoring DDoS attacks with the Network Security Dashboard](bare-metal-cloud/dedicated-servers/network-security-dashboard)
-    + [OVHcloud Connect](products/network-ovhcloud-connect)
-        + [Overview](network/ovhcloud-connect/overview)
+        + [Monitor DDoS attacks with the Anti-DDoS dashboard](bare-metal-cloud/dedicated-servers/network-security-dashboard)
+        + [Fine-tune Anti-DDoS protection with the new profiling feature](bare-metal-cloud/dedicated-servers/anti-ddos-vac-profiling)
+    + [OVHcloud Connect](products/network-ovhcloud-connect){landing=network/ovhcloud-connect/overview}
         + [Key Concepts](network-ovhcloud-connect-concepts)
             + [Concepts overview](network/ovhcloud-connect/ovhcloud-connect-overview)
             + [Layer 2 mode](network/ovhcloud-connect/occ-layer2)
@@ -2891,15 +3015,17 @@
             + [Troubleshooting common errors setting up OVHcloud Connect](network/ovhcloud-connect/troubleshooting)
         + [Additional resources](network-ovhcloud-connect-technical-resources)
             + [Technical capabilities and limitations](network/ovhcloud-connect/occ-limits)
-    + [OVHcloud Web Application Firewall](products/network-ovhcloud-waf)
-        + [Configuring the OVHcloud Web Application Firewall](network/ovhcloud-waf/configure-waf)
-    + [SecNumCloud](network-secnumcloud-connectivity)
+    + [SecNumCloud](network-secnumcloud-connectivity){landing=network/landing-page-secnumcloud-connectivity}
         + [Concepts overview](hosted-private-cloud/powered-by-vmware/snc-connectivity-concepts-overview)
         + [SPN Concept](hosted-private-cloud/powered-by-vmware/snc-connectivity-concepts-spn)
+        + [Configuring the SPN on a VMware SecNumCloud service](hosted-private-cloud/powered-by-vmware/snc-connectivity-spn-vmware-configuration)
         + [VPN-SPN Concept](hosted-private-cloud/powered-by-vmware/snc-connectivity-concepts-vpn-spn)
         + [FAQ SecNumCloud Connectivity](hosted-private-cloud/powered-by-vmware/snc-connectivity-faq)
-    + [vRack Private Network](products/network-vrack)
-        + [Overview](network/vrack/overview)
+    + [SSL Gateway](products/network-ssl-gateway)
+        + [Getting started](network-ssl-gateway-getting-started)
+            + [Order an SSL Gateway](network/ssl-gateway/order)
+            + [Configure and manage an SSL Gateway](network/ssl-gateway/use)
+    + [vRack](products/network-vrack){landing=network/vrack/overview}
         + [Configuration](network-vrack-configuration)
             + [Configuring an Additional IP block in a vRack](bare-metal-cloud/dedicated-servers/configuring-an-ip-block-in-a-vrack)
             + [Configuring an IPv6 block in a vRack](bare-metal-cloud/dedicated-servers/configure-ipv6-in-vrack)
@@ -2926,19 +3052,22 @@
             + [Load Balancer](network-vrack-products-load-balancer)
                 + [Configuring the vRack on the load balancer](network/load-balancer/configure-vrack)
             + [Public Cloud](network-vrack-products-public-cloud)
-                + [Containers & Orchestration](network-vrack-products-public-cloud-containers-orchestration)
+                + [Public Cloud Container services](network-vrack-products-public-cloud-containers-orchestration)
                     + [Using vRack Private Network](public-cloud/containers-orchestration/managed-kubernetes/using-vrack)
                     + [Working with vRack example - Communicating between different private networks](public-cloud/containers-orchestration/managed-kubernetes/vrack-example-between-private-networks)
                     + [Using vRack - Communicating between different private networks](public-cloud/containers-orchestration/managed-kubernetes/using-vrack-between-private-networks)
                     + [Working with vRack example - Managed Kubernetes and Public Cloud instances](public-cloud/containers-orchestration/managed-kubernetes/vrack-example-k8s-pci)
-                + [Network Services](network-vrack-products-public-cloud-network-services)
+                + [Public Cloud Network services](network-vrack-products-public-cloud-network-services)
                     + [Configuring vRack for Public Cloud](public-cloud/network-services/vrack)
                     + [Configuring the vRack between the Public Cloud and a Dedicated Server](bare-metal-cloud/dedicated-servers/configuring-the-vrack-between-the-public-cloud-and-a-dedicated-server)
                     + [Configuring a public IP block in a vRack on a Public Cloud instance](public-cloud/network-services/configure-ip-block-vrack-instance)
-    + [vRack Services](products/network-vrack-services)
+    + [vRack Services](products/network-vrack-services){landing=network/vrack-services/landing-page-vrack-services}
         + [vRack Services - Exposing a Managed Service on your vRack](network/vrack-services/global)
+        + [Manage Server-IP associations in vRack Services](network/vrack-services/server-ip-associations)
         + [Enterprise File Storage - Private network configuration](storage-and-backup/file-storage/enterprise-file-storage/netapp-network-config)
         + [Enterprise File Storage - Connect a Public Cloud instance to an EFS volume via vRack](storage-and-backup/file-storage/enterprise-file-storage/netapp-pci-connection-via-vrack)
+    + [WAF](products/network-ovhcloud-waf)
+        + [Configuring the OVHcloud Web Application Firewall](network/ovhcloud-waf/configure-waf)
     + [Troubleshooting](network-troubleshooting)
         + [How to troubleshoot your network using OVHcloud tools](network/network-tools)
         + [How can I find out if my IP address is managed by OVHcloud?](network/whois-ip)
@@ -2976,7 +3105,6 @@
         + [List of permission groups managed by OVHcloud](account-and-service-management/account-information/iam-permission-groups)
         + [How to manage tags on resources](manage-and-operate/iam/tag-manager)
         + [How to create an IAM policy to allow a user to log to the OVHcloud Control Panel](account-and-service-management/account-information/iam-control-panel-access)
-        + [How to use IAM policies with vSphere](hosted-private-cloud/powered-by-vmware/use-iam-with-vsphere)
         + [Authenticate on Openstack API with service account](manage-and-operate/iam/authenticate-api-openstack-with-service-account)
         + [How to troubleshoot IAM policies](manage-and-operate/iam/troubleshooting)
         + [How to enable OVHcloud account logs forwarding](manage-and-operate/iam/logs-forwarding)
