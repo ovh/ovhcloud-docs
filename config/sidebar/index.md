@@ -663,6 +663,10 @@
             + [Object Storage](hosted-private-cloud-hosted-private-cloud-opcp-cloud-store-object-storage)
                 + [Deploying Object Storage on OPCP](hosted-private-cloud/opcp/object-storage-admin-console){label=Deploying Object Storage}
                 + [Using Object Storage on OPCP](hosted-private-cloud/opcp/object-storage-cloud-console){label=Using Object Storage}
+            + [Observability](hosted-private-cloud-hosted-private-cloud-opcp-cloud-store-observability)
+                + [Deploying the Observability service on OPCP](hosted-private-cloud/opcp/observability-admin-console){label=Deploying the Observability service}
+                + [Using the Observability service on OPCP](hosted-private-cloud/opcp/observability-cloud-console){label=Using the Observability service}
+                + [Sending and reading data with the OPCP Observability gateway](hosted-private-cloud/opcp/observability-gateway){label=Sending and reading data with the Observability gateway}
         + [Additional resources](hosted-private-cloud-hosted-private-cloud-opcp-additional-resources)
             + [OPCP Core compatibility matrix](hosted-private-cloud/opcp/opcp-compatibility-matrix)
             + [Object Storage features and specifications on OPCP](hosted-private-cloud/opcp/s3-opcp-limitations)
