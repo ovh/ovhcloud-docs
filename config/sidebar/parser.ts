@@ -21,6 +21,7 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import type { SidebarGroup, SidebarItem } from '@rspress/core';
 import YAML from 'yaml';
+import { regionConfig } from '../regions';
 
 // Source of truth for sidebar.gen.* translations is `i18n.json` at the repo
 // root. This parser used to merge in per-locale strings from a sibling
@@ -143,6 +144,13 @@ const UNIVERSE_TRANSLATIONS: Record<string, Record<string, string>> = {
 export interface ParseResult {
   universes: SidebarGroup[];
   i18nEntries: Record<string, Record<string, string>>;
+  /**
+   * i18n keys of the `products/` groups. The sidebar nodes do not record
+   * whether a group is a product or a section (Rspress consumes them as is),
+   * so the llms.txt generator reads this set to give a product nested in
+   * another product its own index.
+   */
+  productKeys: Set<string>;
 }
 
 interface ParsedLine {
@@ -150,11 +158,46 @@ interface ParsedLine {
   label: string;
   ref: string | null;
   kind: 'universe' | 'product' | 'section' | 'guide';
+  // Optional landing-page slug declared via a `{landing=<slug>}` marker on a
+  // product/section line. When set, the resulting SidebarGroup gets a `link`
+  // so clicking the category navigates to that page (and still expands).
+  landing?: string;
 }
+
+/**
+ * `canonical: false` marks a placement that is NOT a guide's home: a copy of
+ * guides whose canonical branch is listed elsewhere in the index (set with a
+ * `{canonical=false}` marker, see parseIndexMd). The theme then resolves the
+ * breadcrumb and the cold-entry sidebar branch from another placement
+ * (theme/components/Sidebar/canonical.ts). The field is absent everywhere
+ * else; Rspress passes it through untouched.
+ */
+type CanonicalFlag = { canonical?: false };
+
+/**
+ * `directory: false` keeps an entry in the sidebar but out of the guide
+ * directory a landing page builds from it (components/ProductDirectory), set
+ * with a `{directory=false}` marker. On a group, the whole group is left out.
+ * Absent everywhere else; Rspress passes it through untouched.
+ */
+type DirectoryFlag = { directory?: false };
+
+/** The `{key=value}` markers an index line may carry (see parseIndexMd). */
+const SIDEBAR_MARKER_KEYS: ReadonlySet<string> = new Set([
+  'landing',
+  'label',
+  'canonical',
+  'directory',
+]);
 
 interface StackEntry {
   parsed: ParsedLine;
   items: (SidebarGroup | SidebarItem)[];
+  // Effective flag: the line's own `{canonical=…}` marker, else its parent's.
+  nonCanonical: boolean;
+  // The line's own `{directory=false}` marker (not inherited: skipping the
+  // group already skips everything below it).
+  hiddenFromDirectory: boolean;
 }
 
 // -------------------------------------------------------------------
@@ -162,12 +205,21 @@ interface StackEntry {
 // -------------------------------------------------------------------
 
 /**
- * Convert a slug from index.md to a /guides/ link.
- * Slugs are already in Rspress format (hyphens, lowercase).
- * e.g. public-cloud/compute/overview → /guides/public-cloud/compute/overview
+ * Convert a slug from the sidebar index to a route.
+ *
+ * Slugs are already in Rspress format (hyphens, lowercase), and the route
+ * mirrors the folder layout under the region's content root.
+ *
+ * The worldwide docs keep their `/guides/` segment: it is in 8,000+ in-content
+ * links and 400+ live 301 rules, so dropping it there would be a migration,
+ * not a rename. The US content root has no `guides/` folder, so its routes are
+ * one segment shorter -- see `routePrefix` in config/regions.ts.
+ * e.g. public-cloud/compute/overview
+ *        EU -> /guides/public-cloud/compute/overview
+ *        US -> /public-cloud/compute/overview
  */
 function slugToLink(slug: string): string {
-  return `/guides/${slug}`;
+  return `${regionConfig.routePrefix}${slug}`;
 }
 
 /**
@@ -187,6 +239,17 @@ function readFrontmatterTitle(basePathNoExt: string): string | null {
     }
   }
   return null;
+}
+
+/**
+ * Whether a guide's source file exists in a given locale tree (tries
+ * .mdx then .md). Used to drop sidebar entries for guides intentionally
+ * absent from a locale (e.g. a language disabled for that guide), so the
+ * locale sidebar never points at a 404. Symlink-to-en fallbacks resolve
+ * via existsSync and are therefore kept.
+ */
+function guideFileExists(basePathNoExt: string): boolean {
+  return ['.mdx', '.md'].some((ext) => fs.existsSync(basePathNoExt + ext));
 }
 
 /**
@@ -276,6 +339,7 @@ export function parseIndexMd(
   const lines = content.split('\n');
 
   const i18nEntries: Record<string, Record<string, string>> = {};
+  const productKeys = new Set<string>();
   const universes: SidebarGroup[] = [];
 
   // Stack for building the tree
@@ -288,7 +352,7 @@ export function parseIndexMd(
     ) {
       const entry = stack.pop();
       if (!entry) break;
-      const { parsed, items } = entry;
+      const { parsed, items, nonCanonical, hiddenFromDirectory } = entry;
 
       // Build the sidebar node for this entry
       const i18nKey = generateI18nKey(parsed);
@@ -313,6 +377,7 @@ export function parseIndexMd(
       }
 
       i18nEntries[i18nKey] = translations_for_key;
+      if (parsed.kind === 'product') productKeys.add(i18nKey);
 
       // Drop empty groups (e.g. an FR-only product whose every guide was skipped
       // for non-FR locales)
@@ -320,13 +385,20 @@ export function parseIndexMd(
         continue;
       }
 
-      let node: SidebarGroup;
+      let node: SidebarGroup & CanonicalFlag & DirectoryFlag;
       if (parsed.kind === 'universe') {
         node = {
           text: i18nKey,
+          // Untranslated key, passed through by Rspress as `data-context`:
+          // the theme maps it to the universe's icon (Sidebar/icons.tsx).
+          context: i18nKey,
           collapsed: true,
           items: items as SidebarItem[],
         };
+        // A universe landing page (US): the universe header links to it.
+        if (parsed.landing) {
+          node.link = slugToLink(parsed.landing);
+        }
       } else {
         node = {
           text: i18nKey,
@@ -334,7 +406,16 @@ export function parseIndexMd(
           collapsible: true,
           items: items as SidebarItem[],
         };
+        // A `{landing=<slug>}` marker turns this category into a clickable
+        // node: set `link` so the sidebar navigates to the landing page
+        // (SidebarGroup keeps the group expanded on click). Reached only for
+        // non-empty groups — pruned FR-only categories never get here.
+        if (parsed.landing) {
+          node.link = slugToLink(parsed.landing);
+        }
       }
+      if (nonCanonical) node.canonical = false;
+      if (hiddenFromDirectory) node.directory = false;
 
       // Add to parent or to root
       if (stack.length > 0) {
@@ -350,16 +431,89 @@ export function parseIndexMd(
 
     const leadingSpaces = line.match(/^(\s*)/)?.[1].length || 0;
     const indent = Math.floor(leadingSpaces / 4);
-    const stripped = line.replace(/^\s*\+\s+/, '');
+    let stripped = line.replace(/^\s*\+\s+/, '');
+
+    // Extract optional trailing `{key=value}` markers before parsing the
+    // `[label](ref)` so they don't pollute the label/ref. Order-independent;
+    // multiple markers on one line are supported.
+    //   - `{landing=<slug>}` : turns a universe/product/section into a
+    //                          clickable group.
+    //   - `{label=<text>}`   : overrides the sidebar label of a guide leaf,
+    //                          independently of the guide's frontmatter title.
+    //                          Emitted as a translatable i18n key (seeded from
+    //                          this EN text via `pnpm sidebar:sync-i18n`);
+    //                          translators then fill the per-locale values in
+    //                          i18n.json. Lets the sidebar rename/shorten an
+    //                          entry without touching the guide.
+    //   - `{canonical=false}`: this placement is a copy, not the guide's home.
+    //                          On a group, it covers the group's own landing
+    //                          page and every entry below it; an entry below
+    //                          can take it back with `{canonical=true}`. The
+    //                          breadcrumb and the branch a cold entry (search,
+    //                          deep link) opens then come from another
+    //                          placement of the same page. Without the marker,
+    //                          the first placement in the index wins.
+    //   - `{directory=false}`: keep this entry in the sidebar but out of the
+    //                          guide list of the landing page above it
+    //                          (<ProductDirectory />); on a group, the whole
+    //                          group. For guides still published but not to be
+    //                          put forward (discontinued hardware…).
+    const markers: Record<string, string> = {};
+    const markerRe = /\s*\{([a-zA-Z]+)=([^}]+)\}\s*$/;
+    let markerMatch = stripped.match(markerRe);
+    while (markerMatch !== null) {
+      markers[markerMatch[1]] = markerMatch[2].trim();
+      stripped = stripped
+        .slice(0, markerMatch.index ?? stripped.length)
+        .trimEnd();
+      markerMatch = stripped.match(markerRe);
+    }
+    const unknownKey = Object.keys(markers).find(
+      (key) => !SIDEBAR_MARKER_KEYS.has(key),
+    );
+    if (unknownKey !== undefined) {
+      // `{canonicl=false}` would otherwise be dropped without a word.
+      throw new Error(
+        `${indexMdPath}: unknown marker {${unknownKey}=…} (expected ${[...SIDEBAR_MARKER_KEYS].join(', ')}): ${line.trim()}`,
+      );
+    }
+    const landing: string | undefined = markers.landing;
+    const labelOverride: string | undefined = markers.label;
+    if (
+      markers.canonical !== undefined &&
+      markers.canonical !== 'true' &&
+      markers.canonical !== 'false'
+    ) {
+      // A typo would silently leave the copy in charge of the breadcrumb.
+      throw new Error(
+        `${indexMdPath}: {canonical=${markers.canonical}} must be true or false: ${line.trim()}`,
+      );
+    }
+    if (markers.directory !== undefined && markers.directory !== 'false') {
+      // Listing is the default: only `false` means something.
+      throw new Error(
+        `${indexMdPath}: {directory=${markers.directory}} must be false: ${line.trim()}`,
+      );
+    }
+    const hiddenFromDirectory = markers.directory === 'false';
 
     const linkMatch = stripped.match(/^\[([^\]]+)\]\(([^)]+)\)/);
     const label = linkMatch ? linkMatch[1] : stripped.trim();
     const ref = linkMatch ? linkMatch[2] : null;
 
     const parsed = classifyLine(indent, label, ref);
+    if (landing && parsed.kind !== 'guide') {
+      parsed.landing = landing;
+    }
 
     // Flush stack entries at the same or deeper indent
     flushTo(indent);
+
+    // The stack top is now this line's parent.
+    const nonCanonical =
+      markers.canonical !== undefined
+        ? markers.canonical === 'false'
+        : stack.length > 0 && stack[stack.length - 1].nonCanonical;
 
     if (parsed.kind === 'guide') {
       // Leaf node — add directly to parent
@@ -370,11 +524,31 @@ export function parseIndexMd(
       }
       const link = slugToLink(ref as string);
 
-      // Resolve locale-specific title from MDX frontmatter
-      // Overview pages use a translated "Overview" label instead of the
-      // frontmatter title (which duplicates the parent product name)
+      // Drop guides whose source file is absent in this locale (deleted
+      // or never created — e.g. a language disabled for that guide, such
+      // as SMS in de/pt) so the locale sidebar never surfaces a 404.
+      // Symlink-to-en fallbacks resolve via guideFileExists and stay.
+      if (
+        docsDir &&
+        locale &&
+        !guideFileExists(path.join(docsDir, locale, link.slice(1)))
+      ) {
+        continue;
+      }
+
+      // Resolve the sidebar label, in priority order:
+      //   1. an explicit `{label=…}` marker → emitted as a translatable i18n
+      //      key (like non-leaf nodes), so the label is localised via i18n.json
+      //      instead of baking the verbatim EN string into every locale. The EN
+      //      text is the default, seeded by scripts/sidebar-sync-i18n.ts.
+      //   2. the translated "Overview" label for `/overview` leaves
+      //   3. the target guide's locale-specific frontmatter title
       let guideText = label;
-      if ((ref as string).endsWith('/overview') && locale) {
+      if (labelOverride) {
+        const labelKey = `sidebar.gen.${toCamelCase((ref as string).replace(/\//g, '-'))}`;
+        i18nEntries[labelKey] = { en: labelOverride };
+        guideText = labelKey;
+      } else if ((ref as string).endsWith('/overview') && locale) {
         guideText = OVERVIEW_TRANSLATIONS[locale as Locale] ?? 'Overview';
       } else if (docsDir && locale) {
         const mdxBasePath = path.join(docsDir, locale, link.slice(1));
@@ -384,21 +558,23 @@ export function parseIndexMd(
         }
       }
 
-      const guideItem: SidebarItem = {
+      const guideItem: SidebarItem & CanonicalFlag & DirectoryFlag = {
         text: guideText,
         link,
       };
+      if (nonCanonical) guideItem.canonical = false;
+      if (hiddenFromDirectory) guideItem.directory = false;
       if (stack.length > 0) {
         stack[stack.length - 1].items.push(guideItem);
       }
     } else {
       // Group node — push onto stack
-      stack.push({ parsed, items: [] });
+      stack.push({ parsed, items: [], nonCanonical, hiddenFromDirectory });
     }
   }
 
   // Flush remaining entries
   flushTo(0);
 
-  return { universes, i18nEntries };
+  return { universes, i18nEntries, productKeys };
 }

@@ -2,6 +2,7 @@ import { useI18n } from '@rspress/core/runtime';
 import { IconArrowDown, SvgWrapper } from '@rspress/core/theme';
 import clsx from 'clsx';
 import { useState } from 'react';
+import { NavScreenFixedLocale } from 'theme/components/Nav/FixedLocale';
 import { useLangsMenu } from 'theme/components/Nav/hooks';
 import { useLocaleAvailability } from 'theme/hooks/useLocaleAvailability';
 import '@rspress/core/dist/theme/components/NavScreen/NavScreenLangs.css';
@@ -11,7 +12,10 @@ const LOCALE_CODES = new Set(['fr', 'en', 'de', 'es', 'it', 'pl', 'pt']);
 function localeAndPathFromLink(link: string) {
   const parts = link.split('/').filter(Boolean);
   if (LOCALE_CODES.has(parts[0])) {
-    return { locale: parts[0], pathWithoutLocale: `/${parts.slice(1).join('/')}` };
+    return {
+      locale: parts[0],
+      pathWithoutLocale: `/${parts.slice(1).join('/')}`,
+    };
   }
   return { locale: 'fr', pathWithoutLocale: link };
 }
@@ -29,10 +33,18 @@ export function NavScreenLangs() {
   const t = useI18n();
   const { resolveLocaleSwitchUrl } = useLocaleAvailability();
 
-  if (items.length <= 1) return null;
+  if (items.length <= 1) {
+    return <NavScreenFixedLocale title={t('languagesText')} />;
+  }
 
   return (
     <>
+      {/*
+        Must stay a <div role="button"> — this whole menu is rendered inside
+        NavHamburger's own <button>, and a nested <button> is invalid HTML
+        (React hydration error). Hence the manual keyboard handling below.
+      */}
+      {/* biome-ignore lint/a11y/useSemanticElements: nested inside NavHamburger's <button>, can't be a real <button> */}
       <div
         role="button"
         tabIndex={0}
@@ -75,8 +87,13 @@ export function NavScreenLangs() {
             // Resolve at render time so the `href` itself points to the
             // correct destination (locale home if page missing in target locale).
             // SEO robots and JS-disabled clients get the same final URL.
-            const { locale, pathWithoutLocale } = localeAndPathFromLink(item.link);
-            const resolvedHref = resolveLocaleSwitchUrl(pathWithoutLocale, locale);
+            const { locale, pathWithoutLocale } = localeAndPathFromLink(
+              item.link,
+            );
+            const resolvedHref = resolveLocaleSwitchUrl(
+              pathWithoutLocale,
+              locale,
+            );
             return isActive ? (
               <span
                 key={item.text}

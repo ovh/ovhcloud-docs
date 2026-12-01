@@ -15,8 +15,9 @@ import {
 } from '@theme-original';
 import cls from 'clsx';
 import { useMemo, useState } from 'react';
-import { useLangsMenu, useVersionsMenu } from './hooks';
 import { useLocaleAvailability } from 'theme/hooks/useLocaleAvailability';
+import { NavFixedLocale } from './FixedLocale';
+import { useLangsMenu, useVersionsMenu } from './hooks';
 import './NavMenu.scss';
 import clsx from 'clsx';
 
@@ -25,7 +26,10 @@ const LOCALE_CODES = new Set(['fr', 'en', 'de', 'es', 'it', 'pl', 'pt']);
 function localeAndPathFromLink(link: string) {
   const parts = link.split('/').filter(Boolean);
   if (LOCALE_CODES.has(parts[0])) {
-    return { locale: parts[0], pathWithoutLocale: `/${parts.slice(1).join('/')}` };
+    return {
+      locale: parts[0],
+      pathWithoutLocale: `/${parts.slice(1).join('/')}`,
+    };
   }
   return { locale: 'fr', pathWithoutLocale: link };
 }
@@ -132,8 +136,10 @@ export function NavLangs() {
   const [isOpen, setIsOpen] = useState(false);
   const { resolveLocaleSwitchUrl } = useLocaleAvailability();
 
+  // A single-locale region has nothing to switch to: show its language as a
+  // fixed label in the same slot (rendered only when the region defines one).
   if (items.length <= 1) {
-    return null;
+    return <NavFixedLocale />;
   }
 
   // Custom dropdown with onClick navigation to bypass base path resolution
@@ -167,8 +173,13 @@ export function NavLangs() {
             // Resolve at render time so the `href` itself is the final
             // destination — SEO robots and JS-disabled clients land on the
             // same URL as JS users.
-            const { locale, pathWithoutLocale } = localeAndPathFromLink(item.link);
-            const resolvedHref = resolveLocaleSwitchUrl(pathWithoutLocale, locale);
+            const { locale, pathWithoutLocale } = localeAndPathFromLink(
+              item.link,
+            );
+            const resolvedHref = resolveLocaleSwitchUrl(
+              pathWithoutLocale,
+              locale,
+            );
             return (
               <a
                 key={item.text}

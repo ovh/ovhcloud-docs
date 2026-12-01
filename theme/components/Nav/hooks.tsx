@@ -10,11 +10,22 @@ import {
   useVersion,
 } from '@rspress/core/runtime';
 import { useMemo } from 'react';
-import {
-  defaultLocale,
-  type Locale,
-  type NavItemConfig,
-} from '../../../config/nav';
+import { useHubRegion } from 'theme/hooks/useHubRegion';
+import type { Locale, NavItemConfig } from '../../../config/nav';
+
+/** A navbar entry, resolved for the current locale and translated. */
+export interface NavLink {
+  text: string;
+  link: string;
+  /** Follows `?from` (hub tabs, Tools entries, Console): hidden until resolved. */
+  hub?: boolean;
+}
+
+export interface NavTab extends NavLink {
+  external: boolean;
+  current: boolean;
+  menu: (NavLink & { description: string })[];
+}
 
 function replaceLang(
   rawUrl: string,
@@ -67,8 +78,18 @@ function replaceLang(
 
   purePathPart = parts.join('/') || '';
 
+  // Home of a locale/version: with cleanUrls the canonical home is the bare
+  // prefix with a trailing slash (e.g. `/en/`), NOT `/en/index`. Emitting
+  // `index` here produced a duplicate, indexable `/en/index` URL and pointed
+  // the language switcher (incl. its rel="alternate" hreflang href) at it.
+  // Only without cleanUrls do we need the literal `index.html`.
   if ((versionPart || langPart) && !purePathPart) {
-    purePathPart = cleanUrls ? 'index' : 'index.html';
+    if (cleanUrls) {
+      return addLeadingSlash(
+        `${[versionPart, langPart].filter(Boolean).join('/')}/`,
+      );
+    }
+    purePathPart = 'index.html';
   }
 
   return addLeadingSlash(
@@ -186,23 +207,80 @@ export function useVersionsMenu() {
 }
 
 /**
- * Custom hook that returns nav items with localized links and translated text.
- * Reads nav config from themeConfig.nav (set in rspress.config.ts).
- * Text is translated using i18n keys defined in i18n.json.
+ * The navbar, resolved for the current locale: the centre tabs and the
+ * Console button. Reads `themeConfig.nav` (config/nav/index.ts, a flat array
+ * where each entry has a `role`) — the root option, which Rspress leaves
+ * untranslated when locales are configured, so labels go through `t()` here.
  */
-export function useLocalizedNav() {
+export function useLocalizedNav(): { tabs: NavTab[]; console: NavLink | null } {
   const { site } = useSite();
   const lang = useLang();
   const t = useI18n<Record<string, string>>();
+  // The visitor's Developers hub (`?from`, remembered): null until mounted,
+  // so the server render and hydration use the config's default links.
+  const { hubRegion } = useHubRegion();
 
   return useMemo(() => {
-    const locale = (lang as Locale) || defaultLocale;
-    const navItems = (site.themeConfig.nav || []) as unknown as NavItemConfig[];
+    // Fallback locale comes from the runtime site data, never from a build-time
+    // constant: importing one as a VALUE would pull config/nav — and through it
+    // config/regions, which reads process.env — into the browser bundle.
+    const fallback = (site.lang as Locale) || 'en';
+    const locale = (lang as Locale) || fallback;
+    const items = (site.themeConfig.nav || []) as unknown as NavItemConfig[];
+    const pick = (links: NavItemConfig['links']) =>
+      links[locale] ?? links[fallback];
 
-    return navItems.map((item) => ({
-      // Use i18n translation for text
-      text: t(item.text),
-      link: item.links[locale] || item.links[defaultLocale],
-    }));
-  }, [site.themeConfig.nav, lang, t]);
+    // The hub origins travel with the Console entry (data, not an import).
+    const consoleItem = items.find((item) => item.role === 'console');
+    const hubOrigin = hubRegion && consoleItem?.hubOrigins?.[hubRegion];
+    const resolve = (entry: {
+      links: NavItemConfig['links'];
+      hubPath?: string;
+    }) =>
+      hubOrigin && entry.hubPath
+        ? `${hubOrigin}${entry.hubPath}`
+        : pick(entry.links);
+
+    // `links` is partial: a single-locale region only fills in its own
+    // locale. An entry that resolves to nothing is dropped, not rendered dead.
+    const tabs = items.flatMap((item): NavTab[] => {
+      if (item.role !== 'tab') return [];
+      const link = resolve(item);
+      if (!link) return [];
+      return [
+        {
+          text: t(item.text),
+          link,
+          hub: Boolean(item.hubPath),
+          external: Boolean(item.external),
+          current: Boolean(item.current),
+          menu: (item.menu ?? []).flatMap((entry) => {
+            const href = resolve(entry);
+            return href
+              ? [
+                  {
+                    text: t(entry.text),
+                    description: t(entry.description),
+                    link: href,
+                    hub: Boolean(entry.hubPath),
+                  },
+                ]
+              : [];
+          }),
+        },
+      ];
+    });
+
+    const consoleLinks =
+      (hubRegion && consoleItem?.byHub?.[hubRegion]) || consoleItem?.links;
+    const consoleLink = consoleLinks && pick(consoleLinks);
+
+    return {
+      tabs,
+      console:
+        consoleItem && consoleLink
+          ? { text: t(consoleItem.text), link: consoleLink, hub: true }
+          : null,
+    };
+  }, [site.themeConfig.nav, site.lang, lang, t, hubRegion]);
 }

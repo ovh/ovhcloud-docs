@@ -1,16 +1,22 @@
 import type { Link, Root } from 'mdast';
-import type { VFile } from 'vfile';
 import { visit } from 'unist-util-visit';
+import type { VFile } from 'vfile';
 import { externalLinks } from '../config/links';
 
-const FORBIDDEN_PATTERNS: { regex: RegExp; label: string }[] = [
+// Exported: scripts/lib/glossary.ts reuses these to reject Manager URLs in
+// glossary YAML definitions (invisible to this MDX-only plugin).
+export const FORBIDDEN_PATTERNS: { regex: RegExp; label: string }[] = [
   {
     regex: /manager\.eu\.ovhcloud\.com/i,
     label: 'direct manager URL',
   },
   {
+    regex: /console\.(eu|ca)\.ovhcloud\.com/i,
+    label: 'direct Console URL',
+  },
+  {
     regex:
-      /www\.ovh\.com\/auth\/\?[^"\s]*onsuccess=[^"\s]*manager\.eu\.ovhcloud\.com/i,
+      /www\.ovh\.com\/auth\/\?[^"\s]*onsuccess=[^"\s]*(manager|console)\.eu\.ovhcloud\.com/i,
     label: 'auth wrapper around a manager URL',
   },
 ];
