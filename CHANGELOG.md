@@ -13,7 +13,7 @@
 - **deps-dev:** bump glob from 13.0.6 to 14.0.6
 
 ### Documentation
-- EU: 639 guides across de, en, es, fr, it, pl, pt
+- EU: 641 guides across de, en, es, fr, it, pl, pt
 - US: 9 guides across en
 
 ## 2026.11.30
