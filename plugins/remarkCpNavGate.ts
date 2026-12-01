@@ -35,9 +35,12 @@ const PRODUCT_ZONES = PRODUCT_AVAILABILITY;
 
 // CP-NAV keys are universe-prefixed (e.g. "telecom-sms", "web-exchange"); the
 // availability matrix uses bare product keys ("sms", "exchange"). Strip the
-// leading universe segment to resolve. Unknown keys → undefined (no gating).
+// leading universe segment, and the `-console` suffix of a Console twin
+// ("telecom-sms-console" → "sms"), to resolve. Unknown keys → undefined (no gating).
 function zonesForCpNavKey(cpNavKey: string): string[] | undefined {
-  return PRODUCT_ZONES[cpNavKey.replace(/^[^-]+-/, '')];
+  return PRODUCT_ZONES[
+    cpNavKey.replace(/^[^-]+-/, '').replace(/-console$/, '')
+  ];
 }
 
 interface FlowExpressionNode {
