@@ -9,6 +9,7 @@
 
 ### Documentation
 - EU: 1 guides across it
+- US: 2 guides across en
 
 ## 2026.12.01.1
 
