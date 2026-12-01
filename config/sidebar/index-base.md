@@ -301,6 +301,7 @@
                 + [How to configure IPv6 on a VPS](bare-metal-cloud/virtual-private-servers/configure-ipv6)
                 + [How to configure reverse DNS for your server (PTR record)](bare-metal-cloud/virtual-private-servers/configuring-reverse-dns)
                 + [How to configure IP aliasing](bare-metal-cloud/virtual-private-servers/configuring-ip-aliasing)
+                + [Configuring OVHcloud Secondary DNS on a VPS](bare-metal-cloud/virtual-private-servers/adding-secondary-dns-on-vps)
             + [Advanced usage](bare-metal-cloud-virtual-private-servers-configuration-advanced-usage)
                 + [How to deploy cPanel on a VPS](bare-metal-cloud/virtual-private-servers/cpanel)
                 + [Automated Backup - Kernel panic (cPanel)](bare-metal-cloud/virtual-private-servers/cpanel-snapshot)
