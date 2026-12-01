@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026.12.01.1
+
+### Fixes
+
+#### All regions
+- **scripts:** make page:create and page:delete edit index.md
+
+### Documentation
+- EU: 47 guides across de, en, es, fr, it, pl, pt
+
 ## 2026.12.01
 
 ### Fixes
