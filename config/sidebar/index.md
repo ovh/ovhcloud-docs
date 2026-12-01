@@ -4,6 +4,7 @@
     + [Account Information](products/account-and-service-management-account-information){landing=account-and-service-management/account-information/overview}
         + [Getting started](account-and-service-management-account-information-getting-started)
             + [Creating an OVHcloud account](account-and-service-management/account-information/ovhcloud-account-creation)
+            + [Best practices for setting up your OVHcloud account](account-and-service-management/managing-billing-payments-and-services/best-practices)
             + [Logging in to the OVHcloud Console](account-and-service-management/account-information/ovhcloud-account-login)
             + [Setting and managing an account password](account-and-service-management/account-information/manage-ovh-password)
             + [Securing my OVHcloud account and managing my personal information](account-and-service-management/account-information/all-about-username)
@@ -48,7 +49,6 @@
             + [How to renew OVHcloud domain names](web-cloud/domains/autorenew-domain-name)
             + [Renewing your services via the OVHcloud API](account-and-service-management/managing-billing-payments-and-services/renewing-service-via-api)
         + [Managing services](account-and-service-management-managing-billing-payments-and-services-managing-services)
-            + [Best practices for managing your OVHcloud services and account](account-and-service-management/managing-billing-payments-and-services/best-practices)
             + [How to obtain the carbon footprint of your OVHcloud services](account-and-service-management/managing-billing-payments-and-services/carbon-footprint)
             + [Managing commitments in the OVHcloud Console](account-and-service-management/managing-billing-payments-and-services/manage-commitments)
         + [Invoices, billing and payments](products/account-and-service-management-managing-billing-payments-and-services-invoices-billing-and-payments)
