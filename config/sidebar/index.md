@@ -1529,14 +1529,17 @@
         + [Lakehouse](products/public-cloud-data-analytics-lakehouse){landing=public-cloud/data-analytics/lakehouse/overview}
             + [Key concepts](public-cloud-data-analytics-lakehouse-key-concepts)
                 + [Lakehouse - Key concepts](public-cloud/data-analytics/lakehouse/lakehouse-concepts)
+                + [Lakehouse - Quotas and limits](public-cloud/data-analytics/lakehouse/lakehouse-quotas)
             + [Getting started](public-cloud-data-analytics-lakehouse-getting-started)
                 + [Lakehouse - Getting started](public-cloud/data-analytics/lakehouse/lakehouse-getting-started)
             + [Configuration](public-cloud-data-analytics-lakehouse-configuration)
                 + [Lakehouse - Managing access to your data](public-cloud/data-analytics/lakehouse/lakehouse-manage-access)
                 + [Lakehouse - Using a dedicated Compute Pool](public-cloud/data-analytics/lakehouse/lakehouse-compute-pools)
                 + [Lakehouse - Restricting network access](public-cloud/data-analytics/lakehouse/lakehouse-network-access)
+                + [Lakehouse - Managing table maintenance](public-cloud/data-analytics/lakehouse/lakehouse-table-maintenance)
             + [Tutorials](public-cloud-data-analytics-lakehouse-tutorials)
                 + [Lakehouse - Connecting your own tools](public-cloud/data-analytics/lakehouse/lakehouse-connect-tools)
+                + [Lakehouse - Using Iceberg format version 3](public-cloud/data-analytics/lakehouse/lakehouse-iceberg-v3)
         + [OpenSearch](products/public-cloud-data-analytics-opensearch){landing=public-cloud/data-analytics/analytics/landing-page-opensearch}
             + [Key concepts](public-cloud-data-analytics-opensearch-key-concepts)
                 + [Lifecycle policy for Analytics](public-cloud/data-analytics/analytics/lifecycle-policy)
