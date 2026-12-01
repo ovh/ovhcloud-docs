@@ -4,21 +4,25 @@
  *
  * Interactive CLI to delete documentation pages:
  * - MDX files from specified locales
- * - Sidebar entry
- * - i18n translations
+ * - Its placements in the sidebar (config/sidebar/index.md)
  *
  * Usage:
  *   pnpm page:delete
  */
 
 import { checkbox, confirm, input } from '@inquirer/prompts';
-import { deleteI18nKey, type Locale } from './lib/i18n-updater.js';
+import type { Locale } from './lib/i18n-updater.js';
 import {
   deletePages,
   findExistingPages,
   getRelativePath,
 } from './lib/page-deleter.js';
-import { deleteSidebarEntry, findSidebarEntry } from './lib/sidebar-updater.js';
+import {
+  findGuidePlacements,
+  findLandingUses,
+  pagePathToRef,
+  removeGuidePlacements,
+} from './lib/sidebar-index.js';
 
 const LOCALE_LABELS: Record<Locale, string> = {
   fr: 'French (FR)',
@@ -65,15 +69,29 @@ async function main() {
     );
   }
 
-  // Find sidebar entry
-  const sidebarEntry = findSidebarEntry(pagePath);
-  if (sidebarEntry) {
-    console.log(`\n📑 Sidebar entry found:`);
-    console.log(`   - File: ${sidebarEntry.file}`);
-    console.log(`   - i18n key: ${sidebarEntry.i18nKey}`);
+  // Find the page in the sidebar
+  const ref = pagePathToRef(pagePath);
+  const placements = findGuidePlacements(ref);
+  if (placements.length > 0) {
+    console.log(`\n📑 Listed in config/sidebar/index.md:`);
+    for (const p of placements) {
+      console.log(`   - line ${p.lineNo + 1}: ${p.trail}`);
+    }
   } else {
     console.log(
-      '\n📑 No sidebar entry found (page may be hidden or not linked)',
+      '\n📑 Not listed in config/sidebar/index.md (hidden or not linked)',
+    );
+  }
+
+  // A group whose landing page this is would be left pointing at nothing.
+  const landingUses = findLandingUses(ref);
+  if (landingUses.length > 0) {
+    console.log('\n⚠️  This page is the landing page of:');
+    for (const l of landingUses) {
+      console.log(`   - line ${l.lineNo + 1}: ${l.trail}`);
+    }
+    console.log(
+      '   The {landing=…} marker is not removed: edit config/sidebar/index.md by hand.',
     );
   }
 
@@ -92,29 +110,19 @@ async function main() {
     process.exit(0);
   }
 
-  // 3. Ask about sidebar and i18n deletion
+  // 3. Ask about the sidebar
   let deleteSidebar = false;
-  let deleteI18n = false;
 
-  if (sidebarEntry) {
+  if (placements.length > 0) {
     const deleteAll = localesToDelete.length === existingPages.length;
 
     if (deleteAll) {
       deleteSidebar = await confirm({
-        message: `Delete sidebar entry from ${sidebarEntry.file}?`,
+        message: `Remove the ${placements.length} sidebar line(s) from config/sidebar/index.md?`,
         default: true,
       });
-
-      if (deleteSidebar) {
-        deleteI18n = await confirm({
-          message: `Delete i18n key "${sidebarEntry.i18nKey}"?`,
-          default: true,
-        });
-      }
     } else {
-      console.log(
-        '\n⚠️  Not deleting all locales - sidebar and i18n will be kept.',
-      );
+      console.log('\n⚠️  Not deleting all locales - the sidebar is kept.');
     }
   }
 
@@ -124,9 +132,8 @@ async function main() {
   console.log(`  Path:    ${pagePath}`);
   console.log(`  Locales: ${localesToDelete.join(', ')}`);
   console.log(
-    `  Sidebar: ${deleteSidebar ? 'Will be deleted' : 'Will be kept'}`,
+    `  Sidebar: ${deleteSidebar ? 'Will be removed' : 'Will be kept'}`,
   );
-  console.log(`  i18n:    ${deleteI18n ? 'Will be deleted' : 'Will be kept'}`);
   console.log(`\n${'='.repeat(50)}`);
 
   const shouldProceed = await confirm({
@@ -154,26 +161,13 @@ async function main() {
       console.log(`    ⊘ ${locale} (not found)`);
     }
 
-    // 2. Delete sidebar entry
-    if (deleteSidebar && sidebarEntry) {
-      console.log('\n  Deleting sidebar entry...');
-      const sidebarDeleted = deleteSidebarEntry(pagePath);
-      if (sidebarDeleted) {
-        console.log(`    ✓ Removed from ${sidebarEntry.file}`);
-      } else {
-        console.log(`    ⚠️  Could not find entry to delete`);
-      }
-    }
-
-    // 3. Delete i18n key
-    if (deleteI18n && sidebarEntry) {
-      console.log('\n  Deleting i18n key...');
-      const i18nDeleted = deleteI18nKey(sidebarEntry.i18nKey);
-      if (i18nDeleted) {
-        console.log(`    ✓ Removed "${sidebarEntry.i18nKey}" from i18n.json`);
-      } else {
-        console.log(`    ⚠️  Key not found in i18n.json`);
-      }
+    // 2. Remove the sidebar lines
+    if (deleteSidebar) {
+      console.log('\n  Updating the sidebar...');
+      const removed = removeGuidePlacements(ref);
+      console.log(
+        `    ✓ Removed ${removed} line(s) from config/sidebar/index.md`,
+      );
     }
 
     console.log('\n✅ Deletion completed!\n');
