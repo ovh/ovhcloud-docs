@@ -1,7 +1,7 @@
 ---
 title: Installazione di un NAS-HA tramite condivisione NFS
 description: Come connettersi al tuo NAS-HA utilizzando una condivisione NFS
-lastUpdated: 2026-11-03
+lastUpdated: 2026-12-01
 ---
 
 ## Obiettivo 
@@ -284,6 +284,35 @@ Potete utilizzare questo comando per verificare la versione della timeline corre
 ubuntu@server:~$ nfsstat -m
 ```
 
+**È possibile imporre una versione NFS lato NAS-HA?**
+
+No. Il NAS-HA accetta tutte le versioni NFS elencate qui sopra e la versione utilizzata viene negoziata dal client. Per garantire che un client non utilizzi mai una versione precedente, definisci esplicitamente la versione nelle sue opzioni di montaggio, come indicato qui sopra (e anche nel file `/etc/fstab` per i montaggi persistenti).
+
+Su FreeBSD, utilizza l'opzione `nfsv4` per forzare NFSv4:
+
+```bash
+root@server:~# mount -t nfs -o nfsv4 IP_HA-NAS:/NFS_PATH /MOUNTING_FOLDER
+```
+
+Per l'elenco completo delle opzioni, consulta la pagina di manuale [nfs(5)](https://www.man7.org/linux/man-pages/man5/nfs.5.html) su Linux e la pagina di manuale [mount_nfs(8)](https://man.freebsd.org/cgi/man.cgi?query=mount_nfs&sektion=8) su FreeBSD (in inglese).
+
+### Blocco dei file e deleghe
+
+- **NFSv4**: i blocchi di intervalli di byte (*byte-range locks*) sono supportati (per i loro limiti con i database e i datastore VMware, consulta la sezione "[Forza l'utilizzo di NFSv3 in alcuni casi](#nfsv3)" qui sotto).
+- **NFSv3**: i blocchi tramite il protocollo NLM (*Network Lock Manager*) sono supportati.
+- **Deleghe NFSv4**: le deleghe non sono attivate. I client non conservano quindi file nella cache locale in regime di delega e ogni client vede le modifiche effettuate dagli altri secondo le normali regole di cache degli attributi NFS (vedi l'opzione `actimeo` qui sotto).
+
+### Comportamento in caso di commutazione (*failover*)
+
+Il NAS-HA si basa su un cluster attivo/passivo. In caso di guasto del nodo principale, o durante un'operazione di manutenzione programmata, il servizio viene commutato sul nodo secondario. Questa commutazione è progettata per essere il più trasparente possibile, ma il server NFS resta indisponibile per alcuni secondi.
+
+Il modo in cui le tue applicazioni percepiscono questa interruzione dipende dalle opzioni di montaggio:
+
+- Con l'opzione `hard` (consigliata, vedi qui sotto), il client ripete le richieste finché il NAS-HA non risponde di nuovo. Le applicazioni vengono messe in pausa durante la commutazione, poi riprendono senza errori.
+- Con l'opzione `soft`, le richieste che non ricevono risposta in tempo vengono restituite all'applicazione come errori di input/output.
+
+Le applicazioni sensibili alla latenza o che applicano i propri timeout possono comunque segnalare errori durante la commutazione. Se ospiti macchine virtuali VMware, consulta anche la sezione "[Forza l'utilizzo di NFSv3 in alcuni casi](#nfsv3)" qui sotto.
+
 ## Suggerimenti per ottimizzare le prestazioni e/o la stabilità della tua connessione NFS
 
 Nella maggior parte dei casi, le opzioni di montaggio predefinite configurate nei client Linux sono sufficienti per ottenere prestazioni accettabili. In alcune situazioni, tuttavia, potrebbe essere utile attivare o disattivare determinate opzioni per ottenere prestazioni globali migliori.
@@ -314,7 +343,18 @@ XX.XX.XX.XX:/zpool-XXXXXX/DIR on /mnt type nfs4 (rw,relatime,vers=4.2,rsize=1310
 - `nfsvers`: se possibile, evita di utilizzare la versione 4.0 di NFS. Utilizzare invece le versioni 3, 4.1 o 4.2 (se possibile, utilizzare la stessa versione di NFS per tutti i client connessi a una condivisione NFS).
 - `nordirplus`: in alcuni ambienti con numerose directory, in cui solo le informazioni di un piccolo sottoinsieme di voci di directory vengono utilizzate da un client NFSv3, READDIRPLUS può provocare un rallentamento delle prestazioni. L'opzione nordirplus consente di disattivare questa funzionalità
 
-### Forza l'utilizzo di NFSv3 in alcuni casi
+### Scritture sincrone e asincrone <a name="sync"></a>
+
+Il server NFS del NAS-HA non impone una modalità di scrittura: segue il comportamento richiesto dal client.
+
+- Se il client invia una scrittura in modalità sincrona (condivisione montata con l'opzione `sync`), il NAS-HA la conferma solo dopo che i dati sono stati scritti su uno storage stabile.
+- Se il client invia una scrittura in modalità asincrona (condivisione montata con l'opzione `async`, ad esempio), il NAS-HA può conservare i dati in un buffer di memoria prima di scriverli su disco.
+
+Questo comportamento corrisponde al valore di default (*standard*) del parametro ZFS *sync* della partizione. Puoi modificare questo parametro per forzare sempre le scritture sincrone (*always*) o per gestirle sempre in modo asincrono (*disabled*), indipendentemente dalle opzioni di montaggio del client. Con *disabled*, alcuni dati confermati come scritti possono andare persi in caso di incidente. Per i dettagli su ciascun valore e sulla procedura di modifica, consulta la sezione "[Sync](/guides/storage-and-backup/file-storage/ha-nas/nas-zfs-settings#sync)" della nostra guida "Configurare i parametri ZFS di una partizione".
+
+Per verificare la modalità utilizzata dal tuo client Linux, cerca l'opzione `sync` nell'output del comando `mount -l`: in sua assenza, il client scrive in modalità asincrona (`async`, comportamento di default).
+
+### Forza l'utilizzo di NFSv3 in alcuni casi <a name="nfsv3"></a>
 
 - Poiché NFSv3 è senza stato, le prestazioni con NFSv3 possono essere notevolmente migliori per alcuni carichi di lavoro, in particolare per i carichi di lavoro che fanno molte chiamate di tipo OPEN, CLOSE, SETATTR e GETATTR.
 - Se ospiti un database nella condivisione NFS, ricorda che in caso di disconnessioni di rete il meccanismo di blocco specifico del protocollo NFS v4.x può provocare l’arresto dell’applicazione (per maggiori dettagli, consulta questa rfc: [https://datatracker.ietf.org/doc/rfc3530/](https://datatracker.ietf.org/doc/rfc3530/)).

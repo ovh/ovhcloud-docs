@@ -1,10 +1,27 @@
 # Changelog
 
+## 2026.12.01.1
+
+### Features
+
+#### EU
+- **nasha:** update faq and guides (#1346)
+
+### Fixes
+
+#### All regions
+- **deps:** refresh react-router to 7.18.5 in the lockfile
+- **scripts:** make page:create and page:delete edit index.md
+
+### Documentation
+- EU: 331 guides across de, en, es, fr, it, pl, pt
+
 ## 2026.12.01
 
 ### Fixes
 
 #### All regions
+- **scripts:** make page:create and page:delete edit index.md
 - **chatbot:** load the AI assistant module from docs.ovhcloud.com
 
 ### Maintenance
