@@ -1,1 +1,353 @@
-../../../../../en/guides/manage-and-operate/observability/logs-data-platform/haproxy.mdx
+---
+title: Supervisionar a sua implementação HAProxy com o Logs Data Platform
+description: Monitorize e analise as suas aplicações web com o HAProxy e o Logs Data Platform.
+lastUpdated: 2020-07-27
+---
+
+## Objetivo
+
+O [HAProxy](http://www.haproxy.org/) é o load balancer de facto para as suas aplicações baseadas em TCP e HTTP. Este software francês fornece alta disponibilidade, balanceamento de carga e proxying com um desempenho elevado, uma fiabilidade inigualável e um preço muito razoável (é totalmente gratuito e open source). É utilizado pelos sites mais visitados do mundo e é também amplamente utilizado internamente na OVHcloud e em alguns dos nossos produtos.
+
+O HAProxy dispõe de muitas funcionalidades e, como se situa entre a sua infraestrutura e os seus clientes, pode fornecer-lhe muitas informações sobre ambos. O Logs Data Platform ajuda-o a explorar estes dados e pode responder a muitas das suas questões:
+
+- Qual é a página web mais visitada?
+- Qual é a chamada API mais lenta?
+- Quando é que o seu tráfego atinge o pico?
+- Que volume de dados sai da sua infraestrutura?
+- De onde vêm os seus clientes?
+- Quanto tempo é que os seus clientes permanecem nos seus sites?
+- Todos os seus servidores back-end estão em bom estado?
+
+Este guia mostra-lhe duas formas de enviar os seus logs HAProxy para o Logs Data Platform. Os dois métodos utilizam o [rsyslog](http://www.rsyslog.com/) para enviar os logs. A primeira configuração baseia-se nas capacidades de análise do Logstash e a segunda utiliza a funcionalidade de formato de log personalizado do HAProxy para enviar os logs no [formato LTSV](http://ltsv.org/).
+
+## Requisitos
+
+Para este tutorial, deverá ter lido os seguintes guias para compreender bem o que se segue:
+
+- [Começar a utilizar o Logs Data Platform.](/guides/manage-and-operate/observability/logs-data-platform/getting-started-quick-start)
+- [Convenções de nomenclatura dos campos do Logs Data Platform.](/guides/manage-and-operate/observability/logs-data-platform/field-naming-conventions)
+- [Como configurar um input Logstash?](/guides/manage-and-operate/observability/logs-data-platform/logstash-input)
+
+## Instruções
+
+### HAProxy
+
+O HAProxy é um software poderoso com muitas opções de configuração. Felizmente, a [documentação de configuração](http://www.haproxy.org/download/1.9/doc/configuration.txt) é muito completa e abrange tudo aquilo de que precisa para este tutorial. Este tutorial não é um tutorial HAProxy e, por isso, não abrange a instalação, a configuração e a implementação do HAProxy, mas encontrará documentação sobre este assunto [no site oficial](http://www.haproxy.org/#docs). Consoante o seu backend, pode escolher entre vários formatos para os seus logs:
+
+- **Formato predefinido**: embora forneça algumas informações sobre o cliente e o destino, este formato não é muito detalhado e não pode realmente ser utilizado para uma análise aprofundada.
+- **Formato Tcp Log**: este formato fornece-lhe muito mais informações para resolver problemas nas suas ligações tcp e é o que deve utilizar quando não sabe que tipo de aplicação está a ser executada por trás do seu backend.
+- **Formato Http Log**: como o nome indica, este formato é a opção mais adequada para analisar o protocolo HTTP. Naturalmente, só faz sentido quando o seu HAProxy atua como proxy HTTP. Fornece ainda mais informações do que o log tcp, como, por exemplo, o código de estado HTTP.
+- **Formato de log personalizado**: este permite-lhe personalizar inteiramente o formato de log através de flags. Controla inteiramente as informações que regista.
+
+Eis um exemplo de linha de log no formato HTTP log:
+
+```text
+ haproxy[14389]: 5.196.2.38:39527 [03/Nov/2015:06:25:25.105] services~ api/api 4599/0/0/428/5027 304 320 - - ---- 1/1/0/1/0 0/0 "GET /v1/service HTTP/1.1"
+```
+
+Cada bloco desta linha (incluindo os hífenes) fornece uma informação sobre a ligação terminada. Nesta única linha, tem informações sobre o processo, o seu pid, o endereço IP do cliente, a porta do cliente, a data de abertura da ligação, os nomes do frontend, do backend e do servidor, os temporizadores em milissegundos de espera pelo cliente, os buffers do processo e do servidor, o código de estado, o número de bytes lidos, as informações de cookies, o estado de terminação, o número de ligações simultâneas respetivamente no processo, no frontend, no backend e nos servidores, o número de tentativas, o número da fila de espera do backend e, por fim, o próprio pedido. Pode consultar o capítulo 8 da [documentação do HAProxy](http://www.haproxy.org/download/2.3/doc/configuration.txt) para uma descrição detalhada de todos estes formatos e dos campos disponíveis.
+
+Para ativar o registo de logs no HAProxy, deve definir uma opção **log** global em **/etc/haproxy/haproxy.cfg**.
+
+```text
+ global
+     log /dev/log    local0
+     log /dev/log    local1 notice
+     chroot /var/lib/haproxy
+     stats socket /run/haproxy/admin.sock mode 660 level admin
+     stats timeout 30s
+     user haproxy
+     group haproxy
+     daemon
+```
+
+Esta opção indica ao HAProxy que envie os logs para o socket **/dev/log** com diferentes facilities syslog: a facility **local0** por predefinição e **local1** para as mensagens de nível notice. Para especificar o tipo de registo de um backend, de um frontend ou de uma diretiva listen, utilize uma opção simples:
+
+```text
+ listen my_tcp_application
+   bind 172.XXX.XXX.XXX:53100
+   mode tcp
+   option  tcplog
+   option  tcpka
+   timeout client  1h
+   timeout server  1h
+   maxconn 64510
+   bind-process 2
+   server lb-cloud-1 192.168.XXX.XXX:53100 check port 53100 weight 1 backup
+   server lb-cloud-2 192.168.XXX.XXX:53100 check port 53100 weight 10
+```
+
+Podemos enviar os logs para o Logs Data Platform utilizando vários softwares. Um deles é o Rsyslog, o outro é o Filebeat. Pode utilizar o método que lhe for mais familiar.
+
+### Rsyslog
+
+O [Rsyslog](http://www.rsyslog.com) é um processador de logs rápido, totalmente compatível com o protocolo syslog. Evoluiu para um coletor genérico capaz de aceitar entradas provenientes de muitos inputs diferentes, transformá-las e enviá-las finalmente para vários destinos. A documentação de instalação e de configuração encontra-se no site oficial. Aceda a [https://docs.rsyslog.com/doc/](https://docs.rsyslog.com/doc/) para obter informações detalhadas.
+
+Para enviar os logs HAProxy com o RSyslog, utilizaremos vários métodos: um [coletor Logstash dedicado](/guides/manage-and-operate/observability/logs-data-platform/logstash-input) e o simples [formato LTSV](http://ltsv.org). O primeiro método é o menos intrusivo e pode ser utilizado quando precisa de um tratamento Logstash dos seus logs (por exemplo, para anonimizar alguns logs em determinadas condições). O segundo método deve ser privilegiado quando tem um site com tráfego elevado (pelo menos 1000 pedidos por segundo).
+
+Para os dois métodos, precisará do nosso certificado SSL para ativar a comunicação TLS. Algumas distribuições Linux Debian exigem a instalação do pacote **rsyslog-gnutls** para ativar o SSL.
+
+### Explorar uma ferramenta de recolha Logstash dedicada
+
+Depois de ativar os logs tcp ou http da sua instância HAProxy, deve em seguida enviá-los e transformá-los. Para esta parte do tutorial, precisará do seu próprio coletor Logstash dedicado. O Logstash é uma das ferramentas mais poderosas para transformar logs. Crie uma ferramenta de recolha Logstash como descrito no [tutorial Logstash](/guides/manage-and-operate/observability/logs-data-platform/logstash-input) e configure a porta **1514** (ou a porta à sua escolha) como porta exposta.
+
+<img className="thumbnail" alt="Edição do Logstash" src="/images/manage-and-operate/observability/logs-data-platform/usecase-haproxy/logstash_edit.png" loading="lazy" />
+
+#### Configuração do coletor Logstash
+
+Como pode imaginar, temos de configurar o coletor Logstash com [filtros Grok](https://www.elastic.co/guide/en/logstash/6.7/plugins-filters-grok.html) engenhosos para que o coletor tenha em conta a nossa [convenção de nomenclatura dos campos](/guides/manage-and-operate/observability/logs-data-platform/field-naming-conventions). O coletor aceita os logs através de um [input TCP](https://www.elastic.co/guide/en/logstash/7.16/plugins-inputs-tcp.html) genérico e utiliza filtros grok para extrair as informações. Graças à funcionalidade de assistente, nem sequer precisará de copiar e colar os excertos de configuração seguintes, mas estes são fornecidos a título de referência.
+
+Eis a configuração do input Logstash:
+
+```ruby
+tcp {
+  port => 1514
+  type => haproxy
+  ssl_enable => true
+  ssl_verify => false
+  ssl_extra_chain_certs => ["/etc/ssl/private/ca.crt"]
+  ssl_cert => "/etc/ssl/private/server.crt"
+  ssl_key => "/etc/ssl/private/server.key"
+}
+```
+
+Esta configuração deverá ser-lhe familiar: definimos a porta, o parâmetro ssl e a configuração ssl com os nossos certificados fornecidos. Continuemos com a parte do filtro. O grok personalizado utilizado é descrito a seguir:
+
+```ruby
+ if [type] == "haproxy" {
+   grok {
+     match => [ "message", "%{OVHHAPROXYHTTP}" ]
+     patterns_dir => "/opt/logstash/patterns"
+     named_captures_only => true
+   }
+   if ("_grokparsefailure" in [tags]) {
+     mutate {
+       remove_tag => [ "_grokparsefailure" ]
+     }
+     grok {
+       match => [ "message", "%{OVHHAPROXYTCP}" ]
+       patterns_dir => "/opt/logstash/patterns"
+       named_captures_only => true
+     }
+   }
+   if ("_grokparsefailure" in [tags]) {
+     mutate {
+       remove_tag => [ "_grokparsefailure" ]
+     }
+     grok {
+       match => [ "message", "%{OVHHAPROXYERROR}" ]
+       patterns_dir => "/opt/logstash/patterns"
+       named_captures_only => true
+     }
+   }
+   if !("_grokparsefailure" in [tags]) {
+     date {
+       locale => "en"
+       match => [ "accept_date", "dd/MMM/YYYY:HH:mm:ss.SSS", "ISO8601"]
+       timezone => "Europe/Paris"
+       target => "accept_date"
+     }
+     date {
+       match => [ "timestamp8601_date", "ISO8601" ]
+       timezone => "Europe/Paris"
+       target => "@timestamp"
+     }
+   }
+ }
+```
+
+O filtro está dividido em 3+1 partes. As 3 primeiras partes são filtros grok que tentam analisar os diferentes formatos. Em caso de falha (com uma tag **_grokparsefailure**), tenta outro formato de log. São testados o formato HTTP, o TCP e o formato de log de erro. A última parte é um filtro de data. Este filtro serve para converter as datas para o formato [ISO 8601](https://pt.wikipedia.org/wiki/ISO_8601) correto, que utilizamos para a análise das datas. Este filtro só é executado quando um dos filtros anteriores foi bem-sucedido.
+
+```ruby
+ ### HA PROXY ###
+ ## Documentation of the haproxy log formats can be found at the following link:
+ ## www.haproxy.org/download/1.6/doc/configuration.txt
+
+ OVHHAPROXYTIME (?!<[0-9])%{HOUR:haproxy_hour_int:int}:%{MINUTE:haproxy_minute_int:int}(?::%{SECOND:haproxy_second_int:int})(?![0-9])
+ OVHHAPROXYDATE %{MONTHDAY:haproxy_monthday_int:int}/%{MONTH:haproxy_month}/%{YEAR:haproxy_year_int:int}:%{OVHHAPROXYTIME:haproxy_time}.%{INT:haproxy_milliseconds:int}
+ OVHSYSLOGHEAD <%{NONNEGINT:facility:int}.%{NONNEGINT:severity:int}>
+
+ OVHHAPROXYHEAD (?:%{SYSLOGTIMESTAMP:syslog_timestamp}|%{TIMESTAMP_ISO8601:timestamp8601_date}) %{IPORHOST:syslog_server} %{SYSLOGPROG}:
+
+ # parse a haproxy 'httplog' line
+ OVHHAPROXYHTTPBASE %{IP:client_ip}:%{INT:client_port_int:int} \[%{OVHHAPROXYDATE:accept_date}\] %{NOTSPACE:frontend_name} %{NOTSPACE:backend_name}/%{NOTSPACE:server_name} %{INT:time_request_int:int}/%{INT:time_queue_int:int}/%{INT:time_backend_connect_int:int}/%{INT:time_backend_response_int:int}/%{NOTSPACE:time_duration_int:int} %{INT:http_status_code_int:int} %{NOTSPACE:bytes_read_int:int} %{DATA:captured_request_cookie} %{DATA:captured_response_cookie} %{NOTSPACE:termination_state} %{INT:actconn_int:int}/%{INT:feconn_int:int}/%{INT:beconn_int:int}/%{INT:srvconn_int:int}/%{NOTSPACE:retries_int:int} %{INT:srv_queue_int:int}/%{INT:backend_queue_int:int} (\{%{HAPROXYCAPTUREDREQUESTHEADERS}\})?( )?(\{%{HAPROXYCAPTUREDRESPONSEHEADERS}\})?( )?"(`<BADREQ>`|(%{WORD:http_verb} (%{URIPROTO:http_proto}://)?(?:%{USER:http_user}(?::[^@]*)?@)?(?:%{URIHOST:http_host})?(?:%{URIPATHPARAM:http_request})?( HTTP/%{NUMBER:http_version})?))?"
+ OVHHAPROXYHTTP %{OVHHAPROXYHEAD} %{OVHHAPROXYHTTPBASE}
+
+ # parse a haproxy 'tcplog' line
+ OVHHAPROXYTCP %{OVHHAPROXYHEAD} %{IP:client_ip}:%{INT:client_port_int:int} \[%{OVHHAPROXYDATE:accept_date}\] %{NOTSPACE:frontend_name} %{NOTSPACE:backend_name}/%{NOTSPACE:server_name} %{INT:time_queue_int:int}/%{INT:time_backend_connect_int:int}/%{NOTSPACE:time_duration_int:int} %{NOTSPACE:bytes_read_int:int} %{NOTSPACE:termination_state} %{INT:actconn_int:int}/%{INT:feconn_int:int}/%{INT:beconn_int:int}/%{INT:srvconn_int:int}/%{NOTSPACE:retries_int:int} %{INT:srv_queue_int:int}/%{INT:backend_queue_int:int}
+
+ # parse a haproxy 'error' line
+ OVHHAPROXYERROR %{OVHHAPROXYHEAD} %{IP:client_ip}:%{INT:client_port_int:int} \[%{OVHHAPROXYDATE:accept_date}\] %{NOTSPACE:frontend_name}/%{NOTSPACE:bind_name}: %{GREEDYDATA:error_message}
+```
+
+Cada padrão grok encarrega-se de analisar uma parte dedicada da linha de log.
+
+- **OVHHAPROXYTIME**: este padrão analisa a hora para extrair a hora, os minutos e os segundos da ligação.
+- **OVHHAPROXYDATE**: este padrão analisa a data para extrair o dia do mês, o mês, o ano e os milissegundos, com base no padrão anterior.
+- **OVHSYSLOGHEAD**: este padrão pode analisar um eventual cabeçalho syslog. Não o utilizaremos, mas pode ser útil com algumas variantes de syslog.
+- **OVHHAPROXYHEAD**: este padrão analisa o cabeçalho rsyslog e a hora de receção do log.
+- **OVHHAPROXYHTTPBASE**: é o padrão grok principal, que extrai todas as informações incluídas numa linha de log HTTP. Utiliza a convenção de nomenclatura dos campos.
+- **OVHHAPROXYHTTP**: ao combinar um padrão de cabeçalho anterior com o OVHHAPROXYHTTPBASE, este padrão é o utilizado no filtro grok.
+- **OVHHAPROXYTCP**: este padrão é o padrão principal utilizado para analisar os logs TCP. Também utiliza a convenção de nomenclatura dos campos.
+- **OVHHAPROXYERROR**: este padrão analisa qualquer log de erro de ligação.
+
+Pode então clicar em <code className="action">Testar configuração</code> para a validar.
+
+#### Configuração básica do Rsyslog
+
+O Rsyslog será configurado para efetuar 2 ações:
+
+- Enviar os logs para o Logs Data Platform
+- Conservar os logs num ficheiro dedicado
+
+Para a primeira ação, precisará do certificado do coletor e do respetivo nome de host, que encontrará ambos no menu do seu coletor.
+
+<img className="thumbnail" alt="Menu do coletor" src="/images/manage-and-operate/observability/logs-data-platform/usecase-haproxy/collector_info.png" loading="lazy" />
+
+Copie o certificado para um ficheiro **logstash.pem** e copie o nome de host, bem como a sua porta. Consoante a sua variante de rsyslog e de HAProxy, o seu ficheiro de configuração pode já estar presente numa localização específica. Se não tiver nenhum ficheiro relacionado com o HAProxy no diretório **/etc/rsyslog.d/**, crie um novo ficheiro neste diretório. Se o diretório não existir, edite simplesmente o ficheiro **/etc/rsyslog.conf**. Não hesite em consultar [a documentação do rsyslog](https://docs.rsyslog.com/doc/) para mais informações. Nas variantes Debian, por exemplo, se tiver utilizado os pacotes rsyslog e HAProxy, poderá ter um ficheiro localizado em **/etc/rsyslog.d/46-haproxy.conf**. Neste caso, é preferível editar este ficheiro.
+
+```text
+ $AddUnixListenSocket /var/lib/haproxy/dev/log
+ $template haproxy,"%timestamp:::date-rfc3339% %HOSTNAME% %syslogtag%%msg%\n"
+
+ $DefaultNetstreamDriverCAFile /etc/ssl/certs/logstash.pem
+ $DefaultNetstreamDriver gtls # use gtls netstream driver
+ $ActionSendStreamDriverMode 1 # require TLS for the connection
+ $ActionSendStreamDriverAuthMode anon # server is NOT authenticated
+
+ # Enviar as mensagens HAProxy para o seu contentor
+ if $programname startswith 'haproxy' then @@gra1-XXXXXXXXXXXXXXXXXXXXXXXXX.gra1.logs.ovh.com:1514;haproxy
+
+ # Enviar as mensagens HAProxy para um ficheiro de log dedicado
+ if $programname startswith 'haproxy' then /var/log/haproxy.log;haproxy
+ &~
+```
+
+Os parâmetros importantes aqui são a localização do caminho **logstash.pem**, a **ativação do gtls** e a configuração do **nome de host do coletor**. Tenha em conta que esta configuração conserva os logs num ficheiro dedicado **/var/log/haproxy.log**.
+
+### Utilizar o formato LTSV de alto desempenho
+
+Pode utilizar o [formato LTSV](http://ltsv.org) de alto desempenho com o HAProxy através de um formato personalizado. Esta opção é a mais adequada para sites com tráfego elevado e é altamente personalizável. Pode remover os campos de que não precisa nos seus logs ou adicionar campos opcionais (como as cifras SSL e a versão utilizadas na ligação, a porta do cliente, o contador de pedidos...). Para a configurar, terá de especificar o seu formato no ficheiro de configuração do HAProxy e, em seguida, ajustar a sua configuração rsyslog para encapsular a linha de log numa linha de log LTSV compatível. Além disso, pode implementar o seu próprio coletor de alto desempenho com o [Flowgger](https://github.com/awslabs/flowgger) no Logs Data Platform, para ainda mais segurança e desempenho.
+
+#### Configuração do formato de log do HAProxy
+
+As flags utilizadas para definir o seu formato de log estão descritas na [documentação do HAProxy](http://www.haproxy.org/download/1.8/doc/configuration.txt) (secção 8.2.4 na versão 1.8 do HAProxy). Eis um exemplo de formato de log totalmente compatível com a nossa convenção de nomenclatura dos campos. Em vez da sua opção de log anterior, utilize a seguinte entrada:
+
+```text
+log-format client_ip:%ci\tclient_port_int:%cp\tdate_time:%t\tfrontend_name:%ft\tbackend_name:%b\tserver_name:%s\ttime_request_int:%Tq\ttime_queue_int:%Tw\ttime_backend_connect_int:%Tc\ttime_backend_response_int:%Tr\ttime_duration_int:%Tt\thttp_status_code_int:%ST\tbytes_read_int:%B\tcaptured_request_cookie:%CC\tcaptured_response_cookie:%CS\ttermination_state:%tsc\tactconn_int:%ac\tfeconn_int:%fc\tbeconn_int:%bc\tsrvconn_int:%sc\tretries_int:%rc\tsrv_queue_int:%sq\tbackend_queue_int:%bq\tcaptured_request_headers:%hr\tcaptured_response_headers:%hs\thttp_request:%r\tmessage:%ci:%cp\ [%t]\ %ft\ %b/%s\ %Tq/%Tw/%Tc/%Tr/%Tt\ %ST\ %B\ %CC\ \ %CS\ %tsc\ %ac/%fc/%bc/%sc/%rc\ %sq/%bq\ %hr\ %hs\ %{+Q}r
+```
+
+Este formato define não só os valores registados, mas também o nome final dos campos que serão utilizados no Logs Data Platform.
+
+#### Configuração do template Rsyslog
+
+A configuração do Rsyslog será melhorada com a utilização de um template LTSV em vez da configuração predefinida. Se tiver configurado o seu próprio coletor Flowgger no Logs Data Platform, utilize o respetivo certificado e nome de host. Se pretender utilizar o input LTSV global do seu cluster, aceda à **Página inicial** para copiar o certificado do seu cluster e obter a porta do seu endpoint LTSV. Deve escolher a porta **LTSV line** para este caso de utilização. Um dos inconvenientes da utilização do input global é que terá de fornecer o token do seu fluxo num campo X-OVH-TOKEN. Aceda à página `Fluxo de dados` da área de cliente OVHcloud para obter o seu token.
+
+Eis a configuração rsyslog:
+
+```text
+# Remover os caracteres utf-8 inválidos (requer rsyslog >=8.3.1, remova esta parte para as versões anteriores)
+module(load="mmutf8fix")
+action(type="mmutf8fix")
+
+# Criar um socket adicional no chroot do haproxy para permitir o registo através de
+# /dev/log pelos processos HAProxy em chroot
+$MaxMessageSize 32k
+$EscapeControlCharactersOnReceive off
+$AddUnixListenSocket /var/lib/haproxy/dev/log
+
+$DefaultNetstreamDriverCAFile /etc/ssl/certs/global.pem
+$DefaultNetstreamDriver gtls # use gtls netstream driver
+$ActionSendStreamDriverMode 1 # require TLS for the connection
+$ActionSendStreamDriverAuthMode anon # server is NOT authenticated
+
+$ModLoad imuxsock # local message reception
+$WorkDirectory /var/spool/rsyslog # default location for work (spool) files
+$ActionQueueType LinkedList # use asynchronous processing
+$ActionQueueFileName srvrfwd # set file name, also enables disk mode
+$ActionResumeRetryCount -1 # infinite retries on insert failure
+$ActionQueueSaveOnShutdown on # save in-memory data if rsyslog shuts down
+
+$template ltsv,"X-OVH-TOKEN:``<YOUR STREAM TOKEN><TAB>``time:%timestamp:::date-rfc3339%<TAB>host:%HOSTNAME%<TAB>level:%syslogseverity%<TAB>facility:%syslogfacility%<TAB>program:%app-name%<TAB>pid:%procid%`<TAB>`%msg:2:32768%\n"
+$template ltsv_fix,"X-OVH-TOKEN:``<YOUR STREAM TOKEN><TAB>``time:%timestamp:::date-rfc3339%<TAB>host:%HOSTNAME%<TAB>level:%syslogseverity%<TAB>facility:%syslogfacility%<TAB>program:%app-name%<TAB>pid:%procid%`<TAB>`message:%msg:2:32768%\n"
+
+# Enviar as mensagens HAProxy para o LDP e para um ficheiro de log dedicado
+if $programname startswith 'haproxy' then {
+if $msg contains '`<TAB>`' then {
+@@<your cluster>.logs.ovh.com:12201;ltsv
+} else {
+@@<your cluster>.logs.ovh.com:12201;ltsv_fix
+}
+}
+if $programname startswith 'haproxy' then /var/log/haproxy.log
+&~
+```
+
+:::danger
+Os `<TAB>` são placeholders! Deve substituir cada `<TAB>` por verdadeiros caracteres de tabulação.
+:::
+
+
+Nesta configuração, adicionámos diretivas $Action para obter uma configuração mais robusta e nunca perder mensagens, por exemplo, em caso de problema de rede. Como mencionado anteriormente, deve substituir o caminho $DefaultNetstreamDriverCAFile pelo caminho do certificado do seu endpoint. Esta configuração utiliza dois templates, aplicados em dois casos diferentes. O primeiro é utilizado quando a mensagem recebida está no formato LTSV. Detetamo-lo procurando caracteres de tabulação na mensagem. Se não houver tabulação, utilizamos o segundo template: isto significa que se trata de uma mensagem inesperada e, para não a perder, encapsulamo-la num campo dedicado message:. Estes templates acrescentam algumas informações, como o token. Deve colocar o seu próprio token de fluxo nos dois templates e pode também adicionar qualquer campo personalizado.
+
+### Filebeat
+
+O [Filebeat](https://www.elastic.co/pt/downloads/beats/filebeat-oss) e o seu módulo HAProxy permitem-lhe dispensar totalmente a etapa de formatação dos logs. Continuará, no entanto, a precisar do RSyslog ou de um equivalente para recuperar os logs do HAProxy. Em Debian/Ubuntu, o pacote HAProxy configura também o ficheiro de configuração rsyslog no seguinte caminho: **/etc/rsyslog.d/49-haproxy.conf**. Poderá ter de reiniciar o Rsyslog para ver os logs aparecerem no caminho predefinido **/var/log/haproxy.log**.
+
+Depois de descarregar o filebeat, deve ativar o módulo HAProxy executando o seguinte comando:
+
+```bash
+sudo filebeat modules enable haproxy
+```
+
+Modifique o seu ficheiro de configuração filebeat.yml para incluir o seguinte excerto, de forma a ativar a leitura dos ficheiros de log no módulo e configurar o filebeat com o nosso input OpenSearch especial.
+
+```yaml
+filebeat.modules:
+- module: haproxy
+  log:
+    enabled: true
+    var.paths: ["/var/log/haproxy.log"]
+    var.input: "file"
+
+fields_under_root: true
+fields:
+  X-OVH-TOKEN: <your-stream-token>
+
+setup.template.enabled: false
+
+output.elasticsearch:
+  # Array of hosts to connect to.
+  hosts: ["<your-cluster>.logs.ovh.com:9200"]
+
+  # Protocol - either `http` (default) or `https`.
+  #protocol: "https"
+
+  # Authentication credentials - either API key or username/password.
+  username: "<your-ldp-username-or-your-token>"
+  password: "<your-password-or-token>"
+  index: "ldp-logs"
+
+```
+
+Nesta configuração, deve substituir o token pelo valor X-OVH-TOKEN do seu fluxo de destino. Tenha em conta que deve também indicar o nome de utilizador e a palavra-passe ou o seu [token](/guides/manage-and-operate/observability/logs-data-platform/tokens). Não modifique o índice de destino **ldp-logs**. Inicie o seu filebeat e aceda ao Logs Data Platform para começar a analisar os seus logs.
+
+```bash
+$ sudo systemctl enable filebeat
+$ sudo systemctl start filebeat
+```
+
+### Dashboard e alertas
+
+Eis um exemplo de dashboard que pode criar a partir dos logs HAProxy. Os logs HAProxy fornecem-lhe muitas informações sobre a sua aplicação e a sua infraestrutura. Cabe-lhe a si explorá-los da forma que melhor lhe convier. Também pode configurar [alertas](/guides/manage-and-operate/observability/logs-data-platform/alerting) para ser avisado quando um backend estiver em falha ou não responder corretamente.
+
+<img className="thumbnail" alt="Dashboard 1" src="/images/manage-and-operate/observability/logs-data-platform/usecase-haproxy/dashboard_1.png" loading="lazy" />
+<img className="thumbnail" alt="Dashboard 2" src="/images/manage-and-operate/observability/logs-data-platform/usecase-haproxy/dashboard_2.png" loading="lazy" />
+<img className="thumbnail" alt="Dashboard 3" src="/images/manage-and-operate/observability/logs-data-platform/usecase-haproxy/dashboard_3.png" loading="lazy" />
+
+## Quer saber mais?
+
+- Para começar: [Início rápido](/guides/manage-and-operate/observability/logs-data-platform/getting-started-quick-start)
+- Documentação: [Guias](/guides/manage-and-operate/observability/logs-data-platform/landing-page-logs-data-platform)
+- Criar uma conta: [Experimente!](/links/manage-operate/ldp)
+- Fale com a nossa [comunidade de utilizadores](/links/community).

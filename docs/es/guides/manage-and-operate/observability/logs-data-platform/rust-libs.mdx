@@ -1,1 +1,214 @@
-../../../../../en/guides/manage-and-operate/observability/logs-data-platform/rust-libs.mdx
+---
+title: Enviar logs con una biblioteca de logs - Rust - gelf_logger y log4rs-gelf
+description: Envíe los logs de sus aplicaciones Rust a Logs Data Platform con gelf_logger o log4rs-gelf.
+lastUpdated: 2024-08-07
+---
+
+## Objetivo
+
+Esta guía explica cómo enviar sus logs a Logs Data Platform desde Rust, utilizando dos bibliotecas diferentes. Utilice la que prefiera.
+
+Rust dispone de una implementación de registro ([log](https://docs.rs/log/latest/log/)) ampliamente utilizada. OVHcloud ha implementado este sistema para que admita el [formato GELF](https://go2docs.graylog.org/current/getting_in_log_data/gelf.html):
+
+- **gelf_logger**: un logger minimalista.
+- **log4rs-gelf**: basada en _gelf_logger_, esta implementación es compatible con el framework configurable y complejo [log4rs](https://docs.rs/log4rs/latest/log4rs/).
+
+Estos loggers:
+
+- serializan las entradas de log mediante la crate serde_gelf.
+- almacenan el resultado en un búfer.
+- envían los logs por lotes a través de la red mediante TCP/TLS.
+- se aseguran de que los campos respeten las [convenciones de nomenclatura de LDP](/guides/manage-and-operate/observability/logs-data-platform/field-naming-conventions).
+
+## Requisitos
+
+Para seguir esta guía, necesitará:
+
+- Rust. Le recomendamos la última versión estable.
+- [Una cuenta de Logs Data Platform activada.](https://order.eu.ovhcloud.com/es/express/#/new/express/resume?products=~%28~%28planCode~%27logs-account~productId~%27logs%29)
+- [Crear al menos un flujo y obtener su token.](/guides/manage-and-operate/observability/logs-data-platform/getting-started-quick-start)
+- Instalar la crate [**serde**](https://serde.rs/) con la funcionalidad **derive**.
+- Instalar la crate [**log**](https://crates.io/crates/log) con la funcionalidad **serde**.
+
+## Procedimiento
+
+### Primer método: gelf_logger
+
+Puede instalar la crate **gelf_logger** añadiendo la dependencia a su `Cargo.toml`:
+
+```toml
+[dependencies]
+gelf_logger = { version = "0.3.0", features = ["ovh-ldp"] }
+```
+
+También puede instalarla con el siguiente comando cargo:
+
+```bash
+$ cargo add gelf_logger -F ovh-ldp
+```
+
+
+Este es un archivo main.rs completo que muestra cómo utilizar la API **log** y **gelf_logger**.
+
+```rust
+use gelf_logger::{
+    gelf_alert, gelf_critical, gelf_debug, gelf_emergency, gelf_error, gelf_info, gelf_log,
+    gelf_notice, gelf_warn, Builder, GelfLevel,
+};
+use log::{error, info, warn, LevelFilter};
+use serde::Serialize;
+
+#[derive(Serialize, Debug)]
+struct Request<'a> {
+    id: u16,
+    method: &'a str,
+    path: &'a str,
+}
+
+fn main() {
+    Builder::new()
+        .filter_level(LevelFilter::Info)
+        .ovh_ldp(
+            "`<YOUR-LDP-CLUSTER-ADDRESS>`".to_owned(),
+            "`<YOUR-WRITE-TOKEN>`".to_owned(),
+        )
+        .init();
+
+    // basic logs
+    info!("hello from rust");
+
+    // Basic key-value logs.
+    info!(count = 5; "packet received");
+    warn!(user = "foo"; "unknown user");
+    error!(err:err = "abc".parse::`<u32>`().unwrap_err(); "parse error");
+
+    let req = Request {
+        id: 42,
+        method: "GET",
+        path: "/login",
+    };
+    // Se serializará como cadena `Debug`.
+    info!(req:?; "incoming request");
+    // Aplana todos los campos y los añade como campos adicionales.
+    info!(req:serde; "incoming request flattened");
+
+    // Gelf specific levels.
+    gelf_log!(GelfLevel::Emergency, foo = "bar"; "an emergency log");
+    gelf_emergency!(foo = "bar"; "an emergency log");
+    gelf_alert!(foo = "bar"; "an alert log");
+    gelf_critical!(foo = "bar"; "a critical log");
+    gelf_error!(foo = "bar"; "an error log");
+    gelf_warn!(foo = "bar"; "a warn log");
+    gelf_notice!(foo = "bar"; "a notice log");
+    gelf_info!(foo = "bar"; "an info log");
+    gelf_debug!(foo = "bar"; "a debug log");
+
+    // Flush underlying TCP socket.
+    // Esto solo vacía el búfer. El socket puede cerrarse sin una parada limpia.
+    log::logger().flush();
+}
+```
+
+No olvide sustituir el marcador de posición **`<YOUR-LDP-CLUSTER-ADDRESS>`** por el clúster en el que se encuentra su flujo. No es necesario indicar el puerto GELF. Ejemplo: "gra3.logs.ovh.com".
+
+No olvide sustituir el marcador de posición **`<YOUR-WRITE-TOKEN>`** por el valor real del token de escritura de su flujo.
+
+También puede consultar la [documentación de la API generada](https://docs.rs/gelf_logger/latest/gelf_logger/).
+
+### Segundo método: log4rs-gelf
+
+Este método es una alternativa al anterior. Considere lo que sigue como un proyecto Rust independiente. Debe estar familiarizado con el [framework log4rs](https://docs.rs/log4rs/latest/log4rs/).
+
+Instale **log4rs** y **log4rs-gelf** en su proyecto Rust.
+
+
+Este es el archivo Cargo.toml modificado:
+
+```toml
+[dependencies]
+log = { version = "0.4.22", features = ["serde"] }
+log4rs = "1.3.0"
+log4rs-gelf = { version = "0.1.4", features = ["ovh-ldp"] }
+serde = { version = "1.0.204", features = ["derive"] }
+```
+
+También puede utilizar los siguientes comandos cargo:
+
+
+```bash
+$ cargo add log4rs
+```
+
+```bash
+$ cargo add log4rs-gelf -F ovh-ldp
+```
+
+
+#### Ejemplos
+
+##### A partir de un archivo de configuración YAML
+
+Copie el contenido de este archivo yaml en un archivo **log4rs.yaml**. El programa Rust leerá este archivo para configurar el framework.
+
+```yaml
+appenders:
+  stdout:
+    kind: console
+  ldp:
+    additional_fields:
+      X-OVH-TOKEN: `<YOUR-WRITE-TOKEN>`
+      component: rust-cs
+    buffer_duration: 5
+    buffer_size: 5
+    hostname: `<YOUR-LDP-CLUSTER-ADDRESS>`
+    kind: buffer
+    level: Informational
+    null_character: true
+    port: 12202
+    use_tls: true
+root:
+  appenders:
+  - ldp
+  - stdout
+  level: info
+```
+
+No olvide sustituir el marcador de posición **`<YOUR-LDP-CLUSTER-ADDRESS>`** por el clúster en el que se encuentra su flujo. No es necesario indicar el puerto GELF. Ejemplo: "gra3.logs.ovh.com".
+
+No olvide sustituir el marcador de posición **`<YOUR-WRITE-TOKEN>`** por el valor real del token de escritura de su flujo.
+
+Sustituya el valor de X-OVH-TOKEN por el valor del token X-OVH-TOKEN de su flujo, y el hostname por su clúster.
+
+Utilice esta configuración en su proyecto:
+
+```rust
+use core::time;
+use std::thread::sleep;
+
+use log::{info, warn};
+
+fn main() {
+    // reading
+    log4rs_gelf::init_file("./log4rs.yml", None).unwrap();
+
+    // using log crate APIs
+    info!("Hello from rust");
+    warn!("Warning from rust");
+
+    // simulating some work (log framework is asynchronous)
+    sleep(time::Duration::from_secs(5));
+
+    // flushing remaining logs
+    log4rs_gelf::flush().expect("Failed to send buffer, log records could be lost !");
+}
+
+```
+
+También puede consultar la [documentación de la API generada](https://docs.rs/log4rs-gelf/latest/log4rs_gelf/).
+
+## Más información
+
+- Para empezar: [Primeros pasos](/guides/manage-and-operate/observability/logs-data-platform/getting-started-quick-start)
+- Documentación: [Guías](/guides/manage-and-operate/observability/logs-data-platform/landing-page-logs-data-platform)
+- Crear una cuenta: [¡Pruébelo!](/links/manage-operate/ldp)
+- Hub comunitario: [comunidad de usuarios](/links/community)
