@@ -2,9 +2,19 @@
 
 ## 2026.12.01
 
+### Fixes
+
+#### All regions
+- **chatbot:** load the AI assistant module from docs.ovhcloud.com
+
+### Maintenance
+
+#### All regions
+- **deps-dev:** bump glob from 13.0.6 to 14.0.6
+
 ### Documentation
-- EU: 616 guides across de, en, es, fr, it, pl, pt
-- US: 5 guides across en
+- EU: 639 guides across de, en, es, fr, it, pl, pt
+- US: 9 guides across en
 
 ## 2026.11.30
 
