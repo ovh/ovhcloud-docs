@@ -442,7 +442,6 @@
                     + [Enabling promiscuous mode on a Virtual Machine](hosted-private-cloud/powered-by-vmware/vmware-carp)
                     + [Changing the MTU size for machines reaching the OVHcloud Gateway SSL](hosted-private-cloud/powered-by-vmware/recommended-mtu-for-machines-reaching-ovh-gw-ssl)
                     + [Deploy an OVF template through content libraries](hosted-private-cloud/powered-by-vmware/how-to-use-content-library)
-                    + [Deploy an OVF Linux, Windows Server and Windows SQL Server template](hosted-private-cloud/powered-by-vmware/ovf-template)
                     + [OVF Tool](hosted-private-cloud/powered-by-vmware/ovf-tool)
                 + [Storage and Resources](hosted-private-cloud-managed-vmware-configuration-storage)
                     + [How to add storage?](hosted-private-cloud/powered-by-vmware/how-to-add-storage)
@@ -546,7 +545,6 @@
                     + [Maintaining VMware on OVHcloud maintenance operations](hosted-private-cloud/powered-by-vmware/vmware-maintenance)
                     + [Rescheduling a maintenance on your Hosted Private Cloud](hosted-private-cloud/powered-by-vmware/maintenance-rescheduling)
                     + [Updating ESXi hosts with vLCM](hosted-private-cloud/powered-by-vmware/vmware-update-esxi-vlcm)
-                    + [VMware Update Manager](hosted-private-cloud/powered-by-vmware/use-vmware-update-manager)
                     + [Extend Volume in vSphere and in OS](hosted-private-cloud/powered-by-vmware/extend-disk)
                     + [Testing a temporary host loss by enabling resilience mode](hosted-private-cloud/powered-by-vmware/vsphere-resilience-mode)
                 + [Monitoring and Logs](hosted-private-cloud-managed-vmware-troubleshooting-logs)
@@ -1007,7 +1005,7 @@
                     + [Object Storage - FAQ](storage-and-backup/object-storage/s3-faq){label=FAQ}
                     + [Cold Archive - FAQ](storage-and-backup/object-storage/cold-archive-faq)
                     + [Object Storage - Local Zones specifications](storage-and-backup/object-storage/s3-local-zones-limitations){label=Local Zones specifications}
-                    + [Object Storage - Compliancy](storage-and-backup/object-storage/s3-s3-compliancy){label=Compliance}
+                    + [Object Storage - S3 API compatibility](storage-and-backup/object-storage/s3-s3-compliancy){label=S3 API compatibility}
                     + [Object Storage - Technical Limitations](storage-and-backup/object-storage/s3-limitations){label=Technical Limitations}
                     + [Object Storage - Optimising Performance](storage-and-backup/object-storage/s3-performance-optimization){label=Optimising Performance}
                     + [Object Storage - Optimise the sending of your files to Object Storage](storage-and-backup/object-storage/s3-optimise-the-sending-of-your-files){label=Optimise the sending of your files to Object Storage}
@@ -2678,7 +2676,7 @@
                 + [Object Storage - FAQ](storage-and-backup/object-storage/s3-faq){label=FAQ}
                 + [Cold Archive - FAQ](storage-and-backup/object-storage/cold-archive-faq)
                 + [Object Storage - Local Zones specifications](storage-and-backup/object-storage/s3-local-zones-limitations){label=Local Zones specifications}
-                + [Object Storage - Compliancy](storage-and-backup/object-storage/s3-s3-compliancy){label=Compliance}
+                + [Object Storage - S3 API compatibility](storage-and-backup/object-storage/s3-s3-compliancy){label=S3 API compatibility}
                 + [Object Storage - Technical Limitations](storage-and-backup/object-storage/s3-limitations){label=Technical Limitations}
                 + [Object Storage - Optimising Performance](storage-and-backup/object-storage/s3-performance-optimization){label=Optimising Performance}
                 + [Object Storage - Optimise the sending of your files to Object Storage](storage-and-backup/object-storage/s3-optimise-the-sending-of-your-files){label=Optimise the sending of your files to Object Storage}
