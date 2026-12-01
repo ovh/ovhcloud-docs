@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026.12.01.2
+
+### Fixes
+
+#### All regions
+- **sidebar:** make the US Network copies identical
+
+### Documentation
+- EU: 1 guides across it
+
 ## 2026.12.01.1
 
 ### Features
