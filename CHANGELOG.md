@@ -5,6 +5,7 @@
 ### Fixes
 
 #### All regions
+- **scripts:** make page:create and page:delete edit index.md
 - **chatbot:** load the AI assistant module from docs.ovhcloud.com
 
 ### Maintenance
