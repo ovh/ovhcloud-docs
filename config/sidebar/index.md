@@ -660,8 +660,8 @@
             + [OPCP Admin Console](hosted-private-cloud/opcp/admin-console-getting-started)
             + [OPCP Cloud Console](hosted-private-cloud/opcp/cloud-console-getting-started)
             + [Object Storage](hosted-private-cloud-hosted-private-cloud-opcp-cloud-store-object-storage)
-                + [Deploying Object Storage](hosted-private-cloud/opcp/object-storage-admin-console)
-                + [Using Object Storage](hosted-private-cloud/opcp/object-storage-cloud-console)
+                + [Deploying Object Storage on OPCP](hosted-private-cloud/opcp/object-storage-admin-console){label=Deploying Object Storage}
+                + [Using Object Storage on OPCP](hosted-private-cloud/opcp/object-storage-cloud-console){label=Using Object Storage}
         + [Additional resources](hosted-private-cloud-hosted-private-cloud-opcp-additional-resources)
             + [OPCP Core compatibility matrix](hosted-private-cloud/opcp/opcp-compatibility-matrix)
             + [Object Storage features and specifications on OPCP](hosted-private-cloud/opcp/s3-opcp-limitations)
