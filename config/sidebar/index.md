@@ -442,7 +442,6 @@
                     + [Enabling promiscuous mode on a Virtual Machine](hosted-private-cloud/powered-by-vmware/vmware-carp)
                     + [Changing the MTU size for machines reaching the OVHcloud Gateway SSL](hosted-private-cloud/powered-by-vmware/recommended-mtu-for-machines-reaching-ovh-gw-ssl)
                     + [Deploy an OVF template through content libraries](hosted-private-cloud/powered-by-vmware/how-to-use-content-library)
-                    + [Deploy an OVF Linux, Windows Server and Windows SQL Server template](hosted-private-cloud/powered-by-vmware/ovf-template)
                     + [OVF Tool](hosted-private-cloud/powered-by-vmware/ovf-tool)
                 + [Storage and Resources](hosted-private-cloud-managed-vmware-configuration-storage)
                     + [How to add storage?](hosted-private-cloud/powered-by-vmware/how-to-add-storage)
@@ -546,7 +545,6 @@
                     + [Maintaining VMware on OVHcloud maintenance operations](hosted-private-cloud/powered-by-vmware/vmware-maintenance)
                     + [Rescheduling a maintenance on your Hosted Private Cloud](hosted-private-cloud/powered-by-vmware/maintenance-rescheduling)
                     + [Updating ESXi hosts with vLCM](hosted-private-cloud/powered-by-vmware/vmware-update-esxi-vlcm)
-                    + [VMware Update Manager](hosted-private-cloud/powered-by-vmware/use-vmware-update-manager)
                     + [Extend Volume in vSphere and in OS](hosted-private-cloud/powered-by-vmware/extend-disk)
                     + [Testing a temporary host loss by enabling resilience mode](hosted-private-cloud/powered-by-vmware/vsphere-resilience-mode)
                 + [Monitoring and Logs](hosted-private-cloud-managed-vmware-troubleshooting-logs)
@@ -659,6 +657,9 @@
             + [Getting started with Cloud Store](hosted-private-cloud/opcp/cloudstore-getting-started)
             + [OPCP Admin Console](hosted-private-cloud/opcp/admin-console-getting-started)
             + [OPCP Cloud Console](hosted-private-cloud/opcp/cloud-console-getting-started)
+            + [Compute and Block Storage](hosted-private-cloud-hosted-private-cloud-opcp-cloud-store-compute-block-storage)
+                + [Deploying and scaling Compute and Block Storage on OPCP](hosted-private-cloud/opcp/compute-block-storage-admin-console){label=Deploying and scaling Compute and Block Storage}
+                + [Using Compute and Block Storage on OPCP](hosted-private-cloud/opcp/compute-block-storage-cloud-console){label=Using Compute and Block Storage}
             + [Object Storage](hosted-private-cloud-hosted-private-cloud-opcp-cloud-store-object-storage)
                 + [Deploying Object Storage on OPCP](hosted-private-cloud/opcp/object-storage-admin-console){label=Deploying Object Storage}
                 + [Using Object Storage on OPCP](hosted-private-cloud/opcp/object-storage-cloud-console){label=Using Object Storage}
