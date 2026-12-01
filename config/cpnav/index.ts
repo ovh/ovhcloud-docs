@@ -51,6 +51,7 @@ import { networkGlobalLoadBalancerConsole } from './keys/network-global-load-bal
 import { networkLoadBalancer } from './keys/network-load-balancer';
 import { networkLoadBalancerConsole } from './keys/network-load-balancer-console';
 import { networkOvhcloudConnect } from './keys/network-ovhcloud-connect';
+import { networkOvhcloudConnectConsole } from './keys/network-ovhcloud-connect-console';
 import { networkPublicIp } from './keys/network-public-ip';
 import { networkPublicIpConsole } from './keys/network-public-ip-console';
 import { networkSecurityDashboard } from './keys/network-security-dashboard';
@@ -332,6 +333,7 @@ export const CPNAV_KEYS: Record<string, CpNavKey> = {
   'network-vrack-services-console': networkVrackServicesConsole,
   'storage-nas-ha-private-console': storageNasHaPrivateConsole,
   'network-ovhcloud-connect': networkOvhcloudConnect,
+  'network-ovhcloud-connect-console': networkOvhcloudConnectConsole,
   'network-public-ip': networkPublicIp,
   'network-public-ip-console': networkPublicIpConsole,
   'network-load-balancer': networkLoadBalancer,
