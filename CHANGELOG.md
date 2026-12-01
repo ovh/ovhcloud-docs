@@ -5,6 +5,7 @@
 ### Fixes
 
 #### All regions
+- **deps:** refresh react-router to 7.18.5 in the lockfile
 - **scripts:** make page:create and page:delete edit index.md
 
 ### Documentation
