@@ -8,7 +8,7 @@
 - **home:** translate the explore cards in DE, ES, IT, PL and PT
 
 ### Documentation
-- EU: 5 guides across de, es, it, pl, pt
+- EU: 10 guides across de, en, es, fr, it, pl, pt
 
 ## 2026.12.01.2
 
