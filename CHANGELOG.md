@@ -7,6 +7,9 @@
 #### All regions
 - make the US team a code owner of the changelog
 
+### Documentation
+- US: 1 guides across en
+
 ## 2026.12.02.1
 
 ### Documentation
