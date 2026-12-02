@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026.12.02
+
+### Fixes
+
+#### EU
+- **home:** translate the explore cards in DE, ES, IT, PL and PT
+
+### Documentation
+- EU: 5 guides across de, es, it, pl, pt
+
 ## 2026.12.01.2
 
 ### Fixes
