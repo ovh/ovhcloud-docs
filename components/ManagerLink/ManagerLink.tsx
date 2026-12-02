@@ -218,10 +218,11 @@ function buildManagerUrl(
 /**
  * Link to the OVHcloud Control Panel (manager).
  *
- * Renders as an inline link. On click, opens a popup letting the user pick
- * the manager region (EU / CA). The selection is persisted in localStorage
- * via the shared RegionContext (same context used by the Api component, so
- * preferences are coherent across the docs).
+ * Renders a direct link when one region is possible or the reader has chosen
+ * a commercial zone; otherwise a button opening a picker of the regions
+ * (EU / CA). The pick is shared through RegionContext with every <Api> and
+ * <ManagerLink> on the page, until the reader changes the commercial zone —
+ * the zone is what persists (localStorage, components/Zone).
  *
  * @example
  *   <ManagerLink to="/#/web/hosting">your hosting</ManagerLink>
@@ -270,7 +271,9 @@ export function ManagerLink({
       Object.fromEntries(sysKeys.map((k) => [k, sysMeta(k)]));
     if (hasOvhBrand) {
       const ovhRegions =
-        (regionsProp as Region[] | undefined) ?? (['eu', 'ca'] as Region[]);
+        (regionsProp as Region[] | undefined) ??
+        (regionsForPath(to) as Region[] | null) ??
+        (['eu', 'ca'] as Region[]);
       for (const r of ovhRegions) {
         builtUrls[r] = buildManagerUrl(r, to ?? '', authFlow, lang, iface);
       }
@@ -506,6 +509,16 @@ export function ManagerLink({
     </div>
   );
 
+  const directHref = urls
+    ? (urls[region] ?? urls[regions[0]] ?? '')
+    : buildManagerUrl(region as Region, to ?? '', authFlow, lang, iface);
+
+  // `.md` export (llms): one plain link to the default region, as <Api> does —
+  // the picker is a button, which serialises as bare text.
+  if (process.env.__SSR_MD__) {
+    return <a href={directHref}>{children}</a>;
+  }
+
   // Link directly to one manager — no region picker — when only one region is
   // possible (e.g. an EU-only product like SMS), or when the visitor has already
   // chosen a commercial zone: picking the manager region on top of the zone is
@@ -514,13 +527,10 @@ export function ManagerLink({
   // Skipped for callers whose keys encode more than a zone (`skipZoneShortcut`)
   // — the zone alone can't pick e.g. a Kimsufi vs. So you Start endpoint.
   if (regions.length === 1 || (zoneChosen && !skipZoneShortcut)) {
-    const href = urls
-      ? (urls[region] ?? urls[regions[0]] ?? '')
-      : buildManagerUrl(region as Region, to ?? '', authFlow, lang, iface);
     return (
       <a
         className="ovh-manager-link__trigger"
-        href={href}
+        href={directHref}
         target="_blank"
         rel="noopener noreferrer"
       >

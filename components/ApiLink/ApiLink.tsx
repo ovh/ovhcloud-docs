@@ -1,3 +1,4 @@
+import { hubHomeHref, playgroundHref } from '../Api/hubLinks';
 import { regionsForPath } from '../Api/productRegions';
 import type { Region } from '../Api/RegionContext';
 import {
@@ -12,31 +13,18 @@ import {
 } from '../Api/sysBrand';
 import { ManagerLink } from '../ManagerLink/ManagerLink';
 
-// Zone-aware gateway hosts. The gateway is a public developer landing page
-// (links onward to the API console/explorer, docs and getting-started) — no
-// auth wrapper needed: authentication happens in-app on operation nodes.
-const GATEWAY: Record<Region, string> = {
-  eu: 'https://api.eu.ovhcloud.com/',
-  ca: 'https://api.ca.ovhcloud.com/',
-};
-
-const CONSOLE: Record<Region, string> = {
-  eu: 'https://api.eu.ovhcloud.com/console/',
-  ca: 'https://api.ca.ovhcloud.com/console/',
-};
-
 interface ApiLinkProps {
   /**
-   * Console section to deep-link to (e.g. "/me", "/dedicated/server").
-   * Without it, the link targets the zone's/console's gateway page. Unused
-   * for the `ks`/`sys` brands (Kimsufi/So you Start consoles are addressed
-   * by route + method alone, see <Api>).
+   * API section of the route (e.g. "/me", "/dedicated/server"): narrows the
+   * offered zones to the product's, like <Api>, and opens that section in the
+   * Kimsufi/So you Start consoles. The Developers hub has no page per API
+   * section: on an OVHcloud-only link without `route`, it links the hub's
+   * home page (dev-warned).
    */
   section?: string;
   /**
-   * API route for an operation-level deep link (e.g.
-   * "/me/api/logs/self"). Requires `method` (and, for the `ovh` brand,
-   * `section`).
+   * API route of one operation (e.g. "/me/api/logs/self"), with `method`:
+   * the link opens the hub's playground on that call.
    */
   route?: string;
   /** HTTP method of the operation (GET / POST / PUT / DELETE), default "GET" */
@@ -50,7 +38,7 @@ interface ApiLinkProps {
    * `['ks']`, `['sys']`, `['ks', 'sys']` or any mix with `'ovh'` all work).
    */
   brands?: Brand[];
-  /** API branch for the OVH endpoints, like <Api>'s version prop (default "v1") */
+  /** API version the route belongs to, like <Api>'s `version` (default "v1") */
   version?: string;
   /** Override available regions (default: derived from route/section for `ovh`, else both eu and ca) */
   regions?: Region[];
@@ -61,26 +49,26 @@ interface ApiLinkProps {
  * So you Start API consoles), following the reader's commercial zone the
  * same way <ManagerLink> does for the Control Panel.
  *
- * Three levels, by props (with the default `brands={['ovh']}`):
- * - no props: the zone's gateway page (`https://api.{eu|ca}.ovhcloud.com/`)
- *   for generic "the OVHcloud API" / "the API console" references
- * - `section`: the console with that section open
- * - `section` + `route` + `method`: the console scrolled to that operation
- *   (same URL the <Api> component builds), but rendered as a normal inline
- *   link with author-chosen text instead of an endpoint pill — for tables
- *   and prose where a pill doesn't fit.
+ * Two levels, by props (with the default `brands={['ovh']}`), on the zone's
+ * Developers hub (`https://developers.{eu|ca}.ovhcloud.com/`):
+ * - no props: the hub's home page, for references to the OVHcloud API as a
+ *   whole
+ * - `route` + `method`: the hub's playground on that call (same URL the <Api>
+ *   component builds), rendered as a normal inline link with author-chosen
+ *   text instead of an endpoint pill — for tables and prose where a pill
+ *   doesn't fit.
  *
  * `brands` also takes `'ks'`/`'sys'` (Kimsufi / So you Start), independently
  * selectable and combinable with `'ovh'` — same endpoints as <Api>'s
- * `brands` prop; `route`+`method` deep-link into them, otherwise the link
- * targets each console's home page. `regions` filters every included brand
- * at once (they share the same eu/ca region set).
+ * `brands` prop; `route`+`method` deep-link into them, `section` opens that
+ * section, otherwise the link targets each console's home page. `regions`
+ * filters every included brand at once (they share the same eu/ca region
+ * set).
  *
  * Globally registered — do NOT add an import in MDX files.
  *
  * @example
  *   <ApiLink>the OVHcloud API</ApiLink>
- *   <ApiLink section="/me">the /me section of the API console</ApiLink>
  *   <ApiLink section="/me" method="GET" route={"/me/api/logs/self"}>your API call logs</ApiLink>
  *   <ApiLink brands={['sys', 'ks']} method="GET" route={"/dedicated/server/\{serviceName\}"}>your Kimsufi/So you Start server</ApiLink>
  *   <ApiLink brands={['ovh', 'sys', 'ks']} method="GET" route={"/dedicated/server/\{serviceName\}"}>any dedicated server brand</ApiLink>
@@ -104,23 +92,24 @@ export function ApiLink({
         `<ApiLink brands={${JSON.stringify(brands)}}>: \`version\` has no effect for Kimsufi/So you Start endpoints (they aren't versioned like the OVHcloud API) — remove it. route: ${route}`,
       );
     }
+    if (hasOvh && !hasSys && section && !route) {
+      console.warn(
+        `<ApiLink section="${section}">: the Developers hub has no page per API section, so this links the hub's home page — link one call (\`route\` + \`method\`), or drop \`section\` and name the hub section in the text.`,
+      );
+    }
   }
 
-  let ovhUrls = GATEWAY;
-  if (hasOvh && section) {
-    const resolvedVersion = version ?? 'v1';
-    // Same anchor construction as the <Api> component (components/Api/index.tsx)
-    const anchor = route
-      ? `#${method.toLocaleLowerCase()}-${route.replace(/\\?\{([^\\}]+)\\?\}/g, '-$1-')}`
-      : '';
-    ovhUrls = {
-      eu: `${CONSOLE.eu}?section=${section}&branch=${resolvedVersion}${anchor}`,
-      ca: `${CONSOLE.ca}?section=${section}&branch=${resolvedVersion}${anchor}`,
-    };
-  }
+  const ovhUrls: Record<Region, string> = route
+    ? {
+        eu: playgroundHref('eu', method, route),
+        ca: playgroundHref('ca', method, route),
+      }
+    : { eu: hubHomeHref('eu'), ca: hubHomeHref('ca') };
 
   if (hasSys) {
-    const ovhRegions = (regionsProp as Region[] | undefined) ?? ['eu', 'ca'];
+    const ovhRegions = (regionsProp as Region[] | undefined) ??
+      regionsForPath(route) ??
+      regionsForPath(section) ?? ['eu', 'ca'];
     const sysRegions =
       (regionsProp as SysRegion[] | undefined) ?? SYS_REGIONS_DEFAULT;
     const sysKeys = sysKeysForProviders(sysProviders, sysRegions);
@@ -147,11 +136,14 @@ export function ApiLink({
     );
   }
 
-  // Deep links inherit the product's commercial-zone availability (an EU-only
-  // product must not offer a CA console link); gateway links offer both.
+  // A link naming a route or a section inherits the product's commercial-zone
+  // availability, route first, like <Api> (an EU-only product must not offer
+  // the CA hub); a link naming neither offers both zones.
   const derivedRegions =
     (regionsProp as Region[] | undefined) ??
-    (section ? (regionsForPath(route ?? section) ?? undefined) : undefined);
+    regionsForPath(route) ??
+    regionsForPath(section) ??
+    undefined;
   return (
     <ManagerLink urls={ovhUrls} regions={derivedRegions}>
       {children}
