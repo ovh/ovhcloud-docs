@@ -94,8 +94,6 @@ export interface RegionConfig {
   cookieScript?: string;
   /** Canonical site origin, used for sitemaps and canonical URLs. */
   siteUrl: string;
-  /** OVHcloud API console URL used by the "API Reference" sidebar header item. */
-  apiConsoleUrl: string;
   /** Corporate site linked from the footer copyright line. */
   corporateUrl: string;
   /**
@@ -193,7 +191,6 @@ export const REGIONS: Record<Region, RegionConfig> = {
     // One survey for every locale, which reads the language from `Version`.
     surveyUrl: 'https://s.elq.fr/ovhabp/LfDet1p?%23+Version={lang}',
     siteUrl: 'https://docs.ovhcloud.com',
-    apiConsoleUrl: 'https://api.eu.ovhcloud.com/console/',
     corporateUrl: 'https://www.ovhcloud.com/',
     copyright: `© Copyright 1999-${COPYRIGHT_YEAR} OVH SAS.`,
   },
@@ -221,7 +218,6 @@ export const REGIONS: Record<Region, RegionConfig> = {
     // The US survey has a single, English version: no `{lang}` to fill in.
     surveyUrl: 'https://survey.us.ovhcloud.com/ovhcloud-docs',
     siteUrl: 'https://docs.us.ovhcloud.com',
-    apiConsoleUrl: 'https://api.us.ovhcloud.com/console',
     corporateUrl: 'https://us.ovhcloud.com/',
     copyright:
       `Copyright ©${COPYRIGHT_YEAR} OVH US LLC and affiliated companies all rights reserved. ` +

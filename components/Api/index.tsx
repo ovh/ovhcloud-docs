@@ -8,6 +8,8 @@ import {
   useState,
 } from 'react';
 import { createPortal } from 'react-dom';
+import { HUB_ORIGINS } from '../../config/developer-hub';
+import { playgroundHref } from './hubLinks';
 import { regionsForPath } from './productRegions';
 import { useBrandKey, useRegion } from './RegionContext';
 import {
@@ -24,23 +26,24 @@ import {
 } from './sysBrand';
 import './index.css';
 
+// Each region's Developers hub: the link opens its playground on the call.
 const OVH_REGIONS = {
-  eu: { flag: '🇪🇺', label: 'EU', base: 'https://api.eu.ovhcloud.com/console/' },
-  ca: { flag: '🇨🇦', label: 'CA', base: 'https://api.ca.ovhcloud.com/console/' },
-  // The US subsidiary has its own console. Purely additive: nothing selects
+  eu: { flag: '🇪🇺', label: 'EU', base: HUB_ORIGINS.eu },
+  ca: { flag: '🇨🇦', label: 'CA', base: HUB_ORIGINS.ca },
+  // The US subsidiary has its own hub. Purely additive: nothing selects
   // `us` unless a page passes `regions={["us"]}` explicitly — `regionsForPath`
   // never returns it and the fallback stays ['eu', 'ca'] — so EU pages are
   // unaffected. The US import emits that prop on every <Api> it generates.
-  us: { flag: '🇺🇸', label: 'US', base: 'https://api.us.ovhcloud.com/console/' },
+  us: { flag: '🇺🇸', label: 'US', base: HUB_ORIGINS.us },
 } as const;
 
 type Region = keyof typeof OVH_REGIONS;
 
 // Kimsufi and So you Start are separate brands reselling dedicated servers;
-// their API consoles are hosted on their own domains and use a different
-// console URL scheme (route + method in the hash) than the OVHcloud one
-// (section/branch as query params). Their regions/providers/endpoint rules
-// live in ./sysBrand, shared with <ApiLink>.
+// their API consoles are hosted on their own domains and take the route +
+// method in the hash, where the OVHcloud Developers hub takes them in the
+// playground's `op` parameter. Their regions/providers/endpoint rules live in
+// ./sysBrand, shared with <ApiLink>.
 
 type EndpointKey = Region | SysksRegion;
 
@@ -56,9 +59,9 @@ interface ApiProps {
    */
   brands?: Brand[];
   /**
-   * API branch, used when `brands` includes `'ovh'` (default `'v1'`);
-   * meaningless (and dev-warned) otherwise — Kimsufi/So you Start have no
-   * versioned API like OVHcloud's.
+   * API version the route belongs to (default `'v1'`), checked against the
+   * API schemas by /verify-api-tags. The hub finds the operation from method
+   * + route. Kimsufi/So you Start have no versions (dev-warned).
    */
   version?: string;
   /** Override available regions (default: derived from route/section for `ovh`, else both eu and ca) */
@@ -81,7 +84,6 @@ export default function Api({
   // BrandKeyContext instead, so one pick applies to every brand-enabled
   // widget on the page.
   const usesBrandKeyState = hasSys;
-  const resolvedVersion = version ?? 'v1';
 
   if (process.env.NODE_ENV !== 'production') {
     if (hasSys && version !== undefined && version !== 'v1') {
@@ -153,11 +155,9 @@ export default function Api({
     [usesBrandKeyState, setBrandKey, setRegion],
   );
 
-  const apiAnchor = `${method.toLocaleLowerCase()}-${route.replace(/\\?\{([^\\}]+)\\?\}/g, '-$1-')}`;
-  const base = endpointOf(selectedKey).base;
   const href = isSysksRegion(selectedKey)
     ? sysHref(selectedKey, section, route, method)
-    : `${base}?section=${section}&branch=${resolvedVersion}#${apiAnchor}`;
+    : playgroundHref(selectedKey, method, route);
   const t = useI18n();
 
   const [open, setOpen] = useState(false);
@@ -306,7 +306,7 @@ export default function Api({
               <span className="ovh-api-dropdown__option-desc">{desc}</span>
             )}
             <span className="ovh-api-dropdown__option-url">
-              {endpoint.base.replace('https://', '').replace('/console/', '')}
+              {endpoint.base.replace(/^https:\/\//, '').split(/[/?#]/)[0]}
             </span>
           </button>
         );
@@ -316,7 +316,7 @@ export default function Api({
 
   const selectedEndpoint = endpointOf(selectedKey);
 
-  // `.md` export (llms): the call as one link to the default console. The
+  // `.md` export (llms): the call as one link to the default zone's hub. The
   // region menu, flag and icon would serialise as stray text ("🇪🇺EU▾").
   if (process.env.__SSR_MD__) {
     return (

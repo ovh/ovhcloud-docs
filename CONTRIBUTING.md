@@ -342,7 +342,7 @@ At commit time, `pnpm mermaid:lint` checks the staged diagrams: an invalid diagr
 
 ### API endpoint blocks
 
-Use the `<Api>` component for OVHcloud API endpoint references, with its import:
+Use the `<Api>` component for OVHcloud API endpoint references, with its import. The pill opens the call in the playground of the reader's zone on the Developers hub (`developers.{eu|ca}.ovhcloud.com`), which finds the operation from `method` + `route`:
 
 ```mdx
 import Api from '@components/Api';
@@ -366,7 +366,7 @@ Some API calls are available on So you Start endpoints only, not on Kimsufi endp
 <Api brands={['sys']} section="/dedicated/server" method="GET" route={"/dedicated/server/\{serviceName\}/install/compatibleTemplates"} />
 ```
 
-`'ovh'`, `'ks'` and `'sys'` are independently selectable — mix them freely (e.g. `brands={['ovh', 'sys']}` for OVHcloud + So you Start only, or `brands={['ks']}` for Kimsufi only). Defaults to `brands={['ovh']}` (the standard EU/CA OVHcloud console, whose `version` defaults to `'v1'` if omitted), offering both EU and CA unless restricted with `regions` — e.g. `regions={["eu"]}` on a `brands={['sys']}` call shows only So you Start EU. Note `regions` is validated against a Kimsufi/So you Start-specific EU/CA set when `brands` includes `ks`/`sys`, kept separate from the OVHcloud regions so the two can diverge (e.g. if OVH later adds a third zone that Kimsufi/So you Start never will).
+`'ovh'`, `'ks'` and `'sys'` are independently selectable — mix them freely (e.g. `brands={['ovh', 'sys']}` for OVHcloud + So you Start only, or `brands={['ks']}` for Kimsufi only). Defaults to `brands={['ovh']}` (the OVHcloud API on the EU/CA Developers hub; `version` defaults to `'v1'` if omitted), offering both EU and CA unless restricted with `regions` — e.g. `regions={["eu"]}` on a `brands={['sys']}` call shows only So you Start EU. Note `regions` is validated against a Kimsufi/So you Start-specific EU/CA set when `brands` includes `ks`/`sys`, kept separate from the OVHcloud regions so the two can diverge (e.g. if OVH later adds a third zone that Kimsufi/So you Start never will).
 
 ### Other components
 
@@ -425,23 +425,26 @@ To add a new key, edit [config/links.ts](config/links.ts) and add a row with one
 
 ### Zone-aware API links — `<ApiLink>` / `<CreateToken>`
 
-Links to the OVHcloud API depend on the reader's **commercial zone** (EU / CA), not the page locale — a locale-keyed `/links/` entry cannot express that, and a hardcoded `https://api.eu.ovhcloud.com/…` URL sends CA/APAC readers to an auth they cannot log in to. Use the zone-aware components instead (they follow the same zone selection as `<ManagerLink>`). Both are **globally registered — do not add an import**:
+Links to the OVHcloud API depend on the reader's **commercial zone** (EU / CA), not the page locale — a locale-keyed `/links/` entry cannot express that, and a hardcoded EU URL sends CA/APAC readers to the wrong zone's hub or sign-in page. Use the zone-aware components instead (they follow the same zone selection as `<ManagerLink>`). Both are **globally registered — do not add an import**:
 
 ```mdx
-<!-- Generic reference to the API / the API console -->
+<!-- Generic reference to the OVHcloud API: the zone's Developers hub home page -->
 You can also do this with <ApiLink>the OVHcloud API</ApiLink>.
 
-<!-- Console deep link: section, with custom link text -->
-All API routes used in this guide are in the <ApiLink section="/dedicated/nasha">*/dedicated/nasha* section of the API console</ApiLink>.
+<!-- A group of calls: the hub section named in words, the hub linked -->
+All API routes in this guide are in the *Storage & Backup › File Storage* section of the <ApiLink>OVHcloud API reference</ApiLink>.
 
-<!-- Console deep link: operation, as a normal inline link (tables, prose) -->
+<!-- One operation, as a normal inline link (tables, prose): the hub playground on that call -->
 Retrieve them with the <ApiLink section="/me" method="GET" route={"/me/logs/audit"}>audit log API call</ApiLink>.
 
 <!-- Token creation with pre-filled rights -->
 <CreateToken rights="GET=/*&POST=/*&PUT=/*&DELETE=/*">Generate OVHcloud API tokens</CreateToken>
 ```
 
-Without props, `<ApiLink>` targets the API gateway page (`https://api.{eu|ca}.ovhcloud.com/`), which links onward to the console — use that for any generic mention. Console links are only ever section/operation deep links via the props above; never hardcode a console URL. Do **not** use `/links/api` or `/links/console` — they are zone-blind and deprecated. **This is enforced at build time**: a hardcoded API root/console/createToken URL (or one of the deprecated keys) fails the build with a pointer to this section.
+- Without props, `<ApiLink>` targets the zone's Developers hub home page (`https://developers.{eu|ca}.ovhcloud.com/`) — use that for any generic mention.
+- With `route` + `method`, it opens the hub playground on that call; `section` is optional and narrows the offered zones, like `<Api>`.
+- The hub has no page per API section: name the section in words — the hub's own *Product › Section* label, English and italics in every locale — and link the hub without props. An OVHcloud `<ApiLink section>` without `route` falls back to the hub home and warns in dev.
+- Never hardcode a hub or console URL. Do **not** use `/links/api` or `/links/console` — they are zone-blind and deprecated. **This is enforced at build time**: a hardcoded API root, console root, Developers hub root or createToken URL (or one of the deprecated keys) fails the build with a pointer to this section.
 
 `<ApiLink>` also supports the same `brands`/`regions` props as `<Api>` (see [API endpoint blocks](#api-endpoint-blocks) above), for an inline link to a **Kimsufi / So you Start** endpoint instead of the OVHcloud API:
 
@@ -455,7 +458,7 @@ See <ApiLink brands={['sys']} regions={["eu"]} method="GET" route={"/dedicated/s
 
 Same rule as `<Api>`: drop `version` when `brands` doesn't include `ovh` (it has no effect and triggers a dev-only console warning), and `regions` is validated against the Kimsufi/So you Start EU/CA set, not the OVHcloud one.
 
-**EU and CA API schemas differ per route.** Before deep-linking an operation (with `<Api>` or `<ApiLink>`), check it exists in both `https://api.eu.ovhcloud.com/1.0/<section>.json` and `https://api.ca.ovhcloud.com/1.0/<section>.json` — a console deep link to an operation the zone doesn't have falls back to the section root. If only one zone has it, add `regions={["eu"]}` (renders a plain single-zone link). EU-only *products* (SMS, Email Pro, …) are restricted automatically — no prop needed.
+**EU and CA API schemas differ per route.** Before deep-linking an operation (with `<Api>` or `<ApiLink>`), check it exists in both `https://api.eu.ovhcloud.com/1.0/<section>.json` and `https://api.ca.ovhcloud.com/1.0/<section>.json` — the playground of a zone that lacks the operation says it is not in the API any more. If only one zone has it, add `regions={["eu"]}` (renders a plain single-zone link). EU-only *products* (SMS, Email Pro, …) are restricted automatically — no prop needed.
 
 Deliberate exceptions — keep these as plain URLs, do **not** convert to components:
 
@@ -466,13 +469,14 @@ Pick the component by what you are pointing at:
 
 | You want to reference… | Use | Not |
 |---|---|---|
-| The OVHcloud API / the console in general | `<ApiLink>` | hardcoded URLs, `/links/api\|console` |
+| The OVHcloud API in general | `<ApiLink>` | hardcoded URLs, `/links/api\|console` |
 | A **specific endpoint** the reader should call, as its own display element | `<Api version="v1" section="…" method="GET" route={"…"} />` after a full sentence ending in a colon | a mid-sentence pill; prose like "open the console and navigate to the `/dedicated/server` section in the left-hand menu" |
-| A **section or operation as an inline text link** (running prose, table cells) | `<ApiLink section="…" [method="GET" route={"…"}]>your link text</ApiLink>` | hardcoded `?section=` console URLs |
+| An **operation as an inline text link** (running prose, table cells) | `<ApiLink method="GET" route={"…"}>your link text</ApiLink>` | hardcoded hub or console URLs |
+| A **group of calls** (an API section) | the hub's *Product › Section* label in words + `<ApiLink>` | `<ApiLink section="…">` alone (the hub has no section pages) |
 | Either of the above, but on a **So you Start / Kimsufi** endpoint | add `brands={['sys', 'ks']}` (or `['sys']`/`['ks']`), drop `version` | hardcoded `kimsufi.com`/`soyoustart.com` console URLs |
 | Token creation with rights | `<CreateToken rights="…">` | hardcoded `createToken` URLs |
 
-Also skip "log in to the API console first" steps — the gateway and console are public pages, and the console offers authentication itself, both globally (the `Authentication` sidebar entry) and contextually on each operation. The sign-in mechanics are covered once in [First steps with the OVHcloud APIs](docs/en/guides/manage-and-operate/api/first-steps.mdx); do not repeat them per guide. See the [format reference §10/§10b](docs/en/internal/format-reference.mdx) for working examples of all three components.
+Also skip "log in first" steps — the Developers hub is public, and its playground offers sign-in on each call (**Log in with OVHcloud**). The sign-in mechanics are covered once in [First steps with the OVHcloud APIs](docs/en/guides/manage-and-operate/api/first-steps.mdx); do not repeat them per guide. See the [format reference §10/§10b](docs/en/internal/format-reference.mdx) for working examples of all three components.
 
 ### Plain external links
 

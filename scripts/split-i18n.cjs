@@ -23,7 +23,6 @@ const keyGroups = {
   'sidebar-common': (key) => {
     const commonKeys = [
       'sidebar.documentation',
-      'sidebar.apiReference',
       'sidebar.productChangelog',
       'sidebar.eLearning',
       'sidebar.migration',

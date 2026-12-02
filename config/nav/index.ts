@@ -1,3 +1,4 @@
+import { HUB_ORIGINS, type HubRegion } from '../developer-hub';
 import { REGION, regionConfig } from '../regions';
 
 // Supported locales
@@ -17,14 +18,6 @@ export const defaultLocale: Locale = regionConfig.defaultLocale as Locale;
 // that option and expects an array, so each entry carries its `role` and the
 // theme sorts them out (theme/components/Nav/hooks.tsx). Sub-entries live in
 // `menu`, not `items`, so Rspress leaves them alone.
-
-/** The Developers hub of each OVHcloud region (same routes on all three). */
-export const HUB_ORIGINS = {
-  eu: 'https://developers.eu.ovhcloud.com',
-  ca: 'https://developers.ca.ovhcloud.com',
-  us: 'https://developers.us.ovhcloud.com',
-} as const;
-export type HubRegion = keyof typeof HUB_ORIGINS;
 
 /** One entry of a tab's dropdown (title over a one-line description). */
 export interface NavMenuEntry {

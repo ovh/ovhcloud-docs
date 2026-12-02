@@ -3,9 +3,9 @@ import { visit } from 'unist-util-visit';
 import type { VFile } from 'vfile';
 import { externalLinks } from '../config/links';
 
-// Only the fully-migrated BARE forms are banned. Console deep links
-// (`?section=…` / `#/…`) are intentionally still allowed — they migrate in a
-// later phase; widen these patterns when that happens.
+// The BARE forms are banned: API roots, console roots, the Developers hub
+// root and the createToken pages — each has a zone-aware component. Deep links
+// (`?section=…`, `/playground?op=…`, `/reference/…`) are allowed.
 // Exported: scripts/lib/glossary.ts reuses these to reject API URLs in
 // glossary YAML definitions (invisible to this MDX-only plugin).
 export const FORBIDDEN_PATTERNS: {
@@ -13,6 +13,16 @@ export const FORBIDDEN_PATTERNS: {
   label: string;
   hint: string;
 }[] = [
+  {
+    regex: /^https:\/\/developers\.(?:eu|ca)\.ovhcloud\.com\/?$/i,
+    label: 'zone-hardcoded Developers hub URL',
+    hint: '<ApiLink>…</ApiLink>',
+  },
+  {
+    regex: /^https:\/\/api\.(?:eu|ca)\.ovhcloud\.com(?:\/console)?\/?$/i,
+    label: 'zone-hardcoded API root or console URL',
+    hint: '<ApiLink>…</ApiLink>',
+  },
   {
     regex: /^https:\/\/(?:eu|ca)\.api\.ovh\.com\/?$/i,
     label: 'zone-hardcoded API root URL',
