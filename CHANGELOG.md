@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026.12.02.2
+
+### Maintenance
+
+#### All regions
+- make the US team a code owner of the changelog
+
 ## 2026.12.02.1
 
 ### Documentation
