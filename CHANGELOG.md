@@ -9,7 +9,7 @@
 
 ### Documentation
 - EU: 10 guides across de, en, es, fr, it, pl, pt
-- US: 1 guides across en
+- US: 62 guides across en
 
 ## 2026.12.01.2
 
