@@ -147,7 +147,7 @@
             + [How to use the KVM console to access a VPS](bare-metal-cloud/vps/using-kvm-for-vps)
             + [OVHcloud VPS FAQ](bare-metal-cloud/vps/faq)
             + [How to order a VPS](bare-metal-cloud/vps/order-vps)
-            + [VPS - Management from the OVHcloud Control Panel](bare-metal-cloud/vps/understand-console)
+            + [VPS - Management from the OVHcloud Console](bare-metal-cloud/vps/understand-console)
             + [Upgrading your VPS configuration](bare-metal-cloud/vps/upgrading-configuration)
             + [Repartitioning a VPS after a storage upgrade](bare-metal-cloud/vps/upsize-partition)
             + [How to configure user accounts and root access on a server](bare-metal-cloud/dedicated-servers/configure-user-accounts-root-access-server)
