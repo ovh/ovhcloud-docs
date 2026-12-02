@@ -642,8 +642,8 @@
             + [How to access the NetBox API with a token](hosted-private-cloud/opcp/netbox-api-access)
             + [How to use Terraform](hosted-private-cloud/opcp/use-terraform)
             + [How to manage the OPCP configuration with opcp-cli](hosted-private-cloud/opcp/how-to-manage-configuration)
+            + [Backups on OPCP](hosted-private-cloud/opcp/backup-overview)
             + [How to update the backup S3 buckets](hosted-private-cloud/opcp/how-to-update-backup-s3-buckets)
-            + [How to back up the OPCP controller data](hosted-private-cloud/opcp/how-to-create-a-backup)
             + [How to upgrade OPCP](hosted-private-cloud/opcp/how-to-upgrade-opcp)
             + [How to reset OPCP](hosted-private-cloud/opcp/how-to-reset-opcp)
             + [How to restore OPCP from a backup](hosted-private-cloud/opcp/how-to-restore-backup)
@@ -660,6 +660,13 @@
             + [Compute and Block Storage](hosted-private-cloud-hosted-private-cloud-opcp-cloud-store-compute-block-storage)
                 + [Deploying and scaling Compute and Block Storage on OPCP](hosted-private-cloud/opcp/compute-block-storage-admin-console){label=Deploying and scaling Compute and Block Storage}
                 + [Using Compute and Block Storage on OPCP](hosted-private-cloud/opcp/compute-block-storage-cloud-console){label=Using Compute and Block Storage}
+            + [Object Storage](hosted-private-cloud-hosted-private-cloud-opcp-cloud-store-object-storage)
+                + [Deploying Object Storage on OPCP](hosted-private-cloud/opcp/object-storage-admin-console){label=Deploying Object Storage}
+                + [Using Object Storage on OPCP](hosted-private-cloud/opcp/object-storage-cloud-console){label=Using Object Storage}
+            + [Observability](hosted-private-cloud-hosted-private-cloud-opcp-cloud-store-observability)
+                + [Deploying the Observability service on OPCP](hosted-private-cloud/opcp/observability-admin-console){label=Deploying the Observability service}
+                + [Using the Observability service on OPCP](hosted-private-cloud/opcp/observability-cloud-console){label=Using the Observability service}
+                + [Sending and reading data with the OPCP Observability gateway](hosted-private-cloud/opcp/observability-gateway){label=Sending and reading data with the Observability gateway}
         + [Additional resources](hosted-private-cloud-hosted-private-cloud-opcp-additional-resources)
             + [OPCP Core compatibility matrix](hosted-private-cloud/opcp/opcp-compatibility-matrix)
             + [Object Storage features and specifications on OPCP](hosted-private-cloud/opcp/s3-opcp-limitations)
@@ -1001,7 +1008,7 @@
                     + [Object Storage - FAQ](storage-and-backup/object-storage/s3-faq){label=FAQ}
                     + [Cold Archive - FAQ](storage-and-backup/object-storage/cold-archive-faq)
                     + [Object Storage - Local Zones specifications](storage-and-backup/object-storage/s3-local-zones-limitations){label=Local Zones specifications}
-                    + [Object Storage - Compliancy](storage-and-backup/object-storage/s3-s3-compliancy){label=Compliance}
+                    + [Object Storage - S3 API compatibility](storage-and-backup/object-storage/s3-s3-compliancy){label=S3 API compatibility}
                     + [Object Storage - Technical Limitations](storage-and-backup/object-storage/s3-limitations){label=Technical Limitations}
                     + [Object Storage - Optimising Performance](storage-and-backup/object-storage/s3-performance-optimization){label=Optimising Performance}
                     + [Object Storage - Optimise the sending of your files to Object Storage](storage-and-backup/object-storage/s3-optimise-the-sending-of-your-files){label=Optimise the sending of your files to Object Storage}
@@ -1522,14 +1529,17 @@
         + [Lakehouse](products/public-cloud-data-analytics-lakehouse){landing=public-cloud/data-analytics/lakehouse/overview}
             + [Key concepts](public-cloud-data-analytics-lakehouse-key-concepts)
                 + [Lakehouse - Key concepts](public-cloud/data-analytics/lakehouse/lakehouse-concepts)
+                + [Lakehouse - Quotas and limits](public-cloud/data-analytics/lakehouse/lakehouse-quotas)
             + [Getting started](public-cloud-data-analytics-lakehouse-getting-started)
                 + [Lakehouse - Getting started](public-cloud/data-analytics/lakehouse/lakehouse-getting-started)
             + [Configuration](public-cloud-data-analytics-lakehouse-configuration)
                 + [Lakehouse - Managing access to your data](public-cloud/data-analytics/lakehouse/lakehouse-manage-access)
                 + [Lakehouse - Using a dedicated Compute Pool](public-cloud/data-analytics/lakehouse/lakehouse-compute-pools)
                 + [Lakehouse - Restricting network access](public-cloud/data-analytics/lakehouse/lakehouse-network-access)
+                + [Lakehouse - Managing table maintenance](public-cloud/data-analytics/lakehouse/lakehouse-table-maintenance)
             + [Tutorials](public-cloud-data-analytics-lakehouse-tutorials)
                 + [Lakehouse - Connecting your own tools](public-cloud/data-analytics/lakehouse/lakehouse-connect-tools)
+                + [Lakehouse - Using Iceberg format version 3](public-cloud/data-analytics/lakehouse/lakehouse-iceberg-v3)
         + [OpenSearch](products/public-cloud-data-analytics-opensearch){landing=public-cloud/data-analytics/analytics/landing-page-opensearch}
             + [Key concepts](public-cloud-data-analytics-opensearch-key-concepts)
                 + [Lifecycle policy for Analytics](public-cloud/data-analytics/analytics/lifecycle-policy)
@@ -2672,7 +2682,7 @@
                 + [Object Storage - FAQ](storage-and-backup/object-storage/s3-faq){label=FAQ}
                 + [Cold Archive - FAQ](storage-and-backup/object-storage/cold-archive-faq)
                 + [Object Storage - Local Zones specifications](storage-and-backup/object-storage/s3-local-zones-limitations){label=Local Zones specifications}
-                + [Object Storage - Compliancy](storage-and-backup/object-storage/s3-s3-compliancy){label=Compliance}
+                + [Object Storage - S3 API compatibility](storage-and-backup/object-storage/s3-s3-compliancy){label=S3 API compatibility}
                 + [Object Storage - Technical Limitations](storage-and-backup/object-storage/s3-limitations){label=Technical Limitations}
                 + [Object Storage - Optimising Performance](storage-and-backup/object-storage/s3-performance-optimization){label=Optimising Performance}
                 + [Object Storage - Optimise the sending of your files to Object Storage](storage-and-backup/object-storage/s3-optimise-the-sending-of-your-files){label=Optimise the sending of your files to Object Storage}

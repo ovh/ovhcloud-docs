@@ -1,1 +1,168 @@
-../../../../../en/guides/manage-and-operate/observability/logs-data-platform/kubernetes-fluent-bit.mdx
+---
+title: Enviar los logs de un clúster de Kubernetes a Logs Data Platform con Fluent Bit
+description: Todos los logs de sus pods en un mismo lugar
+lastUpdated: 2026-09-08
+---
+
+## Objetivo
+
+En este tutorial, aprenderá a recopilar los logs de los pods de un clúster de Kubernetes y a enviarlos a Logs Data Platform.
+
+[Kubernetes](https://kubernetes.io/) es el estándar de facto para gestionar aplicaciones en contenedores en las plataformas cloud. Es open source y dispone de un amplio ecosistema y de una comunidad en constante crecimiento. Sin embargo, una vez que sus contenedores están en producción en el cloud, debe poder supervisar su comportamiento. Cuantos más contenedores tenga, más difícil puede resultar navegar por los logs y tener una visión clara de lo que ocurre. ¿Cómo centralizar en un mismo lugar todos los logs de sus pods de Kubernetes y analizarlos fácilmente? Utilizando Logs Data Platform con la ayuda de Fluent Bit. [Fluent Bit](https://fluentbit.io/) es un procesador y forwarder de logs rápido y ligero. Es open source, está orientado al cloud y forma parte del ecosistema [Fluentd](https://www.fluentd.org/). Este tutorial le ayudará a configurarlo para Logs Data Platform; por supuesto, puede aplicarlo a nuestra [solución de Kubernetes totalmente gestionada](/links/public-cloud/kubernetes).
+
+## Requisitos
+
+Tenga en cuenta que, para realizar este tutorial, como mínimo debe:
+
+- [Haber activado su cuenta de Logs Data Platform.](/links/manage-operate/logs-data-platform-order)
+- [Haber creado al menos un flujo y obtenido su token.](/guides/manage-and-operate/observability/logs-data-platform/getting-started-quick-start)
+- Disponer de un clúster de Kubernetes operativo con algunos pods que ya escriban sus logs en stdout.
+- Disponer de 15 minutos.
+
+## Preparación
+
+Antes de empezar este tutorial, es importante entender cómo vamos a desplegar Fluent Bit. La configuración de Fluent Bit será similar a la que puede encontrar en la [documentación oficial](https://docs.fluentbit.io/manual/installation/downloads). Fluent Bit se desplegará como *DaemonSet* en cada nodo del clúster de Kubernetes, mediante una [instalación con Helm](https://helm.sh). Helm es un gestor de paquetes para Kubernetes que puede simplificar el despliegue de aplicaciones en Kubernetes. Por defecto, Fluent Bit leerá, analizará y enviará cada log de cada pod de su clúster. También enriquecerá cada log con valiosos metadatos, como el nombre y el identificador del pod, el nombre y los identificadores del contenedor, las etiquetas y las anotaciones. Como se indica en la documentación de Fluent Bit, un filtro de Kubernetes integrado utilizará la API de Kubernetes para recopilar parte de esta información. Esta configuración se ha probado con Kubernetes 1.30 y la imagen de Fluent Bit 2.2.2.
+
+## Procedimiento
+
+Configuraremos Fluent Bit siguiendo estos pasos:
+
+- Crear el namespace logging en el que se alojará el despliegue de Fluent Bit.
+- Definir los valores de Helm que se utilizarán en la configuración de Fluent Bit.
+- Instalar el DaemonSet con Helm para iniciar Fluent Bit.
+
+### Namespace
+
+Ejecute el siguiente comando para crear el namespace de Fluent Bit:
+
+```bash
+kubectl create namespace logging
+```
+
+### Configuración
+
+Una vez creado el namespace, podemos pasar a los siguientes pasos: definir un secret para el valor `X-OVH-TOKEN` del token de su flujo.
+
+#### Creación del secret que contiene el token
+
+Existen varios métodos para crear un secret en Kubernetes. Para ser concisos, utilizaremos la versión en una sola línea de la creación del secret.
+
+```bash
+kubectl --namespace logging create secret generic ldp-token --from-literal=ldp-token=<your-token-value>
+```
+
+Creamos un secret *ldp-token* con una única clave, llamada *ldp-token*, cuyo valor es el de nuestro token. Sustituya el valor *your-token-value* por el de su token.
+
+#### Valores de Helm
+
+La instalación mediante Helm se describe en la [documentación de Fluent Bit](https://docs.fluentbit.io/manual/installation/downloads). Personalizaremos los valores utilizados por la instalación con Helm para modificar la configuración de Fluent Bit antes de su despliegue.
+
+Los valores por defecto del archivo de configuración del paquete Helm se encuentran aquí: [https://github.com/fluent/helm-charts/blob/main/charts/fluent-bit/values.yaml](https://github.com/fluent/helm-charts/blob/main/charts/fluent-bit/values.yaml).
+
+Para ser concisos, solo detallaremos la parte en la que modificamos los valores por defecto. Asegúrese de consultar los valores por defecto de todo el archivo para adaptarlo a su configuración de Kubernetes.
+
+Busque la configuración *env:* en el archivo y añada los siguientes valores para utilizar su secret como variable de entorno.
+
+```yaml
+env:
+  - name: FLUENT_LDP_TOKEN
+    valueFrom:
+      secretKeyRef:
+        name: ldp-token
+        key: ldp-token
+```
+
+Ahora debemos añadir varios filtros para añadir el token y formatear los registros de logs para la salida GELF de Fluent Bit.
+
+```yaml
+config:
+  filters: |
+    [FILTER]
+        Name kubernetes
+        Match kube.*
+        Merge_Log On
+        Keep_Log Off
+        K8S-Logging.Parser On
+        K8S-Logging.Exclude On
+
+    [FILTER]
+        Name record_modifier
+        Match *
+        Record X-OVH-TOKEN ${FLUENT_LDP_TOKEN}
+
+    [FILTER]
+        Name nest
+        Match *
+        Wildcard pod_name
+        Operation lift
+        Nested_under kubernetes
+        Add_prefix kubernetes_
+
+    [FILTER]
+        Name modify
+        Match *
+        Copy kubernetes_pod_name host
+
+    [FILTER]
+        Name modify
+        Match *
+        Add log "none"
+```
+
+- El primer filtro analiza los mensajes entrantes y añade todos los metadatos (pod, contenedor, imágenes).
+- El segundo filtro añade el `X-OVH-TOKEN` utilizando la variable de entorno que hemos configurado anteriormente.
+- El tercer filtro garantiza que todos los metadatos de Kubernetes se aplanan en el primer nivel del registro, para poder utilizarlos como campos.
+- El cuarto filtro copia el nombre del pod en la clave **host**, para que este valor se indique correctamente. Puede utilizar aquí cualquier otro valor de metadatos que se ajuste a sus necesidades.
+- El último filtro garantiza que siempre haya un valor para el campo log. Este campo se utilizará como clave *short_message* para la salida GELF y, por lo tanto, no puede estar vacío. Algunos programas pueden colocar sus mensajes de logs en un campo distinto de *log*. Esto evitará que esos mensajes de logs se pierdan.
+
+Ahora podemos indicar la configuración de salida que enviará los logs a Logs Data Platform en formato GELF. Añádala bajo la misma clave `config:` que el bloque `filters:` anterior.
+
+```yaml
+  outputs: |
+    [OUTPUT]
+        Name gelf
+        Match kube.*
+        Host graX.logs.ovh.com
+        Port 12202
+        Mode tls
+        tls On
+        Compress False
+        Gelf_Short_Message_Key log
+```
+
+En esta [configuración de salida GELF](https://docs.fluentbit.io/manual/data-pipeline/outputs/gelf), utilizamos la dirección **graX.logs.ovh.com**. Sustitúyala por la dirección real de su cuenta de Logs Data Platform. El puerto utilizado es el de GELF y *tls* está activado. Tenga en cuenta que *Gelf_Short_Message_Key* tiene el valor **log**, ya que ahí es donde se encuentra el campo de log principal de Kubernetes.
+
+### Iniciar Fluent Bit
+
+En primer lugar, debe añadir el repositorio de Helm con el siguiente comando:
+
+```bash
+helm repo add fluent https://fluent.github.io/helm-charts
+```
+
+A continuación, utilice el siguiente comando helm para desplegar Fluent Bit en su plataforma:
+
+```bash
+helm upgrade --install --namespace logging  -f values.yaml fluent-bit fluent/fluent-bit
+```
+
+**values.yaml** es el archivo que contiene la configuración modificada.
+
+Compruebe que los pods funcionan correctamente con el comando:
+
+```bash
+kubectl get pods --namespace logging
+```
+
+Ahora puede acceder a la interfaz del flujo para comprobar que sus logs están correctamente estructurados.
+
+<img className="thumbnail" alt="Flujo de Graylog que muestra una entrada de log de Kubernetes con sus metadatos en campos separados" src="/images/manage-and-operate/observability/logs-data-platform/ingestion-kubernetes-fluent-bit/kube_graylog.png" loading="lazy" />
+
+La actividad de su clúster de Kubernetes queda ahora registrada por completo en un mismo lugar.
+
+## Más información
+
+- Para empezar: [Primeros pasos](/guides/manage-and-operate/observability/logs-data-platform/getting-started-quick-start)
+- Documentación: [Guías](/guides/manage-and-operate/observability/logs-data-platform/landing-page-logs-data-platform)
+- Crear una cuenta: [¡Pruébelo!](/links/manage-operate/ldp)
+- Hub comunitario: [comunidad de usuarios](/links/community)

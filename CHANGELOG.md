@@ -1,9 +1,59 @@
 # Changelog
 
-## 2026.12.01
+## 2026.12.02
+
+### Fixes
+
+#### EU
+- **home:** translate the explore cards in DE, ES, IT, PL and PT
 
 ### Documentation
-- EU: 48 guides across de, en, es, fr, it, pl, pt
+- EU: 11 guides across de, en, es, fr, it, pl, pt
+- US: 62 guides across en
+
+## 2026.12.01.2
+
+### Fixes
+
+#### All regions
+- **sidebar:** make the US Network copies identical
+
+### Documentation
+- EU: 1 guides across it
+- US: 2 guides across en
+
+## 2026.12.01.1
+
+### Features
+
+#### EU
+- **nasha:** update faq and guides (#1346)
+
+### Fixes
+
+#### All regions
+- **deps:** refresh react-router to 7.18.5 in the lockfile
+- **scripts:** make page:create and page:delete edit index.md
+
+### Documentation
+- EU: 332 guides across de, en, es, fr, it, pl, pt
+
+## 2026.12.01
+
+### Fixes
+
+#### All regions
+- **scripts:** make page:create and page:delete edit index.md
+- **chatbot:** load the AI assistant module from docs.ovhcloud.com
+
+### Maintenance
+
+#### All regions
+- **deps-dev:** bump glob from 13.0.6 to 14.0.6
+
+### Documentation
+- EU: 664 guides across de, en, es, fr, it, pl, pt
+- US: 9 guides across en
 
 ## 2026.11.30
 
