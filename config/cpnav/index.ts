@@ -141,6 +141,7 @@ import { publiccloudUsersRoles } from './keys/publiccloud-users-roles';
 import { publiccloudUsersRolesConsole } from './keys/publiccloud-users-roles-console';
 import { publiccloudVolumeSnapshot } from './keys/publiccloud-volume-snapshot';
 import { publiccloudVolumeSnapshotConsole } from './keys/publiccloud-volume-snapshot-console';
+import { securityCloudHsmConsole } from './keys/security-cloud-hsm-console';
 import { securityKms } from './keys/security-kms';
 import { securityKmsConsole } from './keys/security-kms-console';
 import { securitySecretManager } from './keys/security-secret-manager';
@@ -364,6 +365,7 @@ export const CPNAV_KEYS: Record<string, CpNavKey> = {
   'iam-policies-console': iamPoliciesConsole,
   'iam-tag-management': iamTagManagement,
   'iam-tag-management-console': iamTagManagementConsole,
+  'security-cloud-hsm-console': securityCloudHsmConsole,
   'security-kms': securityKms,
   'security-kms-console': securityKmsConsole,
   'security-secret-manager': securitySecretManager,
@@ -405,6 +407,7 @@ export const CPNAV_KEYS: Record<string, CpNavKey> = {
 export const CPNAV_SETS: string[][] = [
   ['iam-policies', 'security-kms'],
   ['iam-policies-console', 'security-kms-console'],
+  ['iam-policies-console', 'security-cloud-hsm-console'],
   ['web-email-pro', 'web-exchange'],
   ['web-email-pro', 'web-mx-plan', 'web-exchange'],
   ['web-mx-plan', 'web-zimbra', 'web-email-pro', 'web-exchange'],
