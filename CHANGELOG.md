@@ -8,6 +8,7 @@
 - make the US team a code owner of the changelog
 
 ### Documentation
+- EU: 21 guides across de, en, es, fr, it, pl, pt
 - US: 1 guides across en
 
 ## 2026.12.02.1
