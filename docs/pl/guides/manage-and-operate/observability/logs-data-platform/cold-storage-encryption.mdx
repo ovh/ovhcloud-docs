@@ -1,1 +1,288 @@
-../../../../../en/guides/manage-and-operate/observability/logs-data-platform/cold-storage-encryption.mdx
+---
+title: Szyfrowanie archiwów logów
+description: Zabezpiecz logi przechowywane w cold storage, szyfrując je swoim kluczem publicznym PGP
+lastUpdated: 2023-03-10
+---
+
+## Wprowadzenie
+
+Dzięki [funkcji Cold Storage](/guides/manage-and-operate/observability/logs-data-platform/archive-cold-storage) możesz generować codzienne archiwa strumieni logów.
+
+Ponadto możesz zabezpieczyć te archiwa, szyfrując je jednym lub kilkoma swoimi kluczami publicznymi PGP. Tylko właściciel kluczy prywatnych będzie mógł odszyfrować archiwa i wyświetlić ich zawartość.
+
+## Wymagania początkowe
+
+Oto czego potrzebujesz na początek:
+
+- Strumień z włączonym cold storage. Aby go skonfigurować, możesz skorzystać z [samouczka dotyczącego Cold Storage](/guides/manage-and-operate/observability/logs-data-platform/archive-cold-storage).
+- Istniejąca para kluczy PGP lub maszyna z programem `gpg`, aby wygenerować nową parę kluczy PGP.
+
+## W praktyce
+
+### Uzyskanie klucza publicznego PGP
+
+Przede wszystkim potrzebujesz pary kluczy PGP. Możesz użyć istniejącej pary kluczy lub utworzyć nową. Oba przypadki zostały opisane poniżej.
+Jedyne ograniczenia, jakie nakładamy na tę parę kluczy, to:
+
+- użycie RSA 4096 lub ECC z krzywą Curve 25519 jako algorytmu klucza publicznego
+- klucz nie może mieć daty wygaśnięcia
+
+:::warning
+OVHcloud potrzebuje wyłącznie Twojego klucza **publicznego**.
+Nigdy nie udostępniaj swojego klucza **prywatnego**
+i żaden pracownik OVHcloud nigdy nie powinien prosić Cię o Twój klucz prywatny.
+:::
+
+
+#### Uzyskanie istniejącego klucza publicznego PGP
+
+Jeśli masz już pary kluczy PGP, możesz wyświetlić ich listę za pomocą następującego polecenia:
+
+```bash
+$ gpg --list-secret-keys
+-----------------------
+sec   ed25519 2023-03-07 [SC]
+      448940C5335D1D278788F4AF67336C97696A1BE0
+uid           [ultimate] John Smith <john@smith.org>
+ssb   cv25519 2023-03-07 [E]
+
+sec   rsa3072 2023-03-07 [SC] [expires: 2025-03-06]
+      A742F6D3566178F008066E252BE29904DDDA4BA1
+uid           [ultimate] Robert Dupont <robert@dupont.org>
+ssb   rsa3072 2023-03-07 [E] [expires: 2025-03-06]
+```
+
+Mamy tu dwie pary kluczy:
+
+- Jedna dla `John Smith <john@smith.org>`, o odcisku `448940C5335D1D278788F4AF67336C97696A1BE0`, która jest kluczem EdDSA/ECDH (`ed25519`/`cv25519`) i nie ma daty wygaśnięcia
+    - **Ten klucz może być używany do szyfrowania Cold Storage**
+- Jedna dla `Robert Dupont <robert@dupont.org>`, o odcisku `A742F6D3566178F008066E252BE29904DDDA4BA1`, która jest kluczem RSA 3072 i wygasa `2025-03-06`
+    - **Ten klucz NIE może być używany do szyfrowania Cold Storage**, ponieważ używa RSA < 4096 i ma datę wygaśnięcia
+
+Po zidentyfikowaniu klucza spełniającego nasze wymagania możesz wyeksportować klucz **publiczny** w formacie ASCII armored za pomocą następującego polecenia, podając jego odcisk:
+
+```bash
+# Zastąp poniższy odcisk odciskiem swojego klucza
+$ gpg --armor --export 448940C5335D1D278788F4AF67336C97696A1BE0
+-----BEGIN PGP PUBLIC KEY BLOCK-----
+
+mDMEZAcgExYJKwYBBAHaRw8BAQdA+ACpD0sj4ya5/7IopmIX4HrI1sJ39fdocVUk
+eVNb31q0F0pvaG4gRG9lIDxqb2huQGRvZS5vcmc+iJAEExYIADgWIQREiUDFM10d
+J4eI9K9nM2yXaWob4AUCZAcgEwIbAwULCQgHAgYVCgkICwIEFgIDAQIeAQIXgAAK
+CRBnM2yXaWob4GRdAP98V0ZmBjnbOeCQRyKH38sfIsKA0ZBGW8XCmIkDKyZncgEA
+nLlK6SE9hB4IwH7Lye6AsVVln1PzATxvOlaGvSVsZAC4OARkByATEgorBgEEAZdV
+AQUBAQdALW8glISzpnR23SCIjHbD40BlXzscOMDAT5tDOVdX7nADAQgHiHgEGBYI
+ACAWIQREiUDFM10dJ4eI9K9nM2yXaWob4AUCZAcgEwIbDAAKCRBnM2yXaWob4E7O
+APsEXA/I3iRWPw5qgH5Kpj72LTtrQn4l6ALt1JFxlMpbPwEAoEJAVPD+Cwa+3BJT
+JX2+PZIPN0uhQdsvvF52tQFhags=
+=htfS
+-----END PGP PUBLIC KEY BLOCK-----
+```
+
+Jeśli żadna z istniejących par kluczy nie jest zgodna, wygeneruj nową w sposób opisany poniżej.
+
+#### Generowanie nowego klucza publicznego PGP
+
+Upewnij się, że masz zainstalowany GnuPG/`gpg` w wersji >= 2.1.x:
+
+```bash
+$ gpg --version
+gpg (GnuPG) 2.2.27
+```
+
+Teraz wygenerujemy nową parę kluczy. W tym przykładzie będzie to EdDSA/ECDH z krzywą Curve 25519:
+
+```bash
+$ gpg --expert --full-gen-key
+gpg (GnuPG) 2.2.27; Copyright (C) 2021 Free Software Foundation, Inc.
+This is free software: you are free to change and redistribute it.
+There is NO WARRANTY, to the extent permitted by law.
+
+Please select what kind of key you want:
+   (1) RSA and RSA (default)
+   (2) DSA and Elgamal
+   (3) DSA (sign only)
+   (4) RSA (sign only)
+   (7) DSA (set your own capabilities)
+   (8) RSA (set your own capabilities)
+   (9) ECC and ECC
+  (10) ECC (sign only)
+  (11) ECC (set your own capabilities)
+  (13) Existing key
+  (14) Existing key from card
+Your selection? 9
+
+Please select which elliptic curve you want:
+   (1) Curve 25519
+   (3) NIST P-256
+   (4) NIST P-384
+   (5) NIST P-521
+   (6) Brainpool P-256
+   (7) Brainpool P-384
+   (8) Brainpool P-512
+   (9) secp256k1
+Your selection? 1
+
+Please specify how long the key should be valid.
+         0 = key does not expire
+      <n>  = key expires in n days
+      <n>w = key expires in n weeks
+      <n>m = key expires in n months
+      <n>y = key expires in n years
+Key is valid for? (0) 0
+Key does not expire at all
+
+Is this correct? (y/N) y
+
+GnuPG needs to construct a user ID to identify your key.
+
+Real name: Roberto Cruz
+Email address: roberto@cruz.org
+Comment:
+You selected this USER-ID:
+    "Roberto Cruz <roberto@cruz.org>"
+
+Change (N)ame, (C)omment, (E)mail or (O)kay/(Q)uit? O
+
+We need to generate a lot of random bytes. It is a good idea to perform
+some other action (type on the keyboard, move the mouse, utilize the
+disks) during the prime generation; this gives the random number
+generator a better chance to gain enough entropy.
+
+gpg: /root/.gnupg/trustdb.gpg: trustdb created
+gpg: key A7109E653C115379 marked as ultimately trusted
+gpg: directory '/root/.gnupg/openpgp-revocs.d' created
+gpg: revocation certificate stored as '/root/.gnupg/openpgp-revocs.d/E9136DAF94BD3D708C855124A7109E653C115379.rev'
+public and secret key created and signed.
+
+pub   ed25519 2023-03-07 [SC]
+      E9136DAF94BD3D708C855124A7109E653C115379
+uid                      Roberto Cruz <roberto@cruz.org>
+sub   cv25519 2023-03-07 [E]
+```
+
+:::info
+Gdy pojawi się prośba o wybranie hasła (passphrase), możesz je ustawić lub pozostawić puste, aby nie używać hasła.
+Jeśli zdecydujesz się użyć hasła, przechowuj je w menedżerze haseł, ponieważ będzie potrzebne do odszyfrowania archiwów.
+:::
+
+
+Gratulacje, Twój klucz został wygenerowany. Możesz teraz wyeksportować klucz **publiczny** w formacie ASCII armored za pomocą następującego polecenia:
+
+```bash
+# Zastąp poniższy odcisk odciskiem wyświetlonym na końcu generowania klucza
+$ gpg --armor --export E9136DAF94BD3D708C855124A7109E653C115379
+-----BEGIN PGP PUBLIC KEY BLOCK-----
+
+mDMEZAdOeBYJKwYBBAHaRw8BAQdA4/+zX/akDj2XhCGJkz/74Lm7AgGhQRjbLDQC
+ihXtT7+0H1JvYmVydG8gQ3J1eiA8cm9iZXJ0b0BjcnV6Lm9yZz6IkAQTFggAOBYh
+BOkTba+UvT1wjIVRJKcQnmU8EVN5BQJkB054AhsDBQsJCAcCBhUKCQgLAgQWAgMB
+Ah4BAheAAAoJEKcQnmU8EVN5zZwBAPE+8SHd1EvwjO93X5bbK8s+i32sLRJiLWFL
+mcWW3iNMAQC/uCy7SY2qOgpEqVLF4iuorNDUzq1/AhDP2MEN0NJ4Cbg4BGQHTngS
+CisGAQQBl1UBBQEBB0BY48MSzHgsbQ+BktFYbBDPfDJcpFFpmlf3JqFWKW0HXgMB
+CAeIeAQYFggAIBYhBOkTba+UvT1wjIVRJKcQnmU8EVN5BQJkB054AhsMAAoJEKcQ
+nmU8EVN5ACIA/j181OuDj8P963Z6zj/VHj1jWDf/KzjtSajyHAbqFydfAQCpr7f+
+aMinMlgU3tTxxr1HuldFrFXKcNxfsgdsWNtCBA==
+=M7xS
+-----END PGP PUBLIC KEY BLOCK-----
+```
+
+### Rejestracja klucza publicznego PGP na koncie Logs Data Platform
+
+Na stronie głównej usługi Logs Data Platform, w lewym dolnym rogu, znajdziesz panel `Konfiguracja`. W tym panelu, w wierszu `Klucze do szyfrowania PGP`, kliknij przycisk <code className="action">...</code>, a następnie <code className="action">Zmień</code>:
+
+<img className="thumbnail" alt="Strona główna" src="/images/manage-and-operate/observability/logs-data-platform/archive-cold-storage-encryption/home.png" loading="lazy" />
+
+Przejdziesz na stronę `Klucze do szyfrowania PGP`, na której możesz zarządzać swoimi kluczami.
+Na tej stronie możesz dodawać i usuwać klucze do szyfrowania PGP oraz wyświetlać ich szczegóły. Możesz tu również sprawdzić, ile archiwów zostało zaszyfrowanych danym kluczem.
+
+Być może zobaczysz tu klucze o nazwie `LDP Recovery key <cluster name>`, których nie dodałeś samodzielnie. Klucze LDP Recovery omówimy w dalszej części tej dokumentacji.
+
+<img className="thumbnail" alt="Strona główna kluczy PGP" src="/images/manage-and-operate/observability/logs-data-platform/archive-cold-storage-encryption/pgp_home.png" loading="lazy" />
+
+Aby zarejestrować klucz publiczny PGP na koncie Logs Data Platform, kliknij przycisk <code className="action">Dodaj klucz do szyfrowania PGP</code>.
+Przejdziesz do formularza, w którym musisz wypełnić trzy pola:
+
+- **Nazwa**: nazwa wyświetlana tego klucza publicznego PGP w systemach OVHcloud. Może być taka sama jak UID Twojego klucza PGP (zazwyczaj `Imię Nazwisko <e-mail>`), ale może też być zupełnie inna. Ponieważ jest to tylko nazwa wyświetlana, wpisz to, co jest dla Ciebie istotne.
+- **Fingerprint**: odcisk Twojego klucza PGP w 40-znakowej wersji szesnastkowej. W powyższym przykładzie, w którym wygenerowaliśmy nowy klucz, jest to `E9136DAF94BD3D708C855124A7109E653C115379`.
+- **Treść**: zawartość Twojego klucza **publicznego** PGP w formacie ASCII armored. Skopiuj i wklej tutaj cały blok zaczynający się od `-----BEGIN PGP PUBLIC KEY BLOCK-----` i kończący się na `-----END PGP PUBLIC KEY BLOCK-----`.
+
+Chociaż odcisk można wywnioskować z zawartości klucza publicznego PGP, prosimy o podanie obu wartości, abyśmy mieli 100% pewności, że dodajesz właściwy klucz.
+
+<img className="thumbnail" alt="Dodawanie nowego klucza PGP" src="/images/manage-and-operate/observability/logs-data-platform/archive-cold-storage-encryption/add_key.png" loading="lazy" />
+
+Następnie kliknij <code className="action">Zapisz</code>.
+
+Jeśli z kluczem publicznym jest coś nie tak (nieobsługiwany algorytm, niezgodność między odciskiem a zawartością klucza itp.), wyświetli się szczegółowy komunikat o błędzie.
+
+### Aktualizacja konfiguracji Cold Storage strumienia w celu użycia szyfrowania
+
+Po dodaniu klucza publicznego PGP do konta Logs Data Platform możesz używać go w konfiguracjach cold storage swoich strumieni.
+
+W tym celu przejdź do zakładki `Strumień danych`, wybierz strumień, dla którego chcesz włączyć szyfrowanie cold storage, kliknij przycisk <code className="action">...</code>, a następnie kliknij <code className="action">Zmień</code>.
+
+- Upewnij się, że opcja `Aktywuj długoterminowe przechowywanie` jest zaznaczona. Informacje o każdym z jej pól znajdziesz w dokumentacji [funkcji Cold Storage](/guides/manage-and-operate/observability/logs-data-platform/archive-cold-storage).
+- Zaznacz opcję `Szyfruj archiwa za pomocą moich kluczy do szyfrowania PGP`
+- Wybierz każdy klucz do szyfrowania PGP, którym ma zostać zaszyfrowane archiwum
+- Kliknij <code className="action">Zapisz</code>
+
+<img className="thumbnail" alt="Aktualizacja konfiguracji strumienia" src="/images/manage-and-operate/observability/logs-data-platform/archive-cold-storage-encryption/update_stream.png" loading="lazy" />
+
+Każde archiwum utworzone przez ten strumień zostanie zaszyfrowane wybranymi kluczami (pamiętaj, że archiwa są tworzone 2 dni po wysłaniu logów).
+
+:::info
+Dla danego strumienia możesz wybrać maksymalnie pięć swoich kluczy szyfrowania (klucze LDP Recovery nie wliczają się do tych pięciu kluczy).
+Ten sam klucz szyfrowania może być używany w kilku konfiguracjach cold storage.
+:::
+
+
+### Sprawdzenie, którym kluczem zostało zaszyfrowane dane archiwum
+
+W zakładce `Strumień danych` możesz sprawdzić, ile archiwów istnieje dla każdego strumienia. W przypadku strumienia, który ma archiwa, kliknij przycisk <code className="action">...</code>, a następnie kliknij <code className="action">Archiwa</code>.
+
+<img className="thumbnail" alt="Lista archiwów" src="/images/manage-and-operate/observability/logs-data-platform/archive-cold-storage-encryption/archives.png" loading="lazy" />
+
+Na tej liście archiwów widoczna jest kolumna `Klucze do szyfrowania PGP`.
+
+- jeśli widnieją w niej nazwy kluczy, oznacza to, że archiwum jest zaszyfrowane tymi kluczami
+- jeśli nie widnieje w niej żadna nazwa klucza, oznacza to, że archiwum w ogóle nie jest zaszyfrowane
+
+#### Pobieranie i odszyfrowywanie archiwów
+
+Gdy zaszyfrowane archiwa będą dostępne, możesz je pobrać, [korzystając z tego samouczka](/guides/manage-and-operate/observability/logs-data-platform/archive-cold-storage#pobieranie-archiwów).
+Aby odszyfrować dane archiwum, użyj `gpg` na maszynie, na której znajduje się Twój klucz prywatny:
+
+```bash
+$ ls
+2022-11-15.zst.pgp
+
+$ gpg --output 2022-11-15.zst --decrypt 2022-11-15.zst.pgp
+gpg: encrypted with 4096-bit RSA key, ID 97B70793B8270D80, created 2022-05-10
+      "John Smith <john.smith@corp.acme.org>"
+
+$ ls
+2022-11-15.zst  2022-11-15.zst.pgp
+```
+
+### Klucz LDP Recovery
+
+Archiwa Twojego strumienia są teraz szyfrowane Twoimi kluczami publicznymi PGP i tylko właściciel powiązanych kluczy prywatnych może je odszyfrować.
+
+Co jednak, jeśli utracisz dostęp do kluczy prywatnych lub do hasła? W takim przypadku nie będziesz już w stanie odszyfrować archiwów ani wyświetlić ich zawartości.
+
+Aby uniknąć takiej sytuacji, udostępniamy `LDP Recovery Keys`. Są to również klucze publiczne PGP, których możesz używać w konfiguracji cold storage, ale których klucze prywatne należą do OVHcloud. Jeśli więc zdecydujesz się używać `LDP Recovery Keys` oprócz własnych kluczy i utracisz dostęp do swoich kluczy prywatnych, zespoły OVHcloud nadal będą mogły odszyfrować Twoje archiwa, ponownie zaszyfrować je Twoimi nowymi kluczami i przesłać Ci te ponownie zaszyfrowane archiwa.
+
+Pamiętaj, że jest to funkcja opcjonalna (opt-in): aby z niej skorzystać, musisz wyraźnie wybrać `LDP Recovery Key` w konfiguracji cold storage strumienia.
+
+#### Zlecenie OVHcloud odzyskania zaszyfrowanego archiwum
+
+Jeśli wystąpi opisana powyżej sytuacja (utraciłeś klucz prywatny, ale archiwum jest również zaszyfrowane kluczem `LDP Recovery Key`), musisz [skontaktować się z pomocą techniczną OVHcloud](/links/support-contact). Utwórz zgłoszenie i podaj dokładnie nazwę swojej usługi Logs Data Platform, nazwę strumienia i nazwę archiwum. Musisz również podać nowy klucz do szyfrowania PGP (klucz, który został już dodany do Twojego konta Logs Data Platform).
+
+Zespół Logs Data Platform zajmie się następnie Twoim zgłoszeniem.
+
+## Sprawdź również
+
+- Pierwsze kroki: [Szybki start](/guides/manage-and-operate/observability/logs-data-platform/getting-started-quick-start)
+- Dokumentacja: [Przewodniki](/guides/manage-and-operate/observability/logs-data-platform/landing-page-logs-data-platform)
+- Utwórz konto: [Wypróbuj!](/links/manage-operate/logs-data-platform-order)
+- Dołącz do [grona naszych użytkowników](/links/community).
