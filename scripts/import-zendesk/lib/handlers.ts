@@ -3,8 +3,8 @@
  * this repo already uses.
  *
  * The Zendesk US content shares its authoring conventions with the EU content
- * that `scripts/migrate/parsers/` migrated from Pelican, so the targets here are
- * the same ones those parsers emit: `:::info`, `:::warning`, `<details>`,
+ * that was migrated from Pelican, so the targets here are the same ones that
+ * migration emitted: `:::info`, `:::warning`, `<details>`,
  * `<Tabs>/<Tab>`. That is what makes the mapping deterministic rather than a
  * generic HTML-to-Markdown guess.
  *
