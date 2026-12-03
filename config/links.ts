@@ -1,4 +1,4 @@
-// Generated once by scripts/convert-links.ts at migration time (source gone);
+// Generated once at migration time (source gone);
 // hand-maintained since. Keys resolve per language, not subsidiary/zone.
 import type { Locale } from './shared';
 
