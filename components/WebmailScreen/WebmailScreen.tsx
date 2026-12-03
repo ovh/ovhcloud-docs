@@ -203,14 +203,15 @@ const STRINGS: Record<Ui, Record<string, Record<string, string | null>>> = {
       pl: 'Potwierdź nowe hasło:',
       pt: 'Confirme a nova palavra-passe:',
     },
-    'Enter your current password, type a new password, and then type it again to confirm it.': {
-      fr: 'Saisissez votre mot de passe actuel ainsi qu’un nouveau mot de passe, puis entrez à nouveau ce dernier pour confirmation.',
-      de: 'Geben Sie das aktuelle Kennwort und dann ein neues Kennwort ein. Geben Sie das neue Kennwort anschließend zur Bestätigung ein weiteres Mal ein.',
-      es: 'Introduzca la contraseña actual, escriba una nueva contraseña y escríbala de nuevo para confirmarla.',
-      it: 'Immetti la password corrente, digita la nuova password e quindi digitala di nuovo per confermarla.',
-      pl: 'Podaj bieżące hasło, później wpisz nowe, po czym powtórz je w celu potwierdzenia.',
-      pt: 'Introduza a sua palavra-passe atual, introduza uma palavra-passe nova e, em seguida, escreva-a novamente para a confirmar.',
-    },
+    'Enter your current password, type a new password, and then type it again to confirm it.':
+      {
+        fr: 'Saisissez votre mot de passe actuel ainsi qu’un nouveau mot de passe, puis entrez à nouveau ce dernier pour confirmation.',
+        de: 'Geben Sie das aktuelle Kennwort und dann ein neues Kennwort ein. Geben Sie das neue Kennwort anschließend zur Bestätigung ein weiteres Mal ein.',
+        es: 'Introduzca la contraseña actual, escriba una nueva contraseña y escríbala de nuevo para confirmarla.',
+        it: 'Immetti la password corrente, digita la nuova password e quindi digitala di nuovo per confermarla.',
+        pl: 'Podaj bieżące hasło, później wpisz nowe, po czym powtórz je w celu potwierdzenia.',
+        pt: 'Introduza a sua palavra-passe atual, introduza uma palavra-passe nova e, em seguida, escreva-a novamente para a confirmar.',
+      },
     'Display name': {
       fr: 'Nom d’affichage',
       de: 'Anzeigename',
@@ -513,11 +514,13 @@ function OwaGearMenu({ target }: { target: string }) {
             </span>
           ))}
           <span className="wms__owa-sep" />
-          {only(t, ['Offline settings#menu', 'Change theme#menu']).map(([k, v]) => (
-            <span key={k} className="wms__owa-item">
-              {v}
-            </span>
-          ))}
+          {only(t, ['Offline settings#menu', 'Change theme#menu']).map(
+            ([k, v]) => (
+              <span key={k} className="wms__owa-item">
+                {v}
+              </span>
+            ),
+          )}
           <span className="wms__owa-item wms__lit">{target}</span>
         </div>
       </div>
