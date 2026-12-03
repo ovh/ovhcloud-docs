@@ -1,5 +1,22 @@
 # Changelog
 
+## 2026.12.02.2
+
+### Fixes
+
+#### EU
+- **internet-access:** ftth-fix-access explains how to replace a damaged fibre patch cord (#1457)
+
+### Maintenance
+
+#### All regions
+- delete migration leftovers
+- make the US team a code owner of the changelog
+
+### Documentation
+- EU: 188 guides across de, en, es, fr, it, pl, pt
+- US: 1 guides across en
+
 ## 2026.12.02.1
 
 ### Documentation
