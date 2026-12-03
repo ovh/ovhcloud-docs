@@ -5,6 +5,7 @@
 ### Maintenance
 
 #### All regions
+- delete migration leftovers
 - make the US team a code owner of the changelog
 
 ### Documentation
