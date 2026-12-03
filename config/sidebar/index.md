@@ -2314,7 +2314,7 @@
         + [Drive](web-cloud/ovhai-workspace/drive){label=Drive}
         + [Visio](web-cloud/ovhai-workspace/visio){label=Visio}
         + [Contacts](web-cloud/ovhai-workspace/contacts){label=Contacts}
-    + [Email and Collaborative Solutions](products/web-cloud-email-collaborative-solutions)
+    + [Email and Collaborative Solutions](products/web-cloud-email-collaborative-solutions){landing=web-cloud/email-and-collaborative-solutions/landing-page-email-offers}
         + [Common email features](web-cloud-email-collaborative-solutions-common-email-features)
             + [Changing the password of an email account](web-cloud/email-and-collaborative-solutions/common-email-features/email-change-password)
             + [Managing the security policy of an email service](web-cloud/email-and-collaborative-solutions/common-email-features/security-policy)
