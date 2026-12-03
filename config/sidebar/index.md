@@ -2316,6 +2316,7 @@
         + [Contacts](web-cloud/ovhai-workspace/contacts){label=Contacts}
     + [Email and Collaborative Solutions](products/web-cloud-email-collaborative-solutions)
         + [Common email features](web-cloud-email-collaborative-solutions-common-email-features)
+            + [Changing the password of an email account](web-cloud/email-and-collaborative-solutions/common-email-features/email-change-password)
             + [Managing the security policy of an email service](web-cloud/email-and-collaborative-solutions/common-email-features/security-policy)
             + [Using email aliases and redirections](web-cloud/email-and-collaborative-solutions/common-email-features/feature-redirections)
             + [Deleting an email account](web-cloud/email-and-collaborative-solutions/common-email-features/delete-email-account)
@@ -2346,7 +2347,6 @@
             + [Getting started](web-cloud-email-collaborative-solutions-mx-plan-getting-started)
                 + [Getting started with the MX Plan solution](web-cloud/email-and-collaborative-solutions/mx-plan/email-generalities)
                 + [Creating an email address with an MX Plan solution](web-cloud/email-and-collaborative-solutions/mx-plan/email-creation)
-                + [Changing your password for an MX Plan email account](web-cloud/email-and-collaborative-solutions/mx-plan/email-change-password)
                 + [Using your email account via the RoundCube webmail interface](web-cloud/email-and-collaborative-solutions/mx-plan/email-roundcube)
                 + [FAQ](web-cloud/email-and-collaborative-solutions/mx-plan/faq-emails)
                 + [Using Zimbra webmail](web-cloud/email-and-collaborative-solutions/mx-plan/email-zimbra)
