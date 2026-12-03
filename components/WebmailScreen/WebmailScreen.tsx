@@ -9,10 +9,12 @@ type Screen =
   | 'zimbra-account-menu';
 type Ui = 'owa' | 'zimbra';
 
-// Interface labels of the two webmails, per language, with their source
-// (OVHcloud guides first, then the vendor's own documentation): collected on
-// 2026-12-02, see the PR. English from OVHcloud's screenshots. A label with
-// no source in a language is null and drawn as a neutral shape, never guessed.
+// Interface labels of the two webmails, per language. Zimbra: the modern
+// webmail's own translation files (zimbra1.mail.ovh.net/modern, bundle
+// 9f6826efab6056d57762, read on 2026-12-03), quoted as they are. OWA: OVHcloud
+// guides first, then Microsoft's documentation (2026-12-02). English from
+// OVHcloud's screenshots. A label with no source in a language is null and
+// drawn as a neutral shape, never guessed.
 const STRINGS: Record<Ui, Record<string, Record<string, string | null>>> = {
   owa: {
     Options: {
@@ -235,8 +237,8 @@ const STRINGS: Record<Ui, Record<string, Record<string, string | null>>> = {
   },
   zimbra: {
     Inbox: {
-      fr: 'Réception',
-      de: 'Empfang',
+      fr: 'Boîte de réception',
+      de: 'Posteingang',
       es: 'Bandeja de entrada',
       it: 'In arrivo',
       pl: 'Skrzynka odbiorcza',
@@ -251,20 +253,20 @@ const STRINGS: Record<Ui, Record<string, Record<string, string | null>>> = {
       pt: 'Rascunhos',
     },
     Sent: {
-      fr: 'Envoyé',
+      fr: 'Envoyés',
       de: 'Gesendet',
       es: 'Enviados',
-      it: 'Inviato',
+      it: 'Posta inviata',
       pl: 'Wysłane',
       pt: 'Enviados',
     },
     Archive: {
-      fr: 'Archives',
-      de: 'Archive',
+      fr: 'Archive',
+      de: 'Archiv',
       es: 'Archivo',
       it: 'Archivio',
       pl: 'Archiwum',
-      pt: 'Ficheiro',
+      pt: 'Arquivo',
     },
     Spam: {
       fr: 'Spam',
@@ -283,10 +285,10 @@ const STRINGS: Record<Ui, Record<string, Record<string, string | null>>> = {
       pt: 'Lixo',
     },
     'NEW MESSAGE': {
-      fr: 'Nouveau Message',
+      fr: 'Nouveau e-mail',
       de: 'Neue Mail',
-      es: 'Nuevo Mensaje',
-      it: 'Nuovo Messaggio',
+      es: 'Nuevo mensaje',
+      it: 'Nuovo messaggio',
       pl: 'Nowa wiadomość',
       pt: 'Nova mensagem',
     },
@@ -296,12 +298,12 @@ const STRINGS: Record<Ui, Record<string, Record<string, string | null>>> = {
       es: 'Cambiar contraseña',
       it: 'Cambia password',
       pl: 'Zmień hasło',
-      pt: 'Alterar a palavra-passe',
+      pt: 'Alterar palavra-passe',
     },
     'Change Profile Image': {
       fr: "Changer l'image du profil",
       de: 'Profilbild ändern',
-      es: 'Cambiar la imagen del perfil',
+      es: 'Cambiar la imagen de perfil',
       it: 'Cambia immagine del profilo',
       pl: 'Zmień zdjęcie profilowe',
       pt: 'Alterar imagem do perfil',
@@ -331,36 +333,36 @@ const STRINGS: Record<Ui, Record<string, Record<string, string | null>>> = {
       pt: 'Idioma',
     },
     Help: {
-      fr: 'Aidez-moi',
+      fr: 'Aide',
       de: 'Hilfe',
       es: 'Ayuda',
       it: 'Aiuto',
-      pl: 'Wsparcie',
+      pl: 'Pomoc',
       pt: 'Ajuda',
     },
     'Search your mailbox': {
-      fr: null,
-      de: null,
-      es: null,
-      it: null,
-      pl: null,
-      pt: null,
+      fr: 'Rechercher dans boîte aux lettres',
+      de: 'Postfach durchsuchen',
+      es: 'Buscar en buzón de correo',
+      it: 'Cerca casella di posta',
+      pl: 'Wyszukaj skrzynka pocztowa',
+      pt: 'Pesquisar caixa de correio',
     },
     mail: {
-      fr: null,
-      de: null,
-      es: null,
-      it: null,
-      pl: null,
-      pt: null,
+      fr: 'Messagerie',
+      de: 'Mail',
+      es: 'Correo',
+      it: 'Email',
+      pl: 'Poczta',
+      pt: 'Correio',
     },
     About: {
-      fr: null,
-      de: null,
-      es: null,
-      it: null,
-      pl: null,
-      pt: null,
+      fr: 'À propos',
+      de: 'Info',
+      es: 'Acerca de',
+      it: 'Informazioni su',
+      pl: 'Informacje',
+      pt: 'Sobre',
     },
   },
 };
