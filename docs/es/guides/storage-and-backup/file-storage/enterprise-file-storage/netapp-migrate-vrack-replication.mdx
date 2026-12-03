@@ -1,7 +1,7 @@
 ---
 title: Enterprise File Storage - Migrar un volumen al vRack
-description: "Migre un volumen Enterprise File Storage a una solución en red privada vRack mediante la replicación de recursos compartidos, desde la consola de OVHcloud o la API"
-lastUpdated: 2026-11-24
+description: "Migre un volumen Enterprise File Storage a una solución en red privada vRack mediante la replicación de volúmenes, desde la consola de OVHcloud o la API"
+lastUpdated: 2026-12-03
 ---
 
 import Api from '@components/Api';
@@ -9,10 +9,11 @@ import { Tab, Tabs } from '@rspress/core/theme';
 
 ## Objetivo
 
-Esta guía explica cómo migrar un volumen alojado en una solución OVHcloud Enterprise File Storage en red pública a una segunda solución Enterprise File Storage en red privada <Tooltip term="vrack">vRack</Tooltip>, mediante la funcionalidad de replicación de recursos compartidos (*share replication*). Esta funcionalidad se gestiona desde la consola de OVHcloud o a través de la API de OVHcloud.
+Esta guía explica cómo migrar un volumen alojado en una solución OVHcloud Enterprise File Storage en red pública a una segunda solución Enterprise File Storage en red privada <Tooltip term="vrack">vRack</Tooltip>, mediante la funcionalidad de replicación de volúmenes (*share replication*). Esta funcionalidad se gestiona desde la consola de OVHcloud o a través de la API de OVHcloud.
 
 :::warning
-La funcionalidad de replicación de recursos compartidos se encuentra en fase **beta**.
+La funcionalidad de replicación de volúmenes se encuentra en fase **beta**.
+
 :::
 
 ## Requisitos
@@ -27,13 +28,16 @@ La funcionalidad de replicación de recursos compartidos se encuentra en fase **
 
 La migración se desarrolla en tres fases:
 
-1. **Replicación**: creación de un vínculo de replicación entre el volumen de origen y el servicio de destino
+1. **Replicación**: creación de un vínculo de replicación entre el volumen de origen y un volumen del servicio de destino
 2. **Sincronización**: copia automática de los datos del volumen de origen al volumen de destino
 3. **Finalización** (*cutover*): corte del vínculo de replicación, que hace que el volumen de destino sea autónomo y accesible en escritura (hasta ese momento permanece en solo lectura)
 
 ## Límites de la funcionalidad
 
-La replicación de recursos compartidos solo permite migrar un volumen Enterprise File Storage en red pública a una solución Enterprise File Storage en red privada vRack, dentro de la **misma región**.
+- La replicación de volúmenes solo permite migrar un volumen en red pública a una solución en red privada vRack, dentro de la **misma región**.
+- A través de la API, cada replicación se refiere a un único volumen. La consola de OVHcloud permite seleccionar varios volúmenes a la vez.
+- El servicio de destino debe disponer de capacidad libre suficiente para alojar el volumen migrado.
+- Solo se replican los datos. Las reglas de acceso (ACL) y las políticas de snapshots no se copian en el volumen de destino.
 
 ## Procedimiento
 
@@ -74,7 +78,7 @@ Esta ruta devuelve los servicios candidatos, cada uno con su estado de compatibi
       "name": "MyDestinationService"
     },
     "compatible": true,
-    "reason": null
+    "reason": ""
   }
 ]
 ```
@@ -107,26 +111,25 @@ Desde el servicio de origen, inicie la replicación:
 - `sourceShareId`: identificador del volumen que se va a migrar
 - `description` *(opcional)*: descripción de la replicación
 
-A continuación, obtenga el identificador de la replicación creada:
-
-<Api version="v1" section="/storage" method="GET" route={"/storage/netapp/\{serviceName\}/shareReplication"} />
+La respuesta contiene el identificador de la replicación creada (`id`):
 
 ```json
-[
-  {
-    "id": "{shareReplicationId}",
-    "description": "",
-    "status": "pending",
-    "source": {
-      "serviceID": "{sourceServiceId}",
-      "shareID": "{sourceShareId}"
-    },
-    "destination": {
-      "serviceID": "{destinationServiceId}",
-      "shareID": null
-    }
+{
+  "id": "{shareReplicationId}",
+  "description": "",
+  "status": "pending",
+  "replicaState": null,
+  "progress": null,
+  "createdAt": "2025-12-05T13:15:00Z",
+  "source": {
+    "serviceID": "{sourceServiceId}",
+    "shareID": "{sourceShareId}"
+  },
+  "destination": {
+    "serviceID": "{destinationServiceId}",
+    "shareID": null
   }
-]
+}
 ```
 
 </Tab>
@@ -160,7 +163,7 @@ Desde el servicio de destino, acepte la replicación (esta acción crea el volum
 - `shareReplicationId`: identificador de la replicación, obtenido en el paso anterior
 - `share.name` *(opcional)*: nombre del volumen de destino
 - `share.protocol`: protocolo del volumen (`NFS`)
-- `share.size`: tamaño del volumen, en GB; **debe ser igual o superior** al tamaño del volumen de origen
+- `share.size`: tamaño del volumen, en GiB; **debe ser igual o superior** al tamaño del volumen de origen
 - `share.description` *(opcional)*: descripción del volumen
 - `share.mountPointName` *(opcional)*: nombre del punto de montaje
 
@@ -174,7 +177,8 @@ El detalle de la replicación permite obtener a continuación el identificador d
   "description": "",
   "status": "accepted",
   "replicaState": "out_of_sync",
-  "createdAt": "2025-12-05T13:18:00Z",
+  "progress": 0,
+  "createdAt": "2025-12-05T13:15:00Z",
   "source": {
     "serviceID": "{sourceServiceId}",
     "shareID": "{sourceShareId}"
@@ -206,8 +210,30 @@ Consulte de nuevo la ruta de detalle de la replicación para seguir el progreso 
 
 <Api version="v1" section="/storage" method="GET" route={"/storage/netapp/\{serviceName\}/shareReplication/\{shareReplicationId\}"} />
 
-- `replicaState: out_of_sync`: la sincronización está en curso; el campo `progress` indica su progreso.
-- `replicaState: in_sync`: los dos volúmenes están sincronizados.
+```json
+{
+  "id": "{shareReplicationId}",
+  "description": "",
+  "status": "accepted",
+  "replicaState": "in_sync",
+  "progress": 100,
+  "createdAt": "2025-12-05T13:15:00Z",
+  "source": {
+    "serviceID": "{sourceServiceId}",
+    "shareID": "{sourceShareId}"
+  },
+  "destination": {
+    "serviceID": "{destinationServiceId}",
+    "shareID": "{destinationShareId}"
+  }
+}
+```
+
+El campo `replicaState` puede tomar los siguientes valores:
+
+- `out_of_sync`: la sincronización está en curso; el campo `progress` indica el porcentaje de datos ya replicados.
+- `in_sync`: los dos volúmenes están sincronizados.
+- `error`: la replicación ha encontrado un error.
 
 :::info
 Mientras la replicación esté activa, cualquier nueva escritura en el volumen de origen hace que `replicaState` vuelva temporalmente a `out_of_sync`, el tiempo necesario para replicar los nuevos datos.
@@ -217,6 +243,27 @@ Mientras la replicación esté activa, cualquier nueva escritura en el volumen d
 </Tabs>
 
 ### Paso 5: finalizar la migración (cutover)
+
+:::warning
+**Detenga cualquier escritura en el volumen de origen antes del cutover**, desmontándolo de sus clientes.
+
+El cutover no comprueba si el volumen de origen sigue en uso, y no falla si lo está. Cuando lo inicie:
+
+1. Una última transferencia copia los datos presentes en el volumen de origen en ese momento.
+2. Si siguen llegando escrituras, permanecen en el volumen de origen. El volumen de destino conserva el estado de la última transferencia.
+3. El vínculo de replicación se elimina y el volumen de destino pasa a ser accesible en escritura.
+
+El volumen de origen no pasa a solo lectura y permanece montado en sus clientes. Después del cutover, los dos volúmenes son accesibles en escritura y ya no están vinculados: ningún dato escrito en el volumen de origen se copia en el volumen de destino, y ningún error ni alerta se lo indica.
+
+Para migrar sin pérdida de datos:
+
+1. Espere a que el estado de la replicación sea **Sincronizado** (`replicaState: in_sync`).
+2. Detenga sus aplicaciones y desmonte el volumen de origen de todos sus clientes.
+3. Inicie el cutover.
+4. Vuelva a crear las reglas de acceso (ACL) en el volumen de destino, móntelo y compruebe sus datos antes de reiniciar sus aplicaciones.
+5. Elimine el volumen de origen una vez validada la migración.
+
+:::
 
 <Tabs>
 <Tab label="Consola de OVHcloud">
@@ -242,22 +289,58 @@ Cuando `replicaState` esté en `in_sync`, finalice la migración cortando el ví
 - `serviceName`: identificador único del servicio de destino
 - `shareReplicationId`: identificador de la replicación que se va a finalizar
 
-Esta acción pone fin a la replicación (`status` pasa a `completed` una vez finalizada la promoción) y hace que el volumen de destino sea autónomo.
+La respuesta muestra la replicación con el estado `cutting_over`:
+
+```json
+{
+  "id": "{shareReplicationId}",
+  "description": "",
+  "status": "cutting_over",
+  "replicaState": "in_sync",
+  "progress": 100,
+  "createdAt": "2025-12-05T13:15:00Z",
+  "source": {
+    "serviceID": "{sourceServiceId}",
+    "shareID": "{sourceShareId}"
+  },
+  "destination": {
+    "serviceID": "{destinationServiceId}",
+    "shareID": "{destinationShareId}"
+  }
+}
+```
+
+Esta acción pone fin a la replicación y hace que el volumen de destino sea autónomo: `status` pasa a `cutting_over` durante la promoción y, a continuación, a `completed`.
 
 </Tab>
 </Tabs>
 
+### Cancelar una replicación
+
+Para cancelar una replicación antes del cutover, por ejemplo cuando está pendiente de aprobación (`status: pending`) o en error (`replicaState: error`), elimínela a través de la API:
+
+<Api version="v1" section="/storage" method="DELETE" route={"/storage/netapp/\{serviceName\}/shareReplication/\{shareReplicationId\}"} />
+
+**Parámetros:**
+
+- `serviceName`: identificador único del servicio de origen o del servicio de destino (la replicación puede cancelarse desde cualquiera de los dos)
+- `shareReplicationId`: identificador de la replicación que se va a cancelar
+
 ## Resultado esperado
 
-- El volumen ya está disponible en la solución Enterprise File Storage en red privada vRack, con la totalidad de los datos del volumen de origen.
+- El volumen ya está disponible en la solución Enterprise File Storage en red privada vRack, con la totalidad de los datos del volumen de origen en el momento del cutover.
 - El vínculo de replicación ha finalizado; los dos volúmenes evolucionan de forma independiente.
 - El volumen de origen permanece sin cambios: puede eliminarlo una vez validada la migración.
 
-Para utilizar el volumen migrado, vuelva a montarlo en sus clientes desde la dirección vRack de la nueva solución.
+Para utilizar el volumen migrado:
+
+1. Vuelva a crear las reglas de acceso (ACL) en el volumen de destino: consulte la guía "[Enterprise File Storage - Gestionar las ACL de un volumen](/guides/storage-and-backup/file-storage/enterprise-file-storage/netapp-volume-acl)".
+2. Si es necesario, configure una política de snapshots: consulte la guía "[Enterprise File Storage - Gestione sus políticas de snapshots](/guides/storage-and-backup/file-storage/enterprise-file-storage/netapp-snapshot-policy)".
+3. Vuelva a montar el volumen en sus clientes desde la dirección vRack de la nueva solución. Para una instancia de Public Cloud, consulte la guía "[Enterprise File Storage - Connect a Public Cloud instance to an EFS Volume via vRack Private Network](/guides/storage-and-backup/file-storage/enterprise-file-storage/netapp-pci-connection-via-vrack)".
 
 ## Más información
 
-[Enterprise File Storage - Gestión desde el área de cliente de OVHcloud](/guides/storage-and-backup/file-storage/enterprise-file-storage/netapp-control-panel)
+[Enterprise File Storage - Gestión desde la consola de OVHcloud](/guides/storage-and-backup/file-storage/enterprise-file-storage/netapp-control-panel)
 
 [Enterprise File Storage - Clonar un volumen](/guides/storage-and-backup/file-storage/enterprise-file-storage/netapp-clone-volume)
 
