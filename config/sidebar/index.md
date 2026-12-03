@@ -998,7 +998,7 @@
                     + [Object Storage - Manage an Object Storage bucket with Terraform](storage-and-backup/object-storage/s3-terraform){label=Manage an Object Storage bucket with Terraform}
                     + [Object Storage – How to share an object or file externally](storage-and-backup/object-storage/s3-share-object-externally){label=How to share an object or file externally}
                     + [Object Storage - How to retrieve object metadata with GetObjectAttributes](storage-and-backup/object-storage/s3-get-object-attributes){label=How to retrieve object metadata with GetObjectAttributes}
-                    + [Object Storage - Verify data integrity with checksums](storage-and-backup/object-storage/checksums){label=Verify data integrity with checksums}
+                    + [Object Storage - Verify data integrity with checksums](storage-and-backup/object-storage/s3-checksums){label=Verify data integrity with checksums}
                     + [Object Storage - Lifecycle and replication use cases](storage-and-backup/object-storage/s3-use-cases-lifecycle-replication){label=Lifecycle and replication use cases}
                     + [Object Storage - Browser-based uploads using POST](storage-and-backup/object-storage/s3-post-object-upload){label=Browser-based uploads using POST}
                 + [Security](products/public-cloud-storage-object-storage-s3-security)
@@ -2674,7 +2674,7 @@
                 + [Object Storage - Manage an Object Storage bucket with Terraform](storage-and-backup/object-storage/s3-terraform){label=Manage an Object Storage bucket with Terraform}
                 + [Object Storage – How to share an object or file externally](storage-and-backup/object-storage/s3-share-object-externally){label=How to share an object or file externally}
                 + [Object Storage - How to retrieve object metadata with GetObjectAttributes](storage-and-backup/object-storage/s3-get-object-attributes){label=How to retrieve object metadata with GetObjectAttributes}
-                + [Object Storage - Verify data integrity with checksums](storage-and-backup/object-storage/checksums){label=Verify data integrity with checksums}
+                + [Object Storage - Verify data integrity with checksums](storage-and-backup/object-storage/s3-checksums){label=Verify data integrity with checksums}
                 + [Object Storage - Lifecycle and replication use cases](storage-and-backup/object-storage/s3-use-cases-lifecycle-replication){label=Lifecycle and replication use cases}
                 + [Object Storage - Browser-based uploads using POST](storage-and-backup/object-storage/s3-post-object-upload){label=Browser-based uploads using POST}
             + [Security](products/storage-object-storage-s3-security)
