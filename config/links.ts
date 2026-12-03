@@ -1,4 +1,4 @@
-// Generated once by scripts/convert-links.ts at migration time (source gone);
+// Generated once at migration time (source gone);
 // hand-maintained since. Keys resolve per language, not subsidiary/zone.
 import type { Locale } from './shared';
 
@@ -1101,6 +1101,15 @@ export const externalLinks: LinkMap = {
     pl: 'https://www.ovhcloud.com/pl/hosted-private-cloud/vmware/managed-vsphere/',
     pt: 'https://www.ovhcloud.com/pt/hosted-private-cloud/vmware/managed-vsphere/',
   },
+  'hosted-private-cloud/vmware-nsx': {
+    fr: 'https://www.ovhcloud.com/fr/hosted-private-cloud/vmware/nsx/',
+    en: 'https://www.ovhcloud.com/en-gb/hosted-private-cloud/vmware/nsx/',
+    de: 'https://www.ovhcloud.com/de/hosted-private-cloud/vmware/nsx/',
+    es: 'https://www.ovhcloud.com/es-es/hosted-private-cloud/vmware/nsx/',
+    it: 'https://www.ovhcloud.com/it/hosted-private-cloud/vmware/nsx/',
+    pl: 'https://www.ovhcloud.com/pl/hosted-private-cloud/vmware/nsx/',
+    pt: 'https://www.ovhcloud.com/pt/hosted-private-cloud/vmware/nsx/',
+  },
   'hosted-private-cloud/vmware-partnership-innovation': {
     fr: 'https://www.ovhcloud.com/fr/hosted-private-cloud/vmware-partnership-innovation/',
     en: 'https://www.ovhcloud.com/en-gb/hosted-private-cloud/vmware-partnership-innovation/',
@@ -1136,6 +1145,15 @@ export const externalLinks: LinkMap = {
     it: 'https://www.ovhcloud.com/it/lp/vmware-vcd-evolution/',
     pl: 'https://www.ovhcloud.com/pl/lp/vmware-vcd-evolution/',
     pt: 'https://www.ovhcloud.com/pt/lp/vmware-vcd-evolution/',
+  },
+  'hosted-private-cloud/vmware-vrops': {
+    fr: 'https://www.ovhcloud.com/fr/hosted-private-cloud/vmware/vrops/',
+    en: 'https://www.ovhcloud.com/en-gb/hosted-private-cloud/vmware/vrops/',
+    de: 'https://www.ovhcloud.com/de/hosted-private-cloud/vmware/vrops/',
+    es: 'https://www.ovhcloud.com/es-es/hosted-private-cloud/vmware/vrops/',
+    it: 'https://www.ovhcloud.com/it/hosted-private-cloud/vmware/vrops/',
+    pl: 'https://www.ovhcloud.com/pl/hosted-private-cloud/vmware/vrops/',
+    pt: 'https://www.ovhcloud.com/pt/hosted-private-cloud/vmware/vrops/',
   },
   'hosted-private-cloud/vmware-vsphere': {
     fr: 'https://www.ovhcloud.com/fr/hosted-private-cloud/vmware/vsphere/',
@@ -1282,13 +1300,13 @@ export const externalLinks: LinkMap = {
     pt: 'https://www.ovhcloud.com/pt/identity-security-operations/logs-data-platform/',
   },
   'manage-operate/logs-data-platform-order': {
-    fr: "https://www.ovh.com/fr/order/express/#/express/review?products=~(~(planCode~'logs-account~productId~'logs))",
-    en: "https://www.ovh.com/en/order/express/#/express/review?products=~(~(planCode~'logs-account~productId~'logs))",
-    de: "https://www.ovh.com/de/order/express/#/express/review?products=~(~(planCode~'logs-account~productId~'logs))",
-    es: "https://www.ovh.com/es/order/express/#/express/review?products=~(~(planCode~'logs-account~productId~'logs))",
-    it: "https://www.ovh.com/it/order/express/#/express/review?products=~(~(planCode~'logs-account~productId~'logs))",
-    pl: "https://www.ovh.com/pl/order/express/#/express/review?products=~(~(planCode~'logs-account~productId~'logs))",
-    pt: "https://www.ovh.com/pt/order/express/#/express/review?products=~(~(planCode~'logs-account~productId~'logs))",
+    fr: "https://order.eu.ovhcloud.com/fr/express/#/express/review?products=~(~(planCode~'logs-account~productId~'logs))",
+    en: "https://order.eu.ovhcloud.com/en-gb/express/#/express/review?products=~(~(planCode~'logs-account~productId~'logs))",
+    de: "https://order.eu.ovhcloud.com/de/express/#/express/review?products=~(~(planCode~'logs-account~productId~'logs))",
+    es: "https://order.eu.ovhcloud.com/es/express/#/express/review?products=~(~(planCode~'logs-account~productId~'logs))",
+    it: "https://order.eu.ovhcloud.com/it/express/#/express/review?products=~(~(planCode~'logs-account~productId~'logs))",
+    pl: "https://order.eu.ovhcloud.com/pl/express/#/express/review?products=~(~(planCode~'logs-account~productId~'logs))",
+    pt: "https://order.eu.ovhcloud.com/pt/express/#/express/review?products=~(~(planCode~'logs-account~productId~'logs))",
   },
   'manage-operate/secret-manager': {
     fr: 'https://www.ovhcloud.com/fr/identity-security-operations/secret-manager/',
@@ -2106,6 +2124,15 @@ export const externalLinks: LinkMap = {
     it: 'https://www.ovhcloud.com/it/solutions/nutanix/',
     pl: 'https://www.ovhcloud.com/pl/solutions/nutanix/',
     pt: 'https://www.ovhcloud.com/pt/solutions/nutanix/',
+  },
+  'solutions/sap': {
+    fr: 'https://www.ovhcloud.com/fr/solutions/sap/',
+    en: 'https://www.ovhcloud.com/en-gb/solutions/sap/',
+    de: 'https://www.ovhcloud.com/de/solutions/sap/',
+    es: 'https://www.ovhcloud.com/es-es/solutions/sap/',
+    it: 'https://www.ovhcloud.com/it/solutions/sap/',
+    pl: 'https://www.ovhcloud.com/pl/solutions/sap/',
+    pt: 'https://www.ovhcloud.com/pt/solutions/sap/',
   },
   'solutions/uc-app-modernization': {
     fr: 'https://www.ovhcloud.com/fr/solutions/uc-app-modernization/',

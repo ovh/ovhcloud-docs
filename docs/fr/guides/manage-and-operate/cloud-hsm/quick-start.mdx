@@ -1,0 +1,171 @@
+---
+title: Premiers pas avec Cloud HSM
+description: Obtenez un cluster OVHcloud Cloud HSM, récupérez ses endpoints, authentifiez-vous avec IAM et réalisez une opération cryptographique via le pilote PKCS#11
+lastUpdated: 2026-12-02
+---
+
+import { Tab, Tabs } from '@rspress/core/theme';
+import Api from '@components/Api';
+
+[[fragment:cloud-hsm-beta]]
+
+## Objectif
+
+**Ce guide vous explique comment obtenir un cluster Cloud HSM, y donner accès à votre application et réaliser une première opération cryptographique via le pilote PKCS#11 OVHcloud.**
+
+Pour comprendre le fonctionnement des clusters, des partitions et des endpoints avant de commencer, consultez le guide « [Cloud HSM - Architecture et haute disponibilité](/guides/manage-and-operate/cloud-hsm/architecture) ».
+
+[[cpnav:security-cloud-hsm-console]]
+
+## En pratique
+
+### Étape 1 - Obtenir votre cluster Cloud HSM
+
+Pendant la bêta, les clusters ne peuvent pas encore être commandés depuis la console OVHcloud : OVHcloud prend directement en charge la commande des participants inscrits.
+
+Une fois commandé, votre cluster apparaît dans la liste de vos clusters Cloud HSM dans la console OVHcloud, avec le statut **En cours de création**. Lorsque son statut est **Prêt**, vous pouvez utiliser ses partitions.
+
+### Étape 2 - Récupérer l'ID et les endpoints de votre cluster
+
+Votre application a besoin de deux informations sur votre cluster :
+
+- l'**ID du cluster** ;
+- les **endpoints** de ses partitions, sous la forme `host:5697`.
+
+<Tabs>
+<Tab label="Console OVHcloud">
+
+Dans la liste de vos clusters Cloud HSM, cliquez sur votre cluster. L'**ID** du cluster est affiché dans **Détails du cluster**. La **Carte des ressources** présente le cluster et ses partitions, avec l'endpoint de chaque partition. Copiez l'ID et les endpoints dont vous avez besoin.
+
+</Tab>
+<Tab label="API OVHcloud">
+
+Listez vos clusters pour récupérer leurs ID :
+
+<Api version="v2" section="/cloudHSM" method="GET" route="/cloudHSM/resource" />
+
+Récupérez ensuite les détails de votre cluster :
+
+<Api version="v2" section="/cloudHSM" method="GET" route={"/cloudHSM/resource/{cloudHSMId}"} />
+
+La réponse contient l'ID du cluster (`id`), son URN IAM (`iam.urn`) et, dans `currentState.partitions`, l'endpoint de chaque partition :
+
+```json
+{
+  "id": "0b7a5e1c-2f3d-4c8e-9a6b-1d2e3f4a5b6c",
+  "resourceStatus": "READY",
+  "currentState": {
+    "region": "eu-west-par",
+    "partitions": [
+      { "id": "…", "az": "eu-west-par-a", "endpoint": "<endpoint-a>:5697", "vendor": "Thales", "model": "…" },
+      { "id": "…", "az": "eu-west-par-b", "endpoint": "<endpoint-b>:5697", "vendor": "Thales", "model": "…" },
+      { "id": "…", "az": "eu-west-par-c", "endpoint": "<endpoint-c>:5697", "vendor": "Thales", "model": "…" }
+    ],
+    "ipAllowlist": []
+  },
+  "iam": { "urn": "urn:v1:eu:resource:cloudHSM:0b7a5e1c-2f3d-4c8e-9a6b-1d2e3f4a5b6c" }
+}
+```
+
+</Tab>
+</Tabs>
+
+Dans une région 1-AZ, la partition de secours n'a pas d'endpoint (`endpoint` est vide) : seules les deux partitions de la région sont joignables.
+
+### Étape 3 - Restreindre l'accès par adresse IP
+
+Cette étape est facultative. Par défaut, votre cluster accepte les connexions depuis n'importe quelle adresse IP, et chaque requête doit tout de même comporter un token IAM valide. Pour n'accepter que les connexions provenant de vos propres réseaux, définissez une liste d'adresses IP autorisées avec l'appel API suivant :
+
+<Api version="v2" section="/cloudHSM" method="PUT" route={"/cloudHSM/resource/{cloudHSMId}"} />
+
+```json
+{
+  "checksum": "<checksum returned by GET /cloudHSM/resource/{cloudHSMId}>",
+  "targetSpec": {
+    "ipAllowlist": [
+      { "cidr": "203.0.113.0/24", "description": "Production servers" },
+      { "cidr": "2001:db8::/48", "description": "Production servers (IPv6)" }
+    ]
+  }
+}
+```
+
+- La liste remplace entièrement la précédente : pour ajouter une plage, envoyez les plages actuelles avec la nouvelle.
+- Transmettez le `checksum` renvoyé par votre dernier `GET`. Si le cluster a été modifié entre-temps, la requête est refusée avec une erreur HTTP 412 : récupérez à nouveau le cluster et réessayez.
+- Le cluster doit avoir le statut `READY`. La nouvelle liste s'applique en moins de 30 secondes, y compris aux connexions ouvertes.
+- Une liste vide (`"ipAllowlist": []`) autorise à nouveau toutes les adresses.
+
+:::warning
+Autorisez l'adresse publique depuis laquelle vos machines accèdent à Internet. Si elles passent par une passerelle NAT, il s'agit de l'adresse de la passerelle. Sinon, votre application sera refusée dès que la liste s'appliquera.
+
+:::
+
+### Étape 4 - Obtenir un token IAM pour votre application
+
+Votre application s'authentifie auprès de Cloud HSM avec un token OVHcloud IAM, transmis au pilote PKCS#11 en tant que **PIN**. Utilisez l'un des tokens suivants :
+
+- un **token d'accès personnel (PAT)** d'un utilisateur local IAM : consultez le guide « [Comment configurer un token d'accès personnel (PAT)](/guides/manage-and-operate/iam/configure-personal-access-token-pat) » ;
+- un **token d'accès OAuth2** obtenu avec un **compte de service** : consultez le guide « [Comment utiliser les comptes de service pour se connecter aux API de OVHcloud](/guides/account-and-service-management/account-information/authenticate-api-with-service-account) ».
+
+Le token accorde les droits de l'identité à laquelle il appartient. L'administrateur du compte OVHcloud dispose de tous les droits sur ses clusters. Pour toute autre identité, associez une politique IAM qui accorde les actions Cloud HSM dont elle a besoin sur votre cluster : consultez la section « [Autorisation avec OVHcloud IAM](/guides/manage-and-operate/cloud-hsm/pkcs11-driver#autorisation-avec-ovhcloud-iam) » du guide « Installer et configurer le pilote PKCS#11 de Cloud HSM » pour des exemples de politiques.
+
+:::tip
+Attribuez à chaque application sa propre identité, avec uniquement les actions dont elle a besoin. Par exemple, une application qui ne fait que signer a besoin de `cloudHSM:pkcs11:read` et `cloudHSM:pkcs11:sign`. Chaque identité a besoin de `cloudHSM:pkcs11:read`, que le pilote utilise pour se connecter. Pour exécuter l'exemple de l'étape 6, l'identité a également besoin de `cloudHSM:pkcs11:create` et `cloudHSM:pkcs11:verify`.
+
+:::
+
+### Étape 5 - Installer et configurer le pilote PKCS#11
+
+Pendant la bêta, le pilote PKCS#11 OVHcloud est fourni directement aux participants, sous forme de bibliothèque précompilée pour Linux sur amd64 et arm64, avec glibc 2.28 ou version ultérieure. Copiez le fichier correspondant à votre architecture sur la machine qui exécute votre application, par exemple sous `/usr/local/lib/libovhcloud_pkcs11_driver.so`.
+
+Pour un premier test, configurez le pilote avec les variables d'environnement suivantes, en utilisant les valeurs récupérées lors des étapes précédentes. Cette configuration utilise un seul endpoint, sans basculement : réservez-la aux tests.
+
+```bash
+export PKCS11_HSMGW_ENDPOINT="<endpoint>:5697"
+export PKCS11_HSMGW_CLUSTER_ID="<cluster ID>"
+```
+
+Le token IAM est transmis en tant que PIN lorsque votre application se connecte au token PKCS#11 (`C_Login`).
+
+Pour tout autre usage, configurez le pilote avec un fichier de configuration qui répertorie tous les endpoints de votre cluster, afin que le pilote puisse basculer : consultez la section « [Configuration avec un fichier YAML](/guides/manage-and-operate/cloud-hsm/pkcs11-driver#configuration-avec-un-fichier-yaml-recommandé) » du guide « Installer et configurer le pilote PKCS#11 de Cloud HSM ».
+
+### Étape 6 - Réaliser vos premières opérations
+
+L'exemple ci-dessous utilise `pkcs11-tool`, du projet OpenSC, pour illustrer les appels PKCS#11. Toute application PKCS#11 fonctionne de la même manière : elle charge la bibliothèque du pilote et se connecte avec le token IAM comme PIN.
+
+```bash
+export TOKEN="<your IAM token>"
+MODULE=/usr/local/lib/libovhcloud_pkcs11_driver.so
+
+# Afficher le token exposé par le pilote
+pkcs11-tool --module "$MODULE" --list-slots
+
+# Générer une paire de clés RSA 2048 bits dans votre cluster
+pkcs11-tool --module "$MODULE" --login --pin "$TOKEN" \
+  --keypairgen --key-type rsa:2048 --label my-first-key --id 01
+
+# Signer un fichier avec la clé privée
+echo "Hello Cloud HSM" > data.txt
+pkcs11-tool --module "$MODULE" --login --pin "$TOKEN" \
+  --sign --mechanism SHA256-RSA-PKCS --id 01 \
+  --input-file data.txt --output-file data.sig
+
+# Vérifier la signature
+pkcs11-tool --module "$MODULE" --login --pin "$TOKEN" \
+  --verify --mechanism SHA256-RSA-PKCS --id 01 \
+  --input-file data.txt --signature-file data.sig
+```
+
+La paire de clés se trouve désormais dans votre cluster : elle peut être utilisée via tous les endpoints du cluster, et sa clé privée ne quitte jamais le HSM.
+
+Si une opération échoue, définissez `PKCS11_LOG_LEVEL=error` et relancez-la : le pilote écrit alors la cause de chaque erreur sur la sortie d'erreur standard.
+
+## Aller plus loin
+
+[Cloud HSM - Architecture et haute disponibilité](/guides/manage-and-operate/cloud-hsm/architecture)
+
+[Installer et configurer le pilote PKCS#11 de Cloud HSM](/guides/manage-and-operate/cloud-hsm/pkcs11-driver)
+
+[Cloud HSM - Partage des responsabilités](/guides/manage-and-operate/cloud-hsm/raci)
+
+Échangez avec notre [communauté d'utilisateurs](/links/community).

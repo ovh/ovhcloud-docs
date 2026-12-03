@@ -43,8 +43,10 @@ export const PRODUCT_AVAILABILITY: Record<string, string[]> = {
   // whose commercial-zone switcher is meaningless for single-zone products.
   // Grouped by product. A product needs one key per distinct match string,
   // because the three consumers each match on a different string:
-  //   • <ManagerLink to>    → path segment — every telecom link is /#/telecom/*,
-  //                           so the single `telecom` key covers them all.
+  //   • <ManagerLink to>    → path segment — every v6 telecom link is /#/telecom/*,
+  //                           so the single `telecom` key covers them all; a
+  //                           Console link is /#/web-cloud/<product>, matched by
+  //                           the product's own key below.
   //   • <Api section/route> → path segment of the section/route.
   //   • CP-NAV block        → CP-NAV key minus its universe prefix.
   telecom: ['eu'], // all manager links: /#/telecom/{sms,pack,overTheBox,telephony}
@@ -56,10 +58,12 @@ export const PRODUCT_AVAILABILITY: Record<string, string[]> = {
   telephony: ['eu'],
   'voip-fax': ['eu'],
 
-  // Internet access — Api sections /xdsl + /connectivity ; CP-NAV telecom-xdsl-fttx
+  // Internet access — Api sections /xdsl + /connectivity ; CP-NAV telecom-xdsl-fttx ;
+  // Console route /#/web-cloud/internet-access
   xdsl: ['eu'],
   connectivity: ['eu'],
   'xdsl-fttx': ['eu'],
+  'internet-access': ['eu'],
 
   // OverTheBox — CP-NAV telecom-otb ; `overthebox` reserved for future <Api>
   // calls in OTB guides (route/section /overTheBox → segment "overthebox").

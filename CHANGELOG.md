@@ -1,5 +1,122 @@
 # Changelog
 
+## 2026.12.02.2
+
+### Maintenance
+
+#### All regions
+- delete migration leftovers
+- make the US team a code owner of the changelog
+
+### Documentation
+- EU: 115 guides across de, en, es, fr, it, pl, pt
+- US: 1 guides across en
+
+## 2026.12.02.1
+
+### Documentation
+- EU: 29 guides across de, en, es, fr, it, pl, pt
+
+## 2026.12.02
+
+### Fixes
+
+#### EU
+- **home:** translate the explore cards in DE, ES, IT, PL and PT
+
+### Documentation
+- EU: 11 guides across de, en, es, fr, it, pl, pt
+- US: 62 guides across en
+
+## 2026.12.01.2
+
+### Fixes
+
+#### All regions
+- **sidebar:** make the US Network copies identical
+
+### Documentation
+- EU: 1 guides across it
+- US: 2 guides across en
+
+## 2026.12.01.1
+
+### Features
+
+#### EU
+- **nasha:** update faq and guides (#1346)
+
+### Fixes
+
+#### All regions
+- **deps:** refresh react-router to 7.18.5 in the lockfile
+- **scripts:** make page:create and page:delete edit index.md
+
+### Documentation
+- EU: 332 guides across de, en, es, fr, it, pl, pt
+
+## 2026.12.01
+
+### Fixes
+
+#### All regions
+- **scripts:** make page:create and page:delete edit index.md
+- **chatbot:** load the AI assistant module from docs.ovhcloud.com
+
+### Maintenance
+
+#### All regions
+- **deps-dev:** bump glob from 13.0.6 to 14.0.6
+
+### Documentation
+- EU: 664 guides across de, en, es, fr, it, pl, pt
+- US: 9 guides across en
+
+## 2026.11.30
+
+### Documentation
+- EU: 155 guides across de, en, es, fr, it, pl, pt
+- US: 7 guides across en
+
+## 2026.11.27
+
+### Features
+
+#### EU
+- **vmware:** update VMware vSphere guides for the OVHcloud Console (#1324)
+- **sap:** update five SAP guides for the OVHcloud Console (#1308)
+
+### Documentation
+- EU: 568 guides across de, en, es, fr, it, pl, pt
+
+## 2026.11.26
+
+### Features
+
+#### EU
+- **mks:** document taints for system workload (#1237)
+
+### Maintenance
+
+#### All regions
+- **domains:** compress the FOA validation page screenshots
+
+### Documentation
+- EU: 452 guides across de, en, es, fr, it, pl, pt
+
+## 2026.11.25
+
+### Features
+
+#### EU
+- **nutanix:** update Nutanix guides for the OVHcloud Console (#1312)
+
+#### All regions
+- **landing:** list a landing page's guides from the sidebar
+
+### Documentation
+- EU: 197 guides across de, en, es, fr, it, pl, pt
+
 ## 2026.11.24
 
 ### Features
@@ -14,7 +131,8 @@
 - **sidebar:** group the Dedicated Servers backup guides by product (#1327)
 
 ### Documentation
-- EU: 17 guides across de, en, es, fr, it, pl, pt
+- EU: 716 guides across de, en, es, fr, it, pl, pt
+- US: 11 guides across en
 
 ## 2026.11.24
 
