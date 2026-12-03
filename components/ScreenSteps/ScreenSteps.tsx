@@ -80,7 +80,9 @@ export function ScreenSteps({ children }: { children: ReactNode }) {
   const total = steps.length;
   const clamp = (i: number) => Math.max(0, Math.min(total - 1, i));
   const go = (i: number) => setActive(clamp(i));
-  // Relative moves read the current step, not the one this render saw.
+  // Relative moves read the current step, not the one this render saw. At
+  // either end the arrow stays focusable (aria-disabled, not disabled) and
+  // the clamp turns its click into a no-op, so keyboard focus never drops.
   const move = (delta: number) => setActive((a) => clamp(a + delta));
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     if (e.key === 'ArrowLeft') {
@@ -105,7 +107,7 @@ export function ScreenSteps({ children }: { children: ReactNode }) {
           type="button"
           className="ovh-screen-steps__arrow"
           onClick={() => move(-1)}
-          disabled={active === 0}
+          aria-disabled={active === 0 || undefined}
           aria-label={t.prev}
         >
           <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -131,7 +133,7 @@ export function ScreenSteps({ children }: { children: ReactNode }) {
           type="button"
           className="ovh-screen-steps__arrow"
           onClick={() => move(1)}
-          disabled={active === total - 1}
+          aria-disabled={active === total - 1 || undefined}
           aria-label={t.next}
         >
           <svg viewBox="0 0 24 24" aria-hidden="true">
