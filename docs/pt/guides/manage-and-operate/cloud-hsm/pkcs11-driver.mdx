@@ -1,7 +1,7 @@
 ---
 title: Instalar e configurar o driver PKCS#11 do Cloud HSM
 description: Instale e configure o driver PKCS#11 da OVHcloud para o Cloud HSM, autorize as suas aplicações com o OVHcloud IAM, implemente o failover entre endpoints e consulte as funções, mecanismos, atributos e limitações suportados
-lastUpdated: 2026-12-02
+lastUpdated: 2026-12-03
 ---
 
 [[fragment:cloud-hsm-beta]]
@@ -108,7 +108,7 @@ Se a ligação a um endpoint se perder durante uma sessão, o driver volta a lig
 Recomendamos que a sua aplicação:
 
 - repita as operações que falham com `CKR_DEVICE_ERROR`, com um intervalo crescente entre as tentativas, depois de verificar que uma criação de chave interrompida não foi aplicada;
-- só repita as operações que falham com `CKR_FUNCTION_FAILED` depois de consultar os logs do driver: uma recusa do IAM ou uma recusa relacionada com a lista de endereços IP autorizados também devolve `CKR_FUNCTION_FAILED`, e é inútil repeti-las;
+- só repita as operações que falham com `CKR_FUNCTION_FAILED` depois de consultar os logs do driver: uma recusa do IAM ou uma recusa relacionada com a lista de endereços IP autorizados também devolve `CKR_FUNCTION_FAILED`, e é inútil repeti-las. Uma recusa devida à limitação de pedidos (`rate limit exceeded` nos logs) também devolve este código: repita a operação após uma breve pausa;
 - feche a sessão e abra uma nova se um endpoint continuar a devolver `CKR_DEVICE_ERROR` ou `CKR_SESSION_HANDLE_INVALID`;
 - não repita as operações recusadas por um motivo funcional (por exemplo, `CKR_KEY_TYPE_INCONSISTENT` ou `CKR_MECHANISM_INVALID`).
 
@@ -182,7 +182,12 @@ Aplique estes modelos ao seu cluster. O seu URN, no formato `urn:v1:eu:resource:
   "description": "Full access to a Cloud HSM cluster and its keys",
   "identities": ["<identity_urn>"],
   "resources": [{ "urn": "<cluster_urn>" }],
-  "action": ["cloudHSM:apiovh:*", "cloudHSM:pkcs11:*"]
+  "permissions": {
+    "allow": [
+      { "action": "cloudHSM:apiovh:*" },
+      { "action": "cloudHSM:pkcs11:*" }
+    ]
+  }
 }
 ```
 
@@ -194,10 +199,12 @@ Aplique estes modelos ao seu cluster. O seu URN, no formato `urn:v1:eu:resource:
   "description": "Read-only access to a Cloud HSM cluster and its keys",
   "identities": ["<identity_urn>"],
   "resources": [{ "urn": "<cluster_urn>" }],
-  "action": [
-    "cloudHSM:apiovh:resource/get",
-    "cloudHSM:pkcs11:read"
-  ]
+  "permissions": {
+    "allow": [
+      { "action": "cloudHSM:apiovh:resource/get" },
+      { "action": "cloudHSM:pkcs11:read" }
+    ]
+  }
 }
 ```
 
@@ -209,13 +216,15 @@ Aplique estes modelos ao seu cluster. O seu URN, no formato `urn:v1:eu:resource:
   "description": "Cryptographic operations with existing Cloud HSM keys",
   "identities": ["<identity_urn>"],
   "resources": [{ "urn": "<cluster_urn>" }],
-  "action": [
-    "cloudHSM:pkcs11:read",
-    "cloudHSM:pkcs11:encrypt",
-    "cloudHSM:pkcs11:decrypt",
-    "cloudHSM:pkcs11:sign",
-    "cloudHSM:pkcs11:verify"
-  ]
+  "permissions": {
+    "allow": [
+      { "action": "cloudHSM:pkcs11:read" },
+      { "action": "cloudHSM:pkcs11:encrypt" },
+      { "action": "cloudHSM:pkcs11:decrypt" },
+      { "action": "cloudHSM:pkcs11:sign" },
+      { "action": "cloudHSM:pkcs11:verify" }
+    ]
+  }
 }
 ```
 
@@ -290,6 +299,8 @@ Valores predefinidos quando o modelo não os especifica:
 
 `CKA_ID` é o identificador que escolhe para uma chave: é armazenado, e pode pesquisar a chave através dele. Escolha um para cada chave que criar: permite à sua aplicação voltar a encontrar a chave, em particular após uma criação interrompida. Quando desencapsular uma chave secreta, especifique o seu `CKA_VALUE_LEN` no modelo.
 
+Uma chave criada sem `CKA_ID` devolve, na leitura deste atributo, o identificador que o Cloud HSM lhe atribuiu, mas uma pesquisa por esse valor não encontra nada: encontre uma chave assim através do seu `CKA_UNIQUE_ID` ou da sua etiqueta, ou atribua-lhe um `CKA_ID` com `C_SetAttributeValue`.
+
 `CKA_DERIVE` é aceite num modelo, mas ignorado: nenhuma chave obtém a utilização de derivação, uma vez que a derivação de chaves não está disponível.
 
 #### Atributos modificáveis
@@ -362,6 +373,8 @@ Defina a variável `PKCS11_LOG_LEVEL` (ou `LogLevel` no ficheiro YAML) para que 
 - **RSA-OAEP**: o hash OAEP e o hash MGF1 devem utilizar o mesmo algoritmo, e as etiquetas não são suportadas.
 - **A encriptação RSA PKCS#1 v1.5** (`CKM_RSA_PKCS` para a encriptação e a desencriptação) é recusada: utilize `CKM_RSA_PKCS_OAEP`. A assinatura com `CKM_RSA_PKCS` funciona.
 - **O HMAC** funciona apenas com as chaves secretas genéricas (`CKM_GENERIC_SECRET_KEY_GEN`), e não com as chaves AES.
+- **Limitação de pedidos**: cada endpoint aceita até 500 pedidos por segundo para o seu cluster, com picos de até 1000 pedidos. Acima desse limite, os pedidos falham com `CKR_FUNCTION_FAILED` e o driver escreve `rate limit exceeded` nos seus logs: repita-os após uma breve pausa.
+- **Chaves criadas sem `CKA_ID`**: uma chave assim não pode ser encontrada com o `CKA_ID` que devolve. Atribua um `CKA_ID` a cada chave quando a criar.
 - **Coerência entre endpoints**: uma chave eliminada ou alterada pode manter o seu estado anterior nos outros endpoints durante cerca de 30 segundos. Uma nova chave é imediatamente utilizável em todos os endpoints. Consulte a secção "[Coerência das alterações](/guides/manage-and-operate/cloud-hsm/architecture#coerência-das-alterações)" do guia "Cloud HSM - Arquitetura e alta disponibilidade".
 
 ## Quer saber mais?

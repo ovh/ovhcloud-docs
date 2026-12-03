@@ -1,7 +1,7 @@
 ---
 title: Instalacja i konfiguracja sterownika PKCS#11 dla Cloud HSM
 description: Zainstaluj i skonfiguruj sterownik PKCS#11 OVHcloud dla Cloud HSM, autoryzuj swoje aplikacje w OVHcloud IAM, skonfiguruj przełączanie awaryjne endpointów i poznaj obsługiwane funkcje, mechanizmy, atrybuty oraz ograniczenia
-lastUpdated: 2026-12-02
+lastUpdated: 2026-12-03
 ---
 
 [[fragment:cloud-hsm-beta]]
@@ -108,7 +108,7 @@ Jeśli połączenie z endpointem zostanie utracone w trakcie sesji, sterownik ł
 Zalecamy, aby Twoja aplikacja:
 
 - ponawiała operacje, które kończą się niepowodzeniem z kodem `CKR_DEVICE_ERROR`, ze stopniowo wydłużanym odstępem między próbami, po sprawdzeniu, że przerwane tworzenie klucza nie zostało wykonane;
-- ponawiała operacje, które kończą się niepowodzeniem z kodem `CKR_FUNCTION_FAILED`, dopiero po sprawdzeniu logów sterownika: odmowa IAM lub odmowa wynikająca z listy dozwolonych adresów IP również zwraca `CKR_FUNCTION_FAILED`, a ich ponawianie nie ma sensu;
+- ponawiała operacje, które kończą się niepowodzeniem z kodem `CKR_FUNCTION_FAILED`, dopiero po sprawdzeniu logów sterownika: odmowa IAM lub odmowa wynikająca z listy dozwolonych adresów IP również zwraca `CKR_FUNCTION_FAILED`, a ich ponawianie nie ma sensu. Odmowa wynikająca z limitu liczby żądań (`rate limit exceeded` w logach) również zwraca ten kod: ponów operację po krótkiej przerwie;
 - zamykała sesję i otwierała nową, jeśli endpoint stale zwraca `CKR_DEVICE_ERROR` lub `CKR_SESSION_HANDLE_INVALID`;
 - nie ponawiała operacji odrzuconych z powodów funkcjonalnych (na przykład `CKR_KEY_TYPE_INCONSISTENT` lub `CKR_MECHANISM_INVALID`).
 
@@ -182,7 +182,12 @@ Zastosuj te szablony do swojego klastra. Jego URN w formacie `urn:v1:eu:resource
   "description": "Full access to a Cloud HSM cluster and its keys",
   "identities": ["<identity_urn>"],
   "resources": [{ "urn": "<cluster_urn>" }],
-  "action": ["cloudHSM:apiovh:*", "cloudHSM:pkcs11:*"]
+  "permissions": {
+    "allow": [
+      { "action": "cloudHSM:apiovh:*" },
+      { "action": "cloudHSM:pkcs11:*" }
+    ]
+  }
 }
 ```
 
@@ -194,10 +199,12 @@ Zastosuj te szablony do swojego klastra. Jego URN w formacie `urn:v1:eu:resource
   "description": "Read-only access to a Cloud HSM cluster and its keys",
   "identities": ["<identity_urn>"],
   "resources": [{ "urn": "<cluster_urn>" }],
-  "action": [
-    "cloudHSM:apiovh:resource/get",
-    "cloudHSM:pkcs11:read"
-  ]
+  "permissions": {
+    "allow": [
+      { "action": "cloudHSM:apiovh:resource/get" },
+      { "action": "cloudHSM:pkcs11:read" }
+    ]
+  }
 }
 ```
 
@@ -209,13 +216,15 @@ Zastosuj te szablony do swojego klastra. Jego URN w formacie `urn:v1:eu:resource
   "description": "Cryptographic operations with existing Cloud HSM keys",
   "identities": ["<identity_urn>"],
   "resources": [{ "urn": "<cluster_urn>" }],
-  "action": [
-    "cloudHSM:pkcs11:read",
-    "cloudHSM:pkcs11:encrypt",
-    "cloudHSM:pkcs11:decrypt",
-    "cloudHSM:pkcs11:sign",
-    "cloudHSM:pkcs11:verify"
-  ]
+  "permissions": {
+    "allow": [
+      { "action": "cloudHSM:pkcs11:read" },
+      { "action": "cloudHSM:pkcs11:encrypt" },
+      { "action": "cloudHSM:pkcs11:decrypt" },
+      { "action": "cloudHSM:pkcs11:sign" },
+      { "action": "cloudHSM:pkcs11:verify" }
+    ]
+  }
 }
 ```
 
@@ -290,6 +299,8 @@ Wartości domyślne, gdy szablon ich nie określa:
 
 `CKA_ID` to identyfikator, który wybierasz dla klucza: jest przechowywany i możesz za jego pomocą wyszukać klucz. Wybierz go dla każdego tworzonego klucza: pozwala on Twojej aplikacji ponownie odnaleźć klucz, w szczególności po przerwanym tworzeniu. Podczas rozpakowywania klucza tajnego określ w szablonie jego `CKA_VALUE_LEN`.
 
+Klucz utworzony bez `CKA_ID` zwraca przy odczycie tego atrybutu identyfikator nadany mu przez Cloud HSM, ale wyszukiwanie według tej wartości niczego nie znajduje: wyszukaj taki klucz za pomocą jego `CKA_UNIQUE_ID` lub etykiety albo nadaj mu `CKA_ID` za pomocą `C_SetAttributeValue`.
+
 Atrybut `CKA_DERIVE` jest akceptowany w szablonie, ale ignorowany: żaden klucz nie otrzymuje zastosowania derywacji, ponieważ derywacja kluczy nie jest dostępna.
 
 #### Atrybuty, które można zmienić
@@ -362,6 +373,8 @@ Ustaw zmienną `PKCS11_LOG_LEVEL` (lub parametr `LogLevel` w pliku YAML), aby st
 - **RSA-OAEP**: funkcja skrótu OAEP i funkcja skrótu MGF1 muszą być tym samym algorytmem, a etykiety nie są obsługiwane.
 - **Szyfrowanie RSA PKCS#1 v1.5** (`CKM_RSA_PKCS` do szyfrowania i deszyfrowania) jest odrzucane: użyj `CKM_RSA_PKCS_OAEP`. Podpisywanie za pomocą `CKM_RSA_PKCS` działa.
 - **HMAC** działa wyłącznie z ogólnymi kluczami tajnymi (`CKM_GENERIC_SECRET_KEY_GEN`), a nie z kluczami AES.
+- **Limit liczby żądań**: każdy endpoint przyjmuje dla Twojego klastra do 500 żądań na sekundę, z chwilowymi wzrostami do 1 000 żądań. Powyżej tego limitu żądania kończą się niepowodzeniem z kodem `CKR_FUNCTION_FAILED`, a sterownik zapisuje w logach `rate limit exceeded`: ponów je po krótkiej przerwie.
+- **Klucze utworzone bez `CKA_ID`**: takiego klucza nie można odnaleźć za pomocą `CKA_ID`, który zwraca. Nadawaj `CKA_ID` każdemu kluczowi podczas jego tworzenia.
 - **Spójność między endpointami**: usunięty lub zmodyfikowany klucz może przez około 30 sekund zachować swój poprzedni stan na pozostałych endpointach. Nowy klucz jest natychmiast dostępny na każdym endpoincie. Zapoznaj się z sekcją [Spójność zmian](/guides/manage-and-operate/cloud-hsm/architecture#spójność-zmian) w przewodniku "Cloud HSM - Architektura i wysoka dostępność".
 
 ## Sprawdź również
