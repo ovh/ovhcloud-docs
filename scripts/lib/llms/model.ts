@@ -25,6 +25,8 @@ export interface SidebarNode {
   text?: string; // i18n key (sidebar.gen.*) on groups, title on leaves
   link?: string; // /guides/… on leaves (and on groups with a landing page)
   items?: SidebarNode[];
+  /** `false` on a `{canonical=false}` placement (a copy, not the page's home). */
+  canonical?: boolean;
 }
 
 export interface LlmsPage {
@@ -69,11 +71,28 @@ export interface LlmsUniverse {
   products: LlmsProduct[];
 }
 
+/** Where a page sits, as written into its `.md` (see ./page-context.ts). */
+export interface LlmsPageContext {
+  /**
+   * Universe, then every `products/` group down to the page, as localized
+   * labels. Sections are left out: they group guides, they name nothing.
+   */
+  path: string[];
+  /** Product whose `/llms/<slug>/` index lists the page. */
+  product: LlmsProduct;
+  page: LlmsPage;
+}
+
 export interface LlmsLocaleModel {
   locale: string;
   universes: LlmsUniverse[];
   /** Built pages reachable from no sidebar entry (orphans), or null. */
   others: LlmsProduct | null;
+  /**
+   * Home placement of every page in a product: the first placement not
+   * flagged `{canonical=false}`, else the first. Orphans have none.
+   */
+  context: Map<string, LlmsPageContext>;
 }
 
 export interface BuildModelOptions {
@@ -211,6 +230,28 @@ export function buildLocaleModel(opts: BuildModelOptions): LlmsLocaleModel {
 
   const seen = new Set<string>();
   const productKeys = opts.productKeys ?? new Set<string>();
+
+  // Placement of each page, recorded while the products are built. The
+  // product object is filled in after its pages (its slug is assigned last,
+  // to keep the slug order, and so the public llms URLs, unchanged).
+  type Placement = {
+    page: LlmsPage;
+    path: string[];
+    holder: { product?: LlmsProduct };
+    canonical: boolean;
+  };
+  const placements = new Map<string, Placement[]>();
+  function place(page: LlmsPage, scope: Scope, node: SidebarNode) {
+    const list = placements.get(page.route) ?? [];
+    list.push({
+      page,
+      path: scope.path,
+      holder: scope.holder,
+      canonical: node.canonical !== false,
+    });
+    placements.set(page.route, list);
+  }
+  type Scope = { path: string[]; holder: { product?: LlmsProduct } };
   const nestedByKey = new Map<string, LlmsProduct>();
 
   /** A nested product gets its own index when it has a landing or overview. */
@@ -224,12 +265,16 @@ export function buildLocaleModel(opts: BuildModelOptions): LlmsLocaleModel {
     );
   }
 
-  function buildProduct(node: SidebarNode): LlmsProduct | null {
+  function buildProduct(
+    node: SidebarNode,
+    parentPath: string[],
+  ): LlmsProduct | null {
     const title = opts.label(node.text ?? '');
     const children: LlmsProduct[] = [];
-    const root = buildGroup(title, node, children);
+    const scope: Scope = { path: [...parentPath, title], holder: {} };
+    const root = buildGroup(title, node, children, scope);
     if (root.pages.length === 0 && root.groups.length === 0) return null;
-    return {
+    const product: LlmsProduct = {
       slug: uniqueSlug(keyToSlug(node.text ?? title)),
       title,
       description:
@@ -237,6 +282,8 @@ export function buildLocaleModel(opts: BuildModelOptions): LlmsLocaleModel {
       root,
       children,
     };
+    scope.holder.product = product;
+    return product;
   }
 
   /**
@@ -254,6 +301,7 @@ export function buildLocaleModel(opts: BuildModelOptions): LlmsLocaleModel {
     title: string,
     node: SidebarNode,
     children: LlmsProduct[],
+    scope: Scope,
   ): LlmsGroup {
     const group: LlmsGroup = { title, pages: [], groups: [] };
     // A group with a landing page lists it first.
@@ -262,6 +310,7 @@ export function buildLocaleModel(opts: BuildModelOptions): LlmsLocaleModel {
       if (page) {
         group.pages.push(page);
         seen.add(page.route);
+        place(page, scope, node);
       }
     }
     for (const child of node.items ?? []) {
@@ -271,7 +320,7 @@ export function buildLocaleModel(opts: BuildModelOptions): LlmsLocaleModel {
         // the second parent link to it rather than emit a `-2` copy.
         const key = child.text ?? '';
         const known = nestedByKey.get(key);
-        const nested = known ?? buildProduct(child);
+        const nested = known ?? buildProduct(child, scope.path);
         if (nested && !known) nestedByKey.set(key, nested);
         if (nested) {
           if (!known) children.push(nested);
@@ -283,7 +332,14 @@ export function buildLocaleModel(opts: BuildModelOptions): LlmsLocaleModel {
           });
         }
       } else if (child.items) {
-        const sub = buildGroup(opts.label(child.text ?? ''), child, children);
+        const label = opts.label(child.text ?? '');
+        // A `products/` group without an index of its own is still a product
+        // name worth giving (Compute > Instance); a section is not.
+        const subScope =
+          child.text && productKeys.has(child.text)
+            ? { ...scope, path: [...scope.path, label] }
+            : scope;
+        const sub = buildGroup(label, child, children, subScope);
         if (sub.pages.length > 0 || sub.groups.length > 0)
           group.groups.push(sub);
       } else if (child.link) {
@@ -291,6 +347,7 @@ export function buildLocaleModel(opts: BuildModelOptions): LlmsLocaleModel {
         if (page) {
           group.pages.push(page);
           seen.add(page.route);
+          place(page, scope, child);
         }
       }
     }
@@ -332,19 +389,22 @@ export function buildLocaleModel(opts: BuildModelOptions): LlmsLocaleModel {
         loose.push(pNode);
         continue;
       }
-      const product = buildProduct(pNode);
+      const product = buildProduct(pNode, [universe.title]);
       if (product) universe.products.push(product);
     }
     // Guides hanging directly off a universe become a product of their own.
     if (loose.length > 0) {
-      const root = buildGroup(universe.title, { items: loose }, []);
+      const scope: Scope = { path: [universe.title], holder: {} };
+      const root = buildGroup(universe.title, { items: loose }, [], scope);
       if (root.pages.length > 0) {
-        universe.products.unshift({
+        const product: LlmsProduct = {
           slug: uniqueSlug(keyToSlug(uNode.text ?? universe.title)),
           title: universe.title,
           root,
           children: [],
-        });
+        };
+        scope.holder.product = product;
+        universe.products.unshift(product);
       }
     }
     if (universe.products.length > 0) universes.push(universe);
@@ -367,7 +427,20 @@ export function buildLocaleModel(opts: BuildModelOptions): LlmsLocaleModel {
         }
       : null;
 
-  return { locale, universes, others };
+  const context = new Map<string, LlmsPageContext>();
+  for (const [route, list] of placements) {
+    const home =
+      list.find((p) => p.canonical && p.holder.product) ??
+      list.find((p) => p.holder.product);
+    if (home?.holder.product)
+      context.set(route, {
+        path: home.path,
+        product: home.holder.product,
+        page: home.page,
+      });
+  }
+
+  return { locale, universes, others, context };
 }
 
 /** Every `.md` route under a locale's dist, relative, without extension. */

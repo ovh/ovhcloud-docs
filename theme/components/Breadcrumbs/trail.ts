@@ -64,7 +64,10 @@ function walk(
     ) {
       // For overview leaves, end at the parent group — the parent label IS
       // the overview page; appending a redundant "Overview" step is noise.
-      if (linkNorm.endsWith('/overview')) return trail;
+      // A group whose own link is its overview (`{landing=…/overview}`) IS
+      // that page: it ends the trail, or the page would show its universe
+      // as its last crumb (Compute overview read "Home › Public Cloud").
+      if (linkNorm.endsWith('/overview') && !isSidebarGroup(item)) return trail;
       return [...trail, { title: text ?? '', link: link ?? null }];
     }
 
@@ -75,6 +78,19 @@ function walk(
     }
   }
   return null;
+}
+
+/**
+ * Keep only the crumbs a reader can follow: every ancestor with a page of its
+ * own (a `{landing=}` group, or a product whose overview is its page), plus
+ * the last crumb (the current page). Universes, sections and sub-sections
+ * have no page: they stay in the sidebar and leave the breadcrumb. A trail of
+ * plain-text taxonomy labels gives readers nothing to click, and gives search
+ * engines and LLMs a hierarchy no URL backs (a BreadcrumbList item needs a
+ * URL anyway, see ./jsonLd.ts).
+ */
+export function navigableTrail(trail: Crumb[]): Crumb[] {
+  return trail.filter((crumb, i) => crumb.link || i === trail.length - 1);
 }
 
 /**
