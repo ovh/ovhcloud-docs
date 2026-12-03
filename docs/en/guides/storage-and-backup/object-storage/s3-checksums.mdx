@@ -4,8 +4,6 @@ description: Find out how to use checksums to make sure your objects are not alt
 lastUpdated: 2026-12-03
 ---
 
-import { Tab, Tabs } from '@rspress/core/theme';
-
 ## Objective
 
 **This guide explains how to use checksums to verify the integrity of the objects you upload to and download from OVHcloud Object Storage with the S3<sup>1</sup> API.**
@@ -83,86 +81,19 @@ For a multipart upload, you choose the type when you create the upload. Not ever
 
 ### Upload an object with a checksum
 
-You can either let your client compute the checksum, or compute it yourself and send the value. In both cases, the upload fails if the data received does not match.
+Choose the algorithm when you upload the object. Your client computes the checksum and sends it with the data:
 
-<Tabs>
-  <Tab label="AWS CLI">
-    Let the AWS CLI compute the checksum:
+```sh
+aws s3api put-object \
+  --bucket <bucket_name> \
+  --key <object_key> \
+  --body <local_file> \
+  --checksum-algorithm SHA256
+```
 
-    ```sh
-    aws s3api put-object \
-      --bucket <bucket_name> \
-      --key <object_key> \
-      --body <local_file> \
-      --checksum-algorithm SHA256
-    ```
+If the upload succeeds, the response contains the checksum stored with the object. If the data received does not match the checksum, the upload is rejected (see [Errors](#errors)).
 
-    Or send a checksum you computed beforehand, for example a SHA-256 computed with OpenSSL:
-
-    ```sh
-    CHECKSUM=$(openssl dgst -sha256 -binary <local_file> | base64)
-
-    aws s3api put-object \
-      --bucket <bucket_name> \
-      --key <object_key> \
-      --body <local_file> \
-      --checksum-sha256 "$CHECKSUM"
-    ```
-
-    **Successful response:**
-
-    ```json
-    {
-        "ETag": "\"5d41402abc4b2a76b9719d911017c592\"",
-        "ChecksumSHA256": "LPJNul+wow4m6DsqxbninhsWHlwfp0JecwQzYpOLmCQ=",
-        "ChecksumType": "FULL_OBJECT"
-    }
-    ```
-
-    The high-level `aws s3 cp` command also accepts `--checksum-algorithm`, and handles multipart uploads for large files automatically:
-
-    ```sh
-    aws s3 cp <local_file> s3://<bucket_name>/<object_key> --checksum-algorithm CRC64NVME
-    ```
-  </Tab>
-  <Tab label="curl (S3 REST API)">
-    ```sh
-    CHECKSUM=$(openssl dgst -sha256 -binary <local_file> | base64)
-
-    curl -X PUT \
-      -T <local_file> \
-      -H "x-amz-checksum-sha256: $CHECKSUM" \
-      --aws-sigv4 "aws:amz:<region>:s3" \
-      --user "<access_key>:<secret_key>" \
-      "https://s3.<region>.io.cloud.ovh.net/<bucket_name>/<object_key>"
-    ```
-
-    **Success:** HTTP `200 OK`. The response repeats the checksum in the `x-amz-checksum-sha256` header.
-
-    OpenSSL can compute the `SHA1` (`-sha1`), `SHA256` (`-sha256`), `SHA512` (`-sha512`) and `MD5` (`-md5`) checksums. For CRC and XXHash algorithms, let an S3 SDK or the AWS CLI compute the value.
-  </Tab>
-  <Tab label="Python (boto3)">
-    ```python
-    import boto3
-
-    s3 = boto3.client(
-        "s3",
-        endpoint_url="https://s3.<region>.io.cloud.ovh.net",
-        region_name="<region>",
-    )
-
-    with open("<local_file>", "rb") as body:
-        response = s3.put_object(
-            Bucket="<bucket_name>",
-            Key="<object_key>",
-            Body=body,
-            ChecksumAlgorithm="SHA256",
-        )
-
-    print(response["ChecksumSHA256"], response.get("ChecksumType"))
-    ```
-  </Tab>
-</Tabs>
+You can also compute the checksum yourself before the upload, and send its Base64-encoded value in the `x-amz-checksum-<algorithm>` header instead of letting your client compute it. The high-level `aws s3 cp` command accepts the same `--checksum-algorithm` option.
 
 :::info
 **Default behaviour of recent clients.** Recent versions of the AWS CLI and AWS SDKs compute a CRC checksum automatically for every upload, even when you do not specify an algorithm. To choose the algorithm, pass `--checksum-algorithm` (CLI) or `ChecksumAlgorithm` (SDK). To only send a checksum when the operation requires one, set `request_checksum_calculation = when_required` in your AWS configuration file, or the `AWS_REQUEST_CHECKSUM_CALCULATION=when_required` environment variable.
@@ -188,47 +119,24 @@ High-level tools such as `aws s3 cp` split large files into parts and handle the
 
 ### Retrieve the checksum of an object
 
-Checksums are not returned by default. Ask for them explicitly:
+Checksums are not returned by default. Request them by enabling the checksum mode:
 
-<Tabs>
-  <Tab label="HeadObject">
-    ```sh
-    aws s3api head-object \
-      --bucket <bucket_name> \
-      --key <object_key> \
-      --checksum-mode ENABLED
-    ```
+```sh
+aws s3api head-object \
+  --bucket <bucket_name> \
+  --key <object_key> \
+  --checksum-mode ENABLED
+```
 
-    **Response (extract):**
+The response contains the checksum value, in a field named after the algorithm (for example `ChecksumSHA256`), and its type in the `ChecksumType` field. For a multipart object, you can also retrieve the checksum of a single part by specifying its part number.
 
-    ```json
-    {
-        "ContentLength": 1048576,
-        "ETag": "\"5d41402abc4b2a76b9719d911017c592\"",
-        "ChecksumSHA256": "LPJNul+wow4m6DsqxbninhsWHlwfp0JecwQzYpOLmCQ=",
-        "ChecksumType": "FULL_OBJECT"
-    }
-    ```
-
-    With the REST API, send the `x-amz-checksum-mode: ENABLED` request header. To get the checksum of a single part of a multipart object, add `--part-number <number>`.
-  </Tab>
-  <Tab label="GetObjectAttributes">
-    ```sh
-    aws s3api get-object-attributes \
-      --bucket <bucket_name> \
-      --key <object_key> \
-      --object-attributes Checksum ObjectParts
-    ```
-
-    `Checksum` returns the object's checksum and its type. For an object uploaded with a `COMPOSITE` checksum, `ObjectParts` also lists the checksum of each part. For more details, see our guide on [retrieving object metadata with GetObjectAttributes](/guides/storage-and-backup/object-storage/s3-get-object-attributes).
-  </Tab>
-</Tabs>
+You can also retrieve checksums with `GetObjectAttributes`, which lists the checksum of each part for objects with a `COMPOSITE` checksum. For more details, see our guide on [retrieving object metadata with GetObjectAttributes](/guides/storage-and-backup/object-storage/s3-get-object-attributes).
 
 If an object was uploaded without a checksum, no checksum field is returned. This is not an error.
 
 ### Verify an object when you download it
 
-With `--checksum-mode ENABLED`, the AWS CLI and SDKs compare the checksum stored with the object to a checksum of the data they receive, and fail the download if the two values differ:
+When you download an object with the checksum mode enabled, the AWS CLI and SDKs compare the checksum stored with the object to a checksum of the data they receive, and fail the download if the two values differ:
 
 ```sh
 aws s3api get-object \
@@ -238,14 +146,10 @@ aws s3api get-object \
   <local_file>
 ```
 
-To verify a file downloaded by another tool, compute its checksum with the algorithm stored with the object and compare it with the value returned by `HeadObject`. For example, for a `SHA256` checksum of type `FULL_OBJECT`:
-
-```sh
-openssl dgst -sha256 -binary <local_file> | base64
-```
+To verify a file downloaded with another tool, compute its checksum locally with the algorithm stored with the object, encode it in Base64, and compare it with the value returned when you [retrieve the checksum of the object](#retrieve-the-checksum-of-an-object).
 
 :::info
-Automatic validation on download only applies to `FULL_OBJECT` checksums. For an object with a `COMPOSITE` checksum, compare the checksum of each part instead, using `HeadObject` with `--part-number` or `GetObjectAttributes` with `ObjectParts`.
+Automatic validation on download only applies to `FULL_OBJECT` checksums. For an object with a `COMPOSITE` checksum, compare the checksum of each part instead.
 :::
 
 ### Errors
