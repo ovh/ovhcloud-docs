@@ -11,10 +11,12 @@ type Ui = 'owa' | 'zimbra';
 
 // Interface labels of the two webmails, per language. Zimbra: the modern
 // webmail's own translation files (zimbra1.mail.ovh.net/modern, bundle
-// 9f6826efab6056d57762, read on 2026-12-03), quoted as they are. OWA: OVHcloud
-// guides first, then Microsoft's documentation (2026-12-02). English from
-// OVHcloud's screenshots. A label with no source in a language is null and
-// drawn as a neutral shape, never guessed.
+// 9f6826efab6056d57762, read on 2026-12-03), quoted as they are. OWA: its own
+// translation files (Exchange 15.2.2562.57, scripts/<lang>/, read on 2026-12-03
+// from a signed-in session; pt = pt-pt): the Options page and the password
+// panel use options.strings, the gear menu the shell strings (keys suffixed
+// #menu where the two differ). English from OVHcloud's screenshots. A label
+// with no source in a language is null and drawn as a neutral shape.
 const STRINGS: Record<Ui, Record<string, Record<string, string | null>>> = {
   owa: {
     Options: {
@@ -36,10 +38,10 @@ const STRINGS: Record<Ui, Record<string, Record<string, string | null>>> = {
     'Inbox and sweep rules': {
       fr: 'Règles de boîte de réception et de rangement',
       de: 'Posteingangs- und Aufräumregeln',
-      es: 'Reglas de bandeja de entrada y de limpieza',
-      it: 'Regole della posta in arrivo e di archiviazione',
-      pl: 'Reguły skrzynki odbiorczej i oczyszczania',
-      pt: 'Regras de caixa de entrada e de organização',
+      es: 'Reglas de la bandeja de entrada y limpieza',
+      it: 'Regole Posta in arrivo e organizzazione',
+      pl: 'Skrzynka odbiorcza i reguły oczyszczania',
+      pt: 'Regras da caixa de entrada e de varrer',
     },
     General: {
       fr: 'Général',
@@ -59,11 +61,11 @@ const STRINGS: Record<Ui, Record<string, Record<string, string | null>>> = {
     },
     'Change your password': {
       fr: 'Modifier votre mot de passe',
-      de: 'Kennwort ändern',
-      es: 'Cambiar la contraseña',
+      de: 'Ihr Kennwort ändern',
+      es: 'Cambie su contraseña',
       it: 'Modifica password',
       pl: 'Zmień hasło',
-      pt: 'Alterar a sua palavra-passe',
+      pt: 'Alterar a palavra-passe',
     },
     Save: {
       fr: 'Enregistrer',
@@ -79,7 +81,7 @@ const STRINGS: Record<Ui, Record<string, Record<string, string | null>>> = {
       es: 'Correo',
       it: 'Posta',
       pl: 'Poczta',
-      pt: 'Mail',
+      pt: 'Correio',
     },
     'Automatic processing': {
       fr: 'Traitement automatique',
@@ -90,12 +92,12 @@ const STRINGS: Record<Ui, Record<string, Record<string, string | null>>> = {
       pt: 'Processamento automático',
     },
     'Change password': {
-      fr: 'Modifier le mot de passe',
+      fr: 'Changer le mot de passe',
       de: 'Kennwort ändern',
       es: 'Cambiar contraseña',
       it: 'Cambia password',
-      pl: 'zmiana hasła',
-      pt: 'Alterar Palavra-passe',
+      pl: 'Zmienianie hasła',
+      pt: 'Alterar palavra-passe',
     },
     'First name': {
       fr: 'Prénom',
@@ -108,10 +110,106 @@ const STRINGS: Record<Ui, Record<string, Record<string, string | null>>> = {
     'Last name': {
       fr: 'Nom',
       de: 'Nachname',
-      es: 'Apellido',
+      es: 'Apellidos',
       it: 'Cognome',
       pl: 'Nazwisko',
       pt: 'Apelido',
+    },
+    'Email address': {
+      fr: 'Adresse de courrier',
+      de: 'E-Mail-Adresse',
+      es: 'Dirección de correo electrónico',
+      it: 'Indirizzo di posta elettronica',
+      pl: 'Adres e-mail',
+      pt: 'Endereço de e-mail',
+    },
+    Refresh: {
+      fr: 'Actualiser',
+      de: 'Aktualisieren',
+      es: 'Actualizar',
+      it: 'Aggiorna',
+      pl: 'Odśwież',
+      pt: 'Atualizar',
+    },
+    'Offline settings': {
+      fr: 'Paramètres hors connexion',
+      de: 'Offlineeinstellungen',
+      es: 'Configuración sin conexión',
+      it: 'Impostazioni offline',
+      pl: 'Ustawienia trybu offline',
+      pt: 'Definições offline',
+    },
+    'Change theme': {
+      fr: 'Modifier le thème',
+      de: 'Design ändern',
+      es: 'Cambiar tema',
+      it: 'Cambia tema',
+      pl: 'Zmiana motywu',
+      pt: 'Alterar tema',
+    },
+    Shortcuts: {
+      fr: 'Raccourcis',
+      de: 'Verknüpfungen',
+      es: 'Accesos directos',
+      it: 'Collegamenti',
+      pl: 'Skróty',
+      pt: 'Atalhos',
+    },
+    'Keyboard shortcuts': {
+      fr: 'Raccourcis clavier',
+      de: 'Tastenkombinationen',
+      es: 'Métodos abreviados de teclado',
+      it: 'Scelte rapide da tastiera',
+      pl: 'Skróty klawiaturowe',
+      pt: 'Atalhos de teclado',
+    },
+    Discard: {
+      fr: 'Ignorer',
+      de: 'Verwerfen',
+      es: 'Descartar',
+      it: 'Rimuovi',
+      pl: 'Odrzuć',
+      pt: 'Eliminar',
+    },
+    'Email address:': {
+      fr: 'Adresse de courrier :',
+      de: 'E-Mail-Adresse:',
+      es: 'Dirección de correo electrónico:',
+      it: 'Indirizzo di posta elettronica:',
+      pl: 'Adres e-mail:',
+      pt: 'Endereço de e-mail:',
+    },
+    'Current password:': {
+      fr: 'Mot de passe actuel :',
+      de: 'Aktuelles Kennwort:',
+      es: 'Contraseña actual:',
+      it: 'Password corrente:',
+      pl: 'Bieżące hasło:',
+      pt: 'Palavra-passe atual:',
+    },
+    'New password:': {
+      fr: 'Nouveau mot de passe :',
+      de: 'Neues Kennwort:',
+      es: 'Nueva contraseña:',
+      it: 'Nuova password:',
+      pl: 'Nowe hasło:',
+      pt: 'Nova palavra-passe:',
+    },
+    'Confirm new password:': {
+      fr: 'Confirmer le nouveau mot de passe :',
+      de: 'Neues Kennwort bestätigen:',
+      es: 'Confirmar contraseña nueva:',
+      it: 'Conferma la nuova password:',
+      pl: 'Potwierdź nowe hasło:',
+      pt: 'Confirme a nova palavra-passe:',
+    },
+    'Enter your current password, type a new password, and then type it again to confirm it.': {
+      fr: 'Saisissez votre mot de passe actuel ainsi qu’un nouveau mot de passe, puis entrez à nouveau ce dernier pour confirmation.',
+      de: 'Geben Sie das aktuelle Kennwort und dann ein neues Kennwort ein. Geben Sie das neue Kennwort anschließend zur Bestätigung ein weiteres Mal ein.',
+      es: 'Introduzca la contraseña actual, escriba una nueva contraseña y escríbala de nuevo para confirmarla.',
+      it: 'Immetti la password corrente, digita la nuova password e quindi digitala di nuovo per confermarla.',
+      pl: 'Podaj bieżące hasło, później wpisz nowe, po czym powtórz je w celu potwierdzenia.',
+      pt: 'Introduza a sua palavra-passe atual, introduza uma palavra-passe nova e, em seguida, escreva-a novamente para a confirmar.',
     },
     'Display name': {
       fr: 'Nom d’affichage',
@@ -121,118 +219,37 @@ const STRINGS: Record<Ui, Record<string, Record<string, string | null>>> = {
       pl: 'Nazwa wyświetlana',
       pt: 'Nome a apresentar',
     },
-    'Email address': {
-      fr: 'Adresse e-mail',
-      de: 'E-Mail-Adresse',
-      es: 'Dirección de correo electrónico',
-      it: 'Indirizzo di posta elettronica',
-      pl: 'Adres e-mail',
-      pt: 'Endereço de e-mail',
-    },
-    Refresh: {
-      fr: null,
-      de: null,
-      es: null,
-      it: null,
-      pl: null,
-      pt: null,
-    },
     'Display settings': {
-      fr: null,
-      de: null,
-      es: null,
-      it: null,
-      pl: null,
-      pt: null,
+      fr: "Paramètres d'affichage",
+      de: 'Anzeigeeinstellungen',
+      es: 'Configuración de visualización',
+      it: 'Impostazioni di visualizzazione',
+      pl: 'Ustawienia wyświetlania',
+      pt: 'Definições de apresentação',
     },
     'Manage add-ins': {
-      fr: null,
-      de: null,
-      es: null,
-      it: null,
-      pl: null,
-      pt: null,
+      fr: 'Gérer les compléments',
+      de: 'Add-Ins verwalten',
+      es: 'Administrar complementos',
+      it: 'Gestisci componenti aggiuntivi',
+      pl: 'Zarządzaj dodatkami',
+      pt: 'Gerir suplementos',
     },
-    'Offline settings': {
-      fr: null,
-      de: null,
-      es: null,
-      it: null,
-      pl: null,
-      pt: null,
+    'Change theme#menu': {
+      fr: 'Modifier le thème',
+      de: 'Design ändern',
+      es: 'Cambiar tema',
+      it: 'Cambia il tema',
+      pl: 'Zmień motyw',
+      pt: 'Alterar tema',
     },
-    'Change theme': {
-      fr: null,
-      de: null,
-      es: null,
-      it: null,
-      pl: null,
-      pt: null,
-    },
-    Shortcuts: {
-      fr: null,
-      de: null,
-      es: null,
-      it: null,
-      pl: null,
-      pt: null,
-    },
-    'Keyboard shortcuts': {
-      fr: null,
-      de: null,
-      es: null,
-      it: null,
-      pl: null,
-      pt: null,
-    },
-    Discard: {
-      fr: null,
-      de: null,
-      es: null,
-      it: null,
-      pl: null,
-      pt: null,
-    },
-    'Enter your current password, type a new password, and then type it again to confirm it.':
-      {
-        fr: null,
-        de: null,
-        es: null,
-        it: null,
-        pl: null,
-        pt: null,
-      },
-    'Email address:': {
-      fr: null,
-      de: null,
-      es: null,
-      it: null,
-      pl: null,
-      pt: null,
-    },
-    'Current password:': {
-      fr: null,
-      de: null,
-      es: null,
-      it: null,
-      pl: null,
-      pt: null,
-    },
-    'New password:': {
-      fr: null,
-      de: null,
-      es: null,
-      it: null,
-      pl: null,
-      pt: null,
-    },
-    'Confirm new password:': {
-      fr: null,
-      de: null,
-      es: null,
-      it: null,
-      pl: null,
-      pt: null,
+    'Offline settings#menu': {
+      fr: 'Paramètres hors connexion',
+      de: 'Offlineeinstellungen',
+      es: 'Configuración sin conexión',
+      it: 'Impostazioni offline',
+      pl: 'Ustawienia trybu offline',
+      pt: 'Definições offline',
     },
   },
   zimbra: {
@@ -435,7 +452,7 @@ function useT(ui: Ui) {
   return (key: string): string | null => {
     const row = STRINGS[ui][key];
     if (!row) return null;
-    return row[lang] ?? (lang === 'en' ? key : null);
+    return row[lang] ?? (lang === 'en' ? key.replace(/#.*$/, '') : null);
   };
 }
 
@@ -496,7 +513,7 @@ function OwaGearMenu({ target }: { target: string }) {
             </span>
           ))}
           <span className="wms__owa-sep" />
-          {only(t, ['Offline settings', 'Change theme']).map(([k, v]) => (
+          {only(t, ['Offline settings#menu', 'Change theme#menu']).map(([k, v]) => (
             <span key={k} className="wms__owa-item">
               {v}
             </span>
