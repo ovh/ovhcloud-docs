@@ -1,0 +1,173 @@
+---
+title: "Serverless - Prepare a container image"
+description: "Make your own container image ready for OVHcloud Serverless: HTTP port, listening address, statelessness, shutdown, and publication in a public registry"
+lastUpdated: 2026-12-03
+---
+
+## Objective
+
+Once you have deployed a demo image, the next step is your own. This guide lists what OVHcloud Serverless expects from a container image, shows a minimal example, and helps you check the image on your machine before you deploy it.
+
+[[fragment:serverless-alpha|en]]
+
+**In this guide, you will learn how to:**
+
+- check that your application meets the requirements of the platform;
+- build and test an image locally, the way the platform runs it;
+- publish the image in a public registry;
+- fix the most common causes of a failed first deployment.
+
+## Requirements
+
+- A [Public Cloud project](/guides/public-cloud/cross-functional/create-a-public-cloud-project).
+- [Docker](https://docs.docker.com/get-docker/), or another tool that builds OCI images, on your machine.
+- An account on a container registry where you can publish a public image.
+- A first deployment done with [Serverless - Deploy your first container](/guides/public-cloud/serverless/deploy-first-container).
+
+## Instructions
+
+**Contents:**
+
+- [What the platform expects](#contract)
+- [Step 1 - Write the Dockerfile](#dockerfile)
+- [Step 2 - Test the image locally](#test)
+- [Step 3 - Publish the image](#publish)
+- [Step 4 - Deploy the image](#deploy)
+- [Troubleshooting](#troubleshooting)
+
+### What the platform expects <a name="contract"></a>
+
+| Requirement | Detail |
+|---|---|
+| The application answers HTTP requests | The platform sends the requests of the HTTPS URL to your container in HTTP. TLS is terminated by the platform: your application does not manage a certificate. |
+| It listens on one port | A service exposes a single port. With the port on `auto`, the platform reads, when it deploys, the port declared by `EXPOSE` in your image, and uses `8080` when the image declares none. You can also set the port yourself, except port `9999`, which is reserved by the platform. |
+| It listens on all interfaces | Bind the server to `0.0.0.0`, not to `127.0.0.1` or `localhost`: a server bound to the loopback address cannot be reached by the platform. |
+| It reads the port from `PORT` | The platform injects the `PORT` environment variable, set to the port of the service, and the container must listen on it. Reading it keeps your image valid whatever port is configured. `PORT` is reserved: you cannot define it in your variables. |
+| It starts quickly | An instance is started on demand when the service is scaled to zero: the start time of your application is the length of a cold start. Load what you need at the first request, not everything at startup. |
+| It is stateless | Instances are added and removed as traffic changes. Do not keep sessions or files on the instance: store state in a database or in object storage. |
+| Its files do not last | The whole filesystem of an instance is writable, but it is held in memory, not on a disk. It offers about a quarter of the memory of the instance: beyond that, a write fails with `no space left on device`. Everything written is lost when the instance stops or when the service is redeployed. |
+| It stops cleanly | When an instance is stopped, the requests in progress may finish within the request timeout of the service. Your application should stop quickly when it receives the `SIGTERM` signal. |
+| It runs as the user of the image | The `USER` instruction of the image is respected. Without `USER`, the process runs as root inside its own isolated virtual machine, not on the host. A `USER` given by name must exist in the `/etc/passwd` file of the image: otherwise the deployment is refused. |
+| It logs on the standard output | What the container writes on `stdout` and `stderr` is shown in the <code className="action">Observability</code> tab. Do not write logs to files. |
+| The image is public | Images in a private registry are not available yet during the alpha. See [Known limits](/guides/public-cloud/serverless/known-limits). |
+| The image is built for `linux/amd64` | Images run as `linux/amd64` only. For a multi-architecture image, the `amd64` variant is used. Build for this platform explicitly if your machine uses another architecture, an ARM laptop for example. |
+
+### Step 1 - Write the Dockerfile <a name="dockerfile"></a>
+
+The example below is a small Python web server that meets these requirements. Create a file `app.py`:
+
+```python
+import os
+import signal
+import sys
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+class Handler(BaseHTTPRequestHandler):
+    def do_GET(self):
+        body = b"Hello from OVHcloud Serverless\n"
+        self.send_response(200)
+        self.send_header("Content-Type", "text/plain")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+def stop(signum, frame):
+    print("SIGTERM received, stopping", flush=True)
+    sys.exit(0)
+
+signal.signal(signal.SIGTERM, stop)
+
+port = int(os.environ.get("PORT", "8080"))
+print(f"listening on 0.0.0.0:{port}", flush=True)
+ThreadingHTTPServer(("0.0.0.0", port), Handler).serve_forever()
+```
+
+Then a `Dockerfile` next to it:
+
+```dockerfile
+FROM python:3.12-slim
+
+WORKDIR /app
+COPY app.py .
+
+ENV PORT=8080
+EXPOSE 8080
+USER nobody
+
+CMD ["python", "app.py"]
+```
+
+Five points matter for Serverless:
+
+- `EXPOSE` declares the port the platform reads when the port of the service is on `auto`;
+- `ENV PORT=8080` gives `PORT` a value when the image runs outside the platform. On the platform, `PORT` is injected with the port of the service;
+- the application reads `PORT` and binds to `0.0.0.0`;
+- `USER nobody` names a user that exists in the `/etc/passwd` file of the base image;
+- `CMD` uses the exec form (a JSON array), so that your process receives `SIGTERM` directly instead of a shell.
+
+### Step 2 - Test the image locally <a name="test"></a>
+
+Build the image for `linux/amd64`:
+
+```bash
+docker build --platform linux/amd64 -t hello-serverless:1.0.0 .
+```
+
+Run it with a `PORT` value different from the default, to check that the application follows the variable:
+
+```bash
+docker run --rm -e PORT=9000 -p 9000:9000 hello-serverless:1.0.0
+```
+
+From another terminal, call it:
+
+```bash
+curl http://localhost:9000/
+```
+
+You should get `Hello from OVHcloud Serverless`. Then stop the container with `docker stop`: it should exit at once, with the `SIGTERM received` line in its output. A container that takes ten seconds to stop is not handling the signal.
+
+### Step 3 - Publish the image <a name="publish"></a>
+
+Tag the image with the address of your registry and push it. Replace `<registry>` and `<namespace>` with your own values:
+
+```bash
+docker tag hello-serverless:1.0.0 <registry>/<namespace>/hello-serverless:1.0.0
+docker push <registry>/<namespace>/hello-serverless:1.0.0
+```
+
+Make sure the image is **public**: the platform pulls it without credentials. You can check it from a machine that is not logged in to the registry:
+
+```bash
+docker logout <registry>
+docker pull <registry>/<namespace>/hello-serverless:1.0.0
+```
+
+:::tip
+Use a version tag (`1.0.0`) instead of `latest`. A revision records the exact image it was deployed with, and a new revision keeps it: with a version tag, what runs is what you read. With a moving tag such as `latest`, the platform pulls the image again only when you ask for it with <code className="action">Redeploy</code>.
+:::
+
+### Step 4 - Deploy the image <a name="deploy"></a>
+
+Create a container as in [Serverless - Deploy your first container](/guides/public-cloud/serverless/deploy-first-container), with the reference of your image in **Container image**. Keep the **Port** on `auto`: the platform reads `8080` from the image.
+
+### Troubleshooting <a name="troubleshooting"></a>
+
+| What you see | Likely cause | What to do |
+|---|---|---|
+| The deployment fails and the reason names the image | The reference is wrong, the tag does not exist, or the image is private | Pull the image from a machine that is not logged in to the registry |
+| The deployment fails although the image is pulled | The process exits at startup | Read the logs of the revision in the <code className="action">Observability</code> tab, and check that the image is built with `--platform linux/amd64` |
+| The revision never becomes ready | The application listens on `127.0.0.1`, or on another port than the one of the service | Bind to `0.0.0.0` and read `PORT`, or set the **Port** of the service to the port of your application |
+| The first request after a pause is slow | Cold start: the instance starts before it answers | Reduce the start time of the application, or set the minimum number of instances to `1` |
+| Data disappears between two requests | State kept in memory or in the files of an instance | Move the state to a database or to object storage |
+| A write fails with `no space left on device` | The filesystem of an instance is held in memory and offers about a quarter of the memory of the instance | Write less on the instance: store the data in a database or in object storage |
+
+To read the logs of a failed deployment, see [Serverless - Read logs and metrics](/guides/public-cloud/serverless/logs-metrics).
+
+## Go further <a name="go-further"></a>
+
+- [Serverless - Manage revisions and traffic](/guides/public-cloud/serverless/revisions-traffic)
+- [Serverless - Configure scaling and resources](/guides/public-cloud/serverless/scaling-resources)
+- [Serverless - Known limits](/guides/public-cloud/serverless/known-limits)
+
+Join our [community of users](/links/community).

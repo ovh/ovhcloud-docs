@@ -1,0 +1,138 @@
+---
+title: "Serverless - Concepts clés"
+description: "Comprendre les objets manipulés par OVHcloud Serverless : services, révisions, trafic, mise à l'échelle jusqu'à zéro, déclencheurs, variables et secrets"
+lastUpdated: 2026-12-02
+---
+
+## Objectif
+
+OVHcloud Serverless exécute vos conteneurs et vos fonctions sans serveur à gérer : vous fournissez une image ou votre code, la plateforme l'exécute derrière une URL HTTPS, démarre des instances à l'arrivée des requêtes et les arrête quand le service est au repos.
+
+Ce guide présente les objets que vous rencontrez dans la Console et leurs relations, pour faciliter la lecture des autres guides Serverless.
+
+[[fragment:serverless-alpha]]
+
+**Dans ce guide, vous apprendrez :**
+
+- ce que sont un service, une révision et un déclencheur ;
+- quelles modifications créent une nouvelle révision et lesquelles s'appliquent immédiatement ;
+- comment un service se met à l'échelle, jusqu'à zéro instance ;
+- comment le trafic passe d'une révision à la suivante.
+
+:::info
+Les libellés de la Console Serverless sont cités dans ce guide tels qu'ils s'affichent, en anglais.
+:::
+
+## Vue d'ensemble
+
+```mermaid
+flowchart LR
+    client["Client"]
+    subgraph service["Service (conteneur ou fonction)"]
+        triggers["Déclencheurs (endpoint HTTPS, cron)"]
+        traffic["Répartition du trafic"]
+        rev2["Révision #2"]
+        rev1["Révision #1"]
+        instances["Instances (0 à max)"]
+    end
+    client --> triggers
+    triggers --> traffic
+    traffic -- "90 %" --> rev1
+    traffic -- "10 %" --> rev2
+    rev1 --- instances
+    rev2 --- instances
+```
+
+Un **service** est ce que vous déployez. Chaque déploiement d'un service produit une **révision**. Les **déclencheurs** (*triggers*) déterminent ce qui exécute le service, la **répartition du trafic** détermine quelles révisions répondent, et la **mise à l'échelle** (*scaling*) détermine combien d'**instances** s'exécutent.
+
+## Service
+
+Un service est soit :
+
+- un **conteneur** : une image OCI que vous fournissez, ou une image construite par la plateforme à partir d'un Dockerfile ;
+- une **fonction** : votre code, exécuté sur un runtime managé.
+
+Les conteneurs et les fonctions partagent le même modèle : les révisions, le trafic, la mise à l'échelle, les déclencheurs, les variables, les secrets et les domaines personnalisés fonctionnent de la même façon pour les deux. Le type est choisi à la création et ne peut plus être modifié ensuite.
+
+Un service porte un **nom** composé d'une base que vous choisissez et d'un identifiant de 5 caractères ajouté à la création, par exemple `hello-k3x9q`. L'identifiant garantit l'unicité du nom dans la région. L'**URL HTTPS** du service est construite à partir de ce nom et du domaine de la région, par exemple `https://hello-k3x9q.eu-west-par.serverless.ovh.net` dans la région de Paris : c'est pourquoi le nom ne peut pas changer après la création. Pour utiliser un autre nom, créez un nouveau service.
+
+Les champs suivants sont fixés à la création : le nom, le type (conteneur ou fonction), la région et le projet.
+
+### Statut d'un service
+
+| Statut | Signification |
+|---|---|
+| **En cours d'exécution** | Au moins une instance est démarrée et le service répond. |
+| **Mise à l'échelle à zéro** | Aucune instance ne s'exécute car le service est au repos. La prochaine requête en démarre une. |
+| **Déploiement en cours** | La première révision, ou une nouvelle, est en cours de déploiement. |
+| **Disabled** | Le service est conservé avec sa configuration mais ne sert rien. |
+| **Échouée** | La dernière révision a échoué et aucune révision ne sert. |
+| **Erreur** | La plateforme refuse le service, par exemple parce qu'un quota est atteint. |
+
+## Révision
+
+Une révision est un **instantané immuable** de ce que le service exécute : son image ou sa source, ses ressources, sa façon de démarrer, ses variables et ses secrets. Vous ne modifiez jamais une révision : vous modifiez le service, et le déploiement crée une nouvelle révision.
+
+Certaines modifications créent une révision, d'autres s'appliquent immédiatement au service en cours d'exécution :
+
+| Crée une nouvelle révision | S'applique immédiatement, sans révision |
+|---|---|
+| Image ou source | Mise à l'échelle (mode, nombre minimal et maximal d'instances, cible de concurrence, délai d'inactivité) |
+| Ressources (vCPU, mémoire) | Répartition du trafic |
+| Port, commande, arguments, contrôle de santé, délai d'expiration des requêtes, protocoles | Domaines personnalisés |
+| Variables et secrets | Déclencheurs |
+
+Dans la Console, les modifications qui demandent une révision sont regroupées en **modifications en attente** (*pending changes*). Le bouton <code className="action">Appliquer</code>, qui les compte, affiche ce qui diffère de la révision en service, puis déploie.
+
+Un déploiement est asynchrone : la nouvelle révision s'affiche à l'état **Déploiement en cours** pendant que la précédente continue de servir, et reçoit son trafic une fois prête. Si elle échoue, la révision précédente continue de servir.
+
+**Redéployer** crée une nouvelle révision à partir de la même configuration, en résolvant de nouveau la source : un dépôt est cloné de nouveau à la tête de sa branche, et un tag d'image mobile comme `latest` est tiré de nouveau. Sans redéploiement, une nouvelle révision conserve le commit ou le digest d'image déjà résolu : la plateforme ne récupère pas de nouveau code sans que vous le demandiez.
+
+La plateforme conserve les révisions les plus récentes d'un service comme cibles de retour arrière. Consultez les [Limites connues](/guides/public-cloud/serverless/known-limits).
+
+## Trafic
+
+Par défaut, une nouvelle révision reçoit tout le trafic une fois prête. Vous pouvez aussi répartir le trafic entre deux révisions, par exemple 90 % sur la révision actuelle et 10 % sur la nouvelle, pour tester une modification sur une part des requêtes (un déploiement **canary**). La somme des poids vaut toujours 100, et une révision en échec ne peut pas recevoir de trafic.
+
+Vous pouvez ensuite **promouvoir** la nouvelle révision pour lui envoyer tout le trafic, ou **revenir** à la précédente. Un retour arrière automatique peut aussi surveiller le taux d'erreur de la nouvelle révision, c'est-à-dire la part des requêtes ayant reçu une erreur serveur (5xx), et rendre le trafic à la révision précédente quand le seuil que vous avez fixé est dépassé.
+
+Une révision peut porter un **tag**. Une révision taguée répond sur sa propre adresse, quelle que soit sa part du trafic public, ce qui permet de la tester avant qu'elle n'en reçoive.
+
+## Mise à l'échelle
+
+Chaque révision s'exécute sur des **instances**. Une instance a une taille (vCPU et mémoire) et traite plusieurs requêtes en même temps.
+
+- En mode **automatique**, la plateforme ajoute des instances quand le trafic augmente et en retire quand il diminue, entre le minimum et le maximum que vous fixez.
+- En mode **manuel**, un nombre fixe d'instances s'exécute.
+
+Trois réglages pilotent la mise à l'échelle automatique :
+
+- **Minimum instances** : les instances maintenues démarrées même sans trafic. Avec `0`, le service **descend à zéro instance** (*scale to zero*).
+- **Cible de concurrence** : le nombre de requêtes qu'une instance traite en même temps avant qu'une nouvelle instance ne démarre. Utilisez `1` pour du code qui traite une requête à la fois, et une valeur plus élevée pour du code qui attend surtout le réseau ou une base de données.
+- **Idle timeout** : la durée sans requête au bout de laquelle une instance s'arrête.
+
+Quand une requête atteint un service descendu à zéro, la plateforme démarre une instance avant de répondre : c'est un **démarrage à froid** (*cold start*). Pour éviter les démarrages à froid, conservez au moins une instance avec un minimum de `1`.
+
+## Déclencheurs
+
+Un déclencheur est ce qui exécute un service.
+
+- L'**endpoint HTTPS** est actif par défaut : le service répond sur son URL HTTPS, avec un certificat TLS géré par la plateforme. Vous pouvez le retirer pour un service qui ne doit pas être joignable depuis Internet, puis le rajouter plus tard : l'URL reste réservée au service, et répond `404` tant que l'endpoint est retiré.
+- Un déclencheur **cron** envoie une requête au service selon une planification.
+
+Un service peut avoir plusieurs déclencheurs. Un service sans aucun déclencheur reste déployé, mais rien ne l'exécute.
+
+## Variables et secrets
+
+Les **variables** et les **secrets** sont injectés dans les instances sous forme de variables d'environnement. Un secret est aussi disponible sous forme de fichier en lecture seule, `/run/secrets/<NOM>`. La valeur d'un secret est en écriture seule : une fois enregistrée, elle n'est plus jamais affichée, et la Console montre sa version, pas sa valeur. Modifier une variable ou un secret crée une nouvelle révision.
+
+## Domaines personnalisés
+
+Un service peut répondre sur vos propres noms de domaine en plus de son URL HTTPS. La Console indique les enregistrements DNS à créer chez votre fournisseur DNS, et la plateforme gère le certificat.
+
+## Aller plus loin <a name="go-further"></a>
+
+- [Serverless - Déployer votre premier conteneur](/guides/public-cloud/serverless/deploy-first-container)
+- [Serverless - Limites connues](/guides/public-cloud/serverless/known-limits)
+
+Échangez avec notre [communauté d'utilisateurs](/links/community).

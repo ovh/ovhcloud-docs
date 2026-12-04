@@ -1,0 +1,253 @@
+---
+title: "Serverless - Write a function for each runtime"
+description: "Write the handler of an OVHcloud Serverless function in Python 3.12, Node.js 20 or Go 1.27: entry file, handler, dependencies, default entrypoint and environment of an instance"
+lastUpdated: 2026-12-03
+---
+
+import Api from '@components/Api';
+
+## Objective
+
+With a function, you provide code only: the platform supplies the runtime and the HTTP server, builds your code and runs it. Each runtime expects this code in its own form: a given file, a given kind of handler, a given way to declare dependencies.
+
+This guide describes what each of the three managed runtimes expects, Python 3.12, Node.js 20 and Go 1.27, with a minimal function for each.
+
+[[fragment:serverless-alpha|en]]
+
+**In this guide, you will learn how to:**
+
+- tell a handler from an entrypoint;
+- write a handler for Python 3.12, Node.js 20 and Go 1.27;
+- declare the dependencies of your code;
+- take the environment of an instance into account;
+- choose another handler as the entrypoint.
+
+## Requirements
+
+- A [Public Cloud project](/guides/public-cloud/cross-functional/create-a-public-cloud-project).
+- A terminal with the `tar` command, to build the code archive.
+
+This guide describes the code only. To create a function, send it its code and call it, follow [Serverless - Deploy your first function](/guides/public-cloud/serverless/deploy-first-function) first.
+
+## Instructions
+
+**Contents:**
+
+- [Handler and entrypoint](#handler)
+- [Python 3.12](#python)
+- [Node.js 20](#nodejs)
+- [Go 1.27](#go)
+- [Environment of an instance](#environment)
+- [Choose another handler](#entrypoint)
+
+### Handler and entrypoint <a name="handler"></a>
+
+The **handler** is the function of your code that the runtime calls for each request. You do not start an HTTP server: the runtime receives the request, calls the handler and sends back what it returns.
+
+The **entrypoint** is the setting of the function that tells the runtime which handler to call. Each runtime has a default entrypoint, which matches the handler of the examples below.
+
+| Runtime | Identifier | Entry file | Handler | Default entrypoint | Dependencies |
+|---|---|---|---|---|---|
+| Python 3.12 | `python3.12` | `user.py` | A function without argument | `main` | `requirements.txt`, optional |
+| Node.js 20 | `node20` | `index.js` | The default export of the module, with one argument | `index` | `package.json`, optional |
+| Go 1.27 | `go1.27` | A Go module (`go.mod`) whose root package is `package main` | An exported function with the `net/http` signature | `Handler` | `go.mod` and `go.sum` |
+
+The code is sent as an archive, with these files at its root, or read from a Git repository. The platform builds it before it deploys it: this is when the dependencies are installed.
+
+The platform publishes the runtimes in a catalogue, each with its `id` and its `defaultEntrypoint`:
+
+<Api version="v2" section="/publicCloud" method="GET" route={"/publicCloud/project/\{projectId\}/reference/serverless/runtime"} regions={['eu']} />
+
+It also publishes starter projects, with their files, on `/publicCloud/project/{projectId}/reference/serverless/skeleton`.
+
+### Python 3.12 <a name="python"></a>
+
+| Item | What the runtime expects |
+|---|---|
+| Entry file | `user.py`, at the root of the archive |
+| Handler | A Python function that takes no argument |
+| Request | Read from `flask.request` |
+| Response | Anything Flask turns into a response: a string, a dictionary (sent as JSON), a `(body, status, headers)` tuple or a Flask `Response` |
+| Default entrypoint | `main` |
+
+The Python runtime runs your handler inside [Flask](https://flask.palletsprojects.com/), a Python web framework. Every path and every HTTP method reach the handler: your code tells the requests apart with `request.path` and `request.method`.
+
+A minimal `user.py`:
+
+```python
+import os
+
+from flask import request
+
+GREETING = os.environ.get("GREETING", "Hello")
+
+def main():
+    name = request.args.get("name", "world")
+    return {
+        "message": f"{GREETING}, {name}",
+        "method": request.method,
+        "path": request.path,
+    }
+```
+
+**Dependencies**: a `requirements.txt` file is optional. When your code needs Python packages, list them in it, one per line, next to `user.py`. The platform installs them when it builds the function, and your code imports them at run time.
+
+Build the archive with the files at its root, and add `requirements.txt` to it when you have one:
+
+```bash
+tar -czf hello-python.tar.gz user.py
+```
+
+### Node.js 20 <a name="nodejs"></a>
+
+| Item | What the runtime expects |
+|---|---|
+| Entry file | `index.js`, at the root of the archive |
+| Handler | The default export of the module: a function that takes one argument, the runtime `context` |
+| Request | Read from `context.request`, with its `method`, its `path` and its `query` |
+| Response | An object `{ status, headers, body }`, or a plain string, or an object sent as JSON |
+| Default entrypoint | `index` |
+
+A minimal `index.js`:
+
+```javascript
+'use strict';
+
+module.exports = async function (context) {
+  const { method, path, query } = context.request;
+  const body = {
+    message: `${process.env.GREETING || 'Hello'}, ${query.name || 'world'}`,
+    method,
+    path,
+  };
+  return {
+    status: 200,
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body) + '\n',
+  };
+};
+```
+
+**Dependencies**: a `package.json` file is optional. When your code needs packages, declare them in a `package.json` next to `index.js`: the platform installs it when it builds the function.
+
+Build the archive with the files at its root, and add `package.json` to it when you have one:
+
+```bash
+tar -czf hello-node.tar.gz index.js
+```
+
+### Go 1.27 <a name="go"></a>
+
+| Item | What the runtime expects |
+|---|---|
+| Entry file | A Go module: a `go.mod` file at the root of the archive, and a root package declared as `package main` |
+| Handler | An exported function of this package, with the `net/http` signature `func(w http.ResponseWriter, r *http.Request)` |
+| Request | Read from `r`, as in any `net/http` handler |
+| Response | Written to `w` |
+| Default entrypoint | `Handler` |
+
+A minimal `go.mod`:
+
+```text
+module hello
+
+go 1.27
+```
+
+And a `main.go` next to it:
+
+```go
+package main
+
+import (
+	"encoding/json"
+	"net/http"
+	"os"
+)
+
+// Handler answers every request the function receives.
+func Handler(w http.ResponseWriter, r *http.Request) {
+	greeting := os.Getenv("GREETING")
+	if greeting == "" {
+		greeting = "Hello"
+	}
+	name := r.URL.Query().Get("name")
+	if name == "" {
+		name = "world"
+	}
+	w.Header().Set("Content-Type", "application/json")
+	_ = json.NewEncoder(w).Encode(map[string]string{
+		"message": greeting + ", " + name,
+		"method":  r.Method,
+		"path":    r.URL.Path,
+	})
+}
+```
+
+As in this example, the package holds no `main` function: the runtime provides the HTTP server and calls your handler.
+
+**Dependencies**: declare them in `go.mod`, with a `require` directive, and ship the `go.sum` file next to it. The platform downloads the versions they pin when it builds the function.
+
+Build the archive with the files at its root, and add `go.sum` to it when you have one:
+
+```bash
+tar -czf hello-go.tar.gz go.mod main.go
+```
+
+### Environment of an instance <a name="environment"></a>
+
+An instance of a function runs your code in the following environment:
+
+| Item | In an instance |
+|---|---|
+| Architecture | x86_64. Keep it in mind for a dependency that ships compiled code |
+| Filesystem | Read-only, except `/tmp` |
+| `/tmp` | Writable, with a few tens of MiB. Use it for temporary files only |
+| Standard output | Sent to the logs of the function: what your code writes with `print()` in Python, for example |
+| Variables and secrets | Injected as environment variables: `os.environ` in Python, `process.env` in Node.js, `os.Getenv` in Go |
+
+Instances are added and removed as traffic changes, and a function scales to zero when it receives no request. Do not rely on a file written by an earlier request: store what must last in a database or in object storage.
+
+To read what your function writes, see [Serverless - Read logs and metrics](/guides/public-cloud/serverless/logs-metrics). To set variables and secrets, see [Serverless - Manage variables and secrets](/guides/public-cloud/serverless/variables-secrets).
+
+### Choose another handler <a name="entrypoint"></a>
+
+The entrypoint is set when you create the function: in the **Entrypoint** field of the Console, or in `template.function.entrypoint` with the OVHcloud API. With the API, the default of the runtime applies when you send no entrypoint.
+
+| Runtime | Entrypoint | Example |
+|---|---|---|
+| Python 3.12 | The name of a function of `user.py` | `handle_order`, for a handler written as `def handle_order():` |
+| Go 1.27 | The name of an exported function of the root package | `HandleOrder`, for a handler written as `func HandleOrder(w http.ResponseWriter, r *http.Request)` |
+| Node.js 20 | The name of a module, written `<module>`, or a named export of a module, written `<module>.<export>` | `index`, the default, selects the default export of `index.js`. `other` selects the default export of `other.js`. `index.named` selects the export `named` of `index.js` |
+
+On Node.js, the entrypoint always names the module: the name of an export alone is refused, and the deployment ends in error.
+
+With the API, the entrypoint sits next to the runtime in the template of the function:
+
+```json
+{
+  "template": {
+    "function": {
+      "runtime": "python3.12",
+      "entrypoint": "handle_order",
+      "source": {
+        "sourceOrigin": "UPLOAD"
+      }
+    }
+  }
+}
+```
+
+The entrypoint is part of the template: changing it on an existing function creates a new revision.
+
+A function has one handler. To answer several paths or several methods, tell the requests apart inside it rather than writing one handler per path.
+
+## Go further <a name="go-further"></a>
+
+- [Serverless - Deploy your first function](/guides/public-cloud/serverless/deploy-first-function)
+- [Serverless - Choose between a function and a container](/guides/public-cloud/serverless/choose-function-or-container)
+- [Serverless - Manage variables and secrets](/guides/public-cloud/serverless/variables-secrets)
+- [Serverless - Read logs and metrics](/guides/public-cloud/serverless/logs-metrics)
+- [Serverless - Known limits](/guides/public-cloud/serverless/known-limits)
+
+Join our [community of users](/links/community).

@@ -1,0 +1,313 @@
+---
+title: "Serverless - Manage revisions and traffic"
+description: "Deploy a new revision of a Serverless service, split traffic between two revisions, promote, roll back and redeploy from the Console"
+lastUpdated: 2026-12-03
+---
+
+import { Tab, Tabs } from '@rspress/core/theme';
+import Api from '@components/Api';
+
+## Objective
+
+Every change to what a service runs creates a new revision. This guide explains how to deploy a revision, send it a share of the traffic first, promote it or roll back, and redeploy a service from the Console.
+
+[[fragment:serverless-alpha|en]]
+
+**In this guide, you will learn how to:**
+
+- deploy a new revision and follow it;
+- split traffic between two revisions (canary);
+- promote a revision or roll back to the previous one;
+- give a revision its own address with a tag;
+- redeploy a service to pick up a new image or new code.
+
+## Requirements
+
+- A [Public Cloud project](/guides/public-cloud/cross-functional/create-a-public-cloud-project).
+- A Serverless service, for example the one created in [Serverless - Deploy your first container](/guides/public-cloud/serverless/deploy-first-container).
+
+[[cpnav:publiccloud-serverless-console|en]]
+
+## Instructions
+
+Where a step can also be done with the OVHcloud API, it is shown in two tabs. The API tabs use the routes of a container: for a function, replace `/serverless/container` with `/serverless/function`. An update (`PUT`) replaces the whole specification: it sends the complete `targetSpec`, with the `checksum` of your last read of the service. The example bodies are those of a service that only declares an image: add the other fields your service declares. The credentials you need, the envelope of a service, its tasks and the checksum are explained in [Serverless - Getting started with the API](/guides/public-cloud/serverless/api-getting-started).
+
+### Deploy a new revision <a name="deploy"></a>
+
+<Tabs>
+  <Tab label="OVHcloud Console">
+    The tabs <code className="action">Source</code>, <code className="action">Scaling & resources</code> and <code className="action">Variables & secrets</code> edit a draft of the next revision. Nothing is deployed while you edit: each change is counted as a pending change.
+
+    1. Open the service and change what you need, for example the image tag in the <code className="action">Source</code> tab.
+    2. In the header of the service, click the <code className="action">Apply</code> button, which counts the pending changes. The **Review and deploy** panel shows what differs from the serving revision.
+    3. Confirm the deployment.
+
+    The <code className="action">Revisions</code> tab opens with the new revision at the top, in the **Deploying** status. The previous revision keeps serving until the new one is ready, so a deployment causes no interruption. The Console then confirms the outcome: the revision serves, or it failed and the previous revision keeps serving.
+
+    To drop your pending changes without deploying, click <code className="action">Discard</code>.
+  </Tab>
+  <Tab label="OVHcloud API">
+    The API has no draft: an update is deployed as soon as it is accepted. Any change to `template` creates a revision. Read the service to get its `checksum`, then send the update, here with a new image:
+
+    <Api version="v2" section="/publicCloud" method="PUT" route={"/publicCloud/project/\{projectId\}/serverless/container/\{serviceId\}"} regions={['eu']} />
+
+    ```json
+    {
+      "checksum": "<checksum of your last read>",
+      "targetSpec": {
+        "name": "my-api-k3x9q",
+        "template": {
+          "container": {
+            "image": "<new image reference>"
+          }
+        }
+      }
+    }
+    ```
+
+    `name` is the full name of the service, as you read it. The new revision appears in `currentState.revisions` with the `DEPLOYING` status, and the previous revision keeps serving until the new one is ready. To see every revision with its `number`, its `status` and its `trafficWeight`, list them:
+
+    <Api version="v2" section="/publicCloud" method="GET" route={"/publicCloud/project/\{projectId\}/serverless/container/\{serviceId\}/revision"} regions={['eu']} />
+
+    If the deployment fails, `resourceStatus` is `ERROR`, `failure.code` and `failure.message` give the reason, and the previous revision keeps serving.
+  </Tab>
+</Tabs>
+
+:::info
+Scaling, traffic, triggers and custom domains are not part of a revision: these changes apply at once. See [Serverless - Key concepts](/guides/public-cloud/serverless/key-concepts).
+:::
+
+### Split traffic between two revisions <a name="split"></a>
+
+To test a revision on a share of the requests before it takes them all:
+
+<Tabs>
+  <Tab label="OVHcloud Console">
+    1. Open the <code className="action">Revisions</code> tab and click <code className="action">Manage traffic</code>.
+    2. In **Target revision**, select the revision to test.
+    3. Set the share of traffic this revision receives. The serving revision keeps the rest: the weights always add up to 100 %.
+    4. Apply the split. It takes effect at once, without a new revision.
+  </Tab>
+  <Tab label="OVHcloud API">
+    Send an update with the template unchanged and a `traffic` list. Each target names a revision by its number (`revision`) and gives its `weight`, from 0 to 100: the weights add up to 100. Here, revision 2 receives 10 % of the requests:
+
+    <Api version="v2" section="/publicCloud" method="PUT" route={"/publicCloud/project/\{projectId\}/serverless/container/\{serviceId\}"} regions={['eu']} />
+
+    ```json
+    {
+      "checksum": "<checksum of your last read>",
+      "targetSpec": {
+        "name": "my-api-k3x9q",
+        "template": {
+          "container": {
+            "image": "<new image reference>"
+          }
+        },
+        "traffic": [
+          { "revision": 1, "weight": 90 },
+          { "revision": 2, "weight": 10 }
+        ]
+      }
+    }
+    ```
+
+    A traffic change creates no revision. `currentState.traffic` shows the split as it is served.
+  </Tab>
+</Tabs>
+
+A split needs two revisions that deployed successfully: a failed revision cannot receive traffic.
+
+### Promote or roll back <a name="promote"></a>
+
+<Tabs>
+  <Tab label="OVHcloud Console">
+    From the <code className="action">Revisions</code> tab:
+
+    - **Promote** the new revision to send it 100 % of the traffic once you are satisfied with it.
+    - **Roll back** to send 100 % of the traffic to an earlier revision. Any successful revision the platform still keeps is a rollback target.
+  </Tab>
+  <Tab label="OVHcloud API">
+    Both actions are a traffic update: send the update with a weight of 100 on a single revision.
+
+    <Api version="v2" section="/publicCloud" method="PUT" route={"/publicCloud/project/\{projectId\}/serverless/container/\{serviceId\}"} regions={['eu']} />
+
+    ```json
+    {
+      "checksum": "<checksum of your last read>",
+      "targetSpec": {
+        "name": "my-api-k3x9q",
+        "template": {
+          "container": {
+            "image": "<new image reference>"
+          }
+        },
+        "traffic": [
+          { "revision": 2, "weight": 100 }
+        ]
+      }
+    }
+    ```
+
+    - To promote the new revision, declare the weight of 100 on it, as above.
+    - To roll back, declare the weight of 100 on an earlier revision.
+    - To let each new revision take the traffic again as soon as it is ready, declare a single target with `latest` set to `true` and a weight of 100: it is the default behaviour.
+
+    `currentState.traffic` shows the revision that receives the traffic.
+  </Tab>
+</Tabs>
+
+Both actions only move traffic: they are immediate and create no revision.
+
+### Roll back automatically <a name="auto-rollback"></a>
+
+<Tabs>
+  <Tab label="OVHcloud Console">
+    In the **Manage traffic** panel, turn on <code className="action">Automatic rollback</code> and set the error rate threshold. When the error rate of the new revision exceeds the threshold, the platform returns the traffic to the previous revision.
+  </Tab>
+  <Tab label="OVHcloud API">
+    Set `rollbackErrorThreshold` in the update that declares the split: an error rate from 0 to 100. Without this field, the automatic rollback is off.
+
+    <Api version="v2" section="/publicCloud" method="PUT" route={"/publicCloud/project/\{projectId\}/serverless/container/\{serviceId\}"} regions={['eu']} />
+
+    ```json
+    {
+      "checksum": "<checksum of your last read>",
+      "targetSpec": {
+        "name": "my-api-k3x9q",
+        "template": {
+          "container": {
+            "image": "<new image reference>"
+          }
+        },
+        "traffic": [
+          { "revision": 1, "weight": 90 },
+          { "revision": 2, "weight": 10 }
+        ],
+        "rollbackErrorThreshold": 10
+      }
+    }
+    ```
+
+    When the error rate of the newer revision of the split exceeds the threshold, the platform returns the traffic to the older one: `currentState.traffic` then shows the split as it is served, `targetSpec.traffic` keeps what you declared, and `resourceStatus` is `OUT_OF_SYNC`.
+  </Tab>
+</Tabs>
+
+A service has no threshold by default: the automatic rollback only acts once you have set one.
+
+The error rate is the share of requests answered with a server error (5xx). Client errors (4xx) do not count. A streamed response (server-sent events, WebSocket) counts once, when it opens: the automatic rollback is therefore reliable on request and response traffic, and less so on long streams.
+
+### Test a revision on its own address <a name="tag"></a>
+
+A **tag** gives a revision an address of its own, which always routes to this revision whatever its share of the public traffic. You can therefore test a revision that receives 0 % of the traffic.
+
+<Tabs>
+  <Tab label="OVHcloud Console">
+    1. In the <code className="action">Revisions</code> tab, open the revision.
+    2. Enter a tag: 1 to 48 characters, lowercase letters, digits and hyphens, starting with a letter, with no hyphen at the end and no two hyphens in a row. A tag is unique in the service, and a revision carries one tag.
+    3. Copy the preview address shown with the tag, and call it.
+
+    Emptying the field removes the tag.
+  </Tab>
+  <Tab label="OVHcloud API">
+    A tag is declared on the traffic target of the revision: 1 to 48 characters, a lowercase letter first, then lowercase letters, digits and single hyphens, with no hyphen at the end. Send an update whose `traffic` list carries the `tag`. Here, revision 2 receives no public traffic and stays reachable on its tag:
+
+    <Api version="v2" section="/publicCloud" method="PUT" route={"/publicCloud/project/\{projectId\}/serverless/container/\{serviceId\}"} regions={['eu']} />
+
+    ```json
+    {
+      "checksum": "<checksum of your last read>",
+      "targetSpec": {
+        "name": "my-api-k3x9q",
+        "template": {
+          "container": {
+            "image": "<new image reference>"
+          }
+        },
+        "traffic": [
+          { "revision": 1, "weight": 100 },
+          { "revision": 2, "weight": 0, "tag": "preview" }
+        ]
+      }
+    }
+    ```
+
+    The address of the tag is returned in `currentState.traffic[].url`: call it. A tag can only be set on a target that names a revision, not on a `latest` target. To remove the tag, send the update without it.
+  </Tab>
+</Tabs>
+
+### Redeploy a service <a name="redeploy"></a>
+
+<Tabs>
+  <Tab label="OVHcloud Console">
+    A revision keeps the exact source it was built from: the digest of its image, or the commit of its repository. A new revision created by another change (a variable, a size) keeps that same source. To pick up what moved upstream, click <code className="action">Redeploy</code> in the header of the service. The dialog says what it will do, and its button reads accordingly:
+
+    - with a **Git repository**, the branch is cloned again at its head, and the new revision records the new commit (**Rebuild & redeploy**);
+    - with a **moving image tag** such as `latest`, the image is pulled again, and the new revision records the new digest (**Pull & redeploy**);
+    - with a **pinned source** (an image digest, a version tag, an uploaded archive), nothing is fetched: the instances are replaced with the same build (**Restart**).
+  </Tab>
+  <Tab label="OVHcloud API">
+    Use the redeploy action. With `pull` set to `true`, the source is resolved again: a moving image tag is read again, and the branch of a repository is cloned again at its head.
+
+    <Api version="v2" section="/publicCloud" method="POST" route={"/publicCloud/project/\{projectId\}/serverless/container/\{serviceId\}/redeploy"} regions={['eu']} />
+
+    ```json
+    {
+      "pull": true
+    }
+    ```
+
+    With an empty body (`{}`), `pull` is `false`: the new revision keeps the image digest or the build the service already runs, and nothing is fetched. A source that cannot move (an image pinned by its digest, a full commit SHA, an uploaded archive) is redeployed as it is in both cases. The new revision appears in `currentState.revisions`.
+  </Tab>
+</Tabs>
+
+A redeploy always creates a new revision, even when nothing changed upstream. It is also the way to retry a revision that failed.
+
+<Tabs>
+  <Tab label="OVHcloud Console">
+    The Console has no control for this option yet: to make every new revision fetch the latest source, set it with the API. It is off by default.
+  </Tab>
+  <Tab label="OVHcloud API">
+    Set `alwaysPull` to `true` in the template, with an update: `template.container.alwaysPull` on a container, `template.function.source.alwaysPull` on a function. This field is `false` by default.
+
+    <Api version="v2" section="/publicCloud" method="PUT" route={"/publicCloud/project/\{projectId\}/serverless/container/\{serviceId\}"} regions={['eu']} />
+
+    ```json
+    {
+      "checksum": "<checksum of your last read>",
+      "targetSpec": {
+        "name": "my-api-k3x9q",
+        "template": {
+          "container": {
+            "image": "<image reference>",
+            "alwaysPull": true
+          }
+        }
+      }
+    }
+    ```
+  </Tab>
+</Tabs>
+
+### Delete a revision <a name="delete"></a>
+
+<Tabs>
+  <Tab label="OVHcloud Console">
+    The platform keeps the most recent revisions of a service and removes the older ones (see [Known limits](/guides/public-cloud/serverless/known-limits)). You can also delete a revision yourself from the <code className="action">Revisions</code> tab, except the latest one, a revision that serves traffic and a revision that carries a tag.
+  </Tab>
+  <Tab label="OVHcloud API">
+    List the revisions to get their numbers, then delete one: `revisionId` is the `number` of the revision.
+
+    <Api version="v2" section="/publicCloud" method="GET" route={"/publicCloud/project/\{projectId\}/serverless/container/\{serviceId\}/revision"} regions={['eu']} />
+
+    <Api version="v2" section="/publicCloud" method="DELETE" route={"/publicCloud/project/\{projectId\}/serverless/container/\{serviceId\}/revision/\{revisionId\}"} regions={['eu']} />
+
+    The revision leaves the list at once and its number is never reused. The deletion is refused with `Client::Conflict::RevisionInUse` on the latest revision, on a revision the traffic declares (a weight or a tag) and on a revision that still receives traffic.
+  </Tab>
+</Tabs>
+
+## Go further <a name="go-further"></a>
+
+- [Serverless - Key concepts](/guides/public-cloud/serverless/key-concepts)
+- [Serverless - Configure scaling and resources](/guides/public-cloud/serverless/scaling-resources)
+
+Join our [community of users](/links/community).

@@ -1,0 +1,220 @@
+---
+title: "Serverless - Configure scaling and resources"
+description: "Choose the size of the instances of a Serverless service and set how it scales: minimum and maximum instances, concurrency target, idle timeout"
+lastUpdated: 2026-12-03
+---
+
+import { Tab, Tabs } from '@rspress/core/theme';
+import Api from '@components/Api';
+
+## Objective
+
+This guide explains how to size the instances of a Serverless service and how to set its scaling, from zero instances at rest to a fixed number of instances.
+
+[[fragment:serverless-alpha|en]]
+
+**In this guide, you will learn how to:**
+
+- choose the vCPU and memory of an instance;
+- set automatic scaling and understand each of its settings;
+- avoid cold starts;
+- run a fixed number of instances.
+
+## Requirements
+
+- A [Public Cloud project](/guides/public-cloud/cross-functional/create-a-public-cloud-project).
+- A Serverless service, for example the one created in [Serverless - Deploy your first container](/guides/public-cloud/serverless/deploy-first-container).
+
+[[cpnav:publiccloud-serverless-console|en]]
+
+## Instructions
+
+Where a step can also be done with the OVHcloud API, it is shown in two tabs. The API tabs use the routes of a container: for a function, replace `/serverless/container` with `/serverless/function`. An update (`PUT`) replaces the whole specification: it sends the complete `targetSpec`, with the `checksum` of your last read of the service. The example bodies are those of a service that only declares an image: add the other fields your service declares. The credentials you need, the envelope of a service, its tasks and the checksum are explained in [Serverless - Getting started with the API](/guides/public-cloud/serverless/api-getting-started).
+
+Both groups of settings are in the <code className="action">Scaling & resources</code> tab of the service. They do not apply the same way:
+
+| Settings | Applies |
+|---|---|
+| Size (vCPU, memory) | With a new revision, after <code className="action">Apply</code> |
+| Scaling (mode, instances, concurrency target, idle timeout) | At once, without a new revision |
+
+### Choose the size of an instance <a name="size"></a>
+
+<Tabs>
+  <Tab label="OVHcloud Console">
+    **vCPU** and **Memory** set the resources of one instance. The Console offers the values available on the platform: see [Known limits](/guides/public-cloud/serverless/known-limits) for the list. The default is 1 vCPU and 512 MiB.
+  </Tab>
+  <Tab label="OVHcloud API">
+    The size is declared in the template, in `resources`: `cpu` in vCPUs (1, 2 or 4) and `memory` in MiB (512, 1024, 2048, 4096 or 8192). The accepted pairs are listed in the flavor catalogue:
+
+    <Api version="v2" section="/publicCloud" method="GET" route={"/publicCloud/project/\{projectId\}/reference/serverless/flavor"} regions={['eu']} />
+
+    Without `resources`, an instance has 1 vCPU and 512 MiB. A change of size is a change of the template: the update creates a revision.
+
+    <Api version="v2" section="/publicCloud" method="PUT" route={"/publicCloud/project/\{projectId\}/serverless/container/\{serviceId\}"} regions={['eu']} />
+
+    ```json
+    {
+      "checksum": "<checksum of your last read>",
+      "targetSpec": {
+        "name": "my-api-k3x9q",
+        "template": {
+          "container": {
+            "image": "<image reference>",
+            "resources": {
+              "cpu": 2,
+              "memory": 2048
+            }
+          }
+        }
+      }
+    }
+    ```
+
+    On a function, `resources` is in `template.function`. The new revision appears in `currentState.revisions`.
+  </Tab>
+</Tabs>
+
+Choose the size for one instance handling its share of concurrent requests, not for the whole traffic: the number of instances absorbs the traffic.
+
+### Set automatic scaling <a name="automatic"></a>
+
+<Tabs>
+  <Tab label="OVHcloud Console">
+    In **Automatic** mode, the default, the platform adjusts the number of instances to the traffic between two bounds.
+
+    | Setting | Role | Default |
+    |---|---|---|
+    | **Min instances** | Instances kept running even without traffic. `0` lets the service scale to zero | 0 |
+    | **Max instances** | Upper bound. No instance starts beyond it | 100, or the instances quota of the project when it is lower |
+    | **Concurrency target** | Requests an instance handles at once before a new instance starts | 80 |
+    | **Idle timeout (s)** | Time without requests before an instance stops | 300 |
+  </Tab>
+  <Tab label="OVHcloud API">
+    Scaling is declared in `targetSpec.scaling`, outside the template: a change applies without a new revision.
+
+    <Api version="v2" section="/publicCloud" method="PUT" route={"/publicCloud/project/\{projectId\}/serverless/container/\{serviceId\}"} regions={['eu']} />
+
+    ```json
+    {
+      "checksum": "<checksum of your last read>",
+      "targetSpec": {
+        "name": "my-api-k3x9q",
+        "template": {
+          "container": {
+            "image": "<image reference>"
+          }
+        },
+        "scaling": {
+          "mode": "AUTO",
+          "minInstances": 0,
+          "maxInstances": 10,
+          "concurrencyTarget": 80,
+          "idleTimeoutSeconds": 300
+        }
+      }
+    }
+    ```
+
+    | Field | Console setting | Default |
+    |---|---|---|
+    | `mode` | `AUTO` for the automatic mode | `AUTO` |
+    | `minInstances` | Min instances | 0 |
+    | `maxInstances` | Max instances | 100, or the instances quota of the project when it is lower |
+    | `concurrencyTarget` | Concurrency target, from 1 to 1000 | 80 |
+    | `idleTimeoutSeconds` | Idle timeout | 300 |
+
+    `currentState.scaling` gives the scaling the platform runs the service with.
+  </Tab>
+</Tabs>
+
+#### Choose a concurrency target
+
+The concurrency target is a scale-out threshold, not a strict limit: when the instances receive more concurrent requests than the target, the platform starts new ones.
+
+- Use `1` for code that handles one request at a time, such as synchronous Python or CPU-heavy work. Each concurrent request then gets its own instance.
+- Keep the default, or raise it, for code that mostly waits on the network or a database: one instance serves many requests at once.
+
+A lower target starts more instances for the same traffic. Check that **Max instances** leaves enough room.
+
+#### Choose an idle timeout
+
+A short idle timeout releases instances quickly when traffic stops, at the price of more cold starts. A long one keeps instances ready between bursts of requests.
+
+With the default of 300 seconds, a service is at zero instances about five minutes after its last request. The next request is then served after a cold start.
+
+With server-sent events or WebSocket turned on, the idle timeout is at least 60 seconds, or the request timeout of the service when it is shorter.
+
+### Avoid cold starts <a name="cold-start"></a>
+
+<Tabs>
+  <Tab label="OVHcloud Console">
+    A service with **Min instances** at `0` scales to zero when idle, and its next request waits for an instance to start: a cold start. The <code className="action">Overview</code> tab shows the cold start duration measured on your service (95th percentile over 24 hours).
+
+    To remove cold starts, set **Min instances** to `1` or more: these instances stay up without traffic. They count against the instances quota of your project at all times.
+  </Tab>
+  <Tab label="OVHcloud API">
+    A service with `scaling.minInstances` at `0` scales to zero when idle, and its next request waits for an instance to start: a cold start. To remove cold starts, send the update of the previous section with `minInstances` set to `1` or more: these instances stay up without traffic, and count against the instances quota of your project at all times.
+
+    The cold start durations measured on your service are read in the `coldStart` field of its metrics, with `p95Ms` and `sampleCount`. It is `null` when no cold start was observed.
+
+    <Api version="v2" section="/publicCloud" method="GET" route={"/publicCloud/project/\{projectId\}/serverless/container/\{serviceId\}/metrics"} regions={['eu']} />
+  </Tab>
+</Tabs>
+
+### Run a fixed number of instances <a name="manual"></a>
+
+<Tabs>
+  <Tab label="OVHcloud Console">
+    In **Manual** mode, the service runs the number of instances you set, at least 1, whatever the traffic: it never scales to zero. Use it when you want a predictable capacity, or to rule out autoscaling while you investigate a behaviour.
+  </Tab>
+  <Tab label="OVHcloud API">
+    Set `scaling.mode` to `MANUAL` and give the number of instances in `manualInstances`. In this mode, `minInstances`, `maxInstances` and `concurrencyTarget` are not sent.
+
+    <Api version="v2" section="/publicCloud" method="PUT" route={"/publicCloud/project/\{projectId\}/serverless/container/\{serviceId\}"} regions={['eu']} />
+
+    ```json
+    {
+      "checksum": "<checksum of your last read>",
+      "targetSpec": {
+        "name": "my-api-k3x9q",
+        "template": {
+          "container": {
+            "image": "<image reference>"
+          }
+        },
+        "scaling": {
+          "mode": "MANUAL",
+          "manualInstances": 2
+        }
+      }
+    }
+    ```
+
+    The service runs this number of instances whatever the traffic: it never scales to zero.
+  </Tab>
+</Tabs>
+
+To run no instance at all, disable the service: see [Serverless - Update, pause and delete a service](/guides/public-cloud/serverless/update-delete-service).
+
+### When a quota is reached <a name="quota"></a>
+
+<Tabs>
+  <Tab label="OVHcloud Console">
+    The instances of all your services share the instances quota of the project. When it is reached, no new instance starts and a scaling change that exceeds it is refused, with a message naming the quota. The project also has a quota on the total vCPU and on the total memory held by its running instances. Follow your usage on the **Usage & quotas** page.
+  </Tab>
+  <Tab label="OVHcloud API">
+    The instances of all your services share the instances quota of the project. The project also has a quota on the total vCPU and on the total memory held by its running instances. Read them with their usage:
+
+    <Api version="v2" section="/publicCloud" method="GET" route={"/publicCloud/project/\{projectId\}/serverless/quota"} regions={['eu']} />
+
+    Each quota has its `limit` and what is `used`: `instances`, `cpu`, `memoryMiB` and `services`, among others. A creation or an update that would exceed one of them is refused with `Client::Forbidden::ItemQuotaReached`, which names the quota and its limit.
+  </Tab>
+</Tabs>
+
+## Go further <a name="go-further"></a>
+
+- [Serverless - Key concepts](/guides/public-cloud/serverless/key-concepts)
+- [Serverless - Known limits](/guides/public-cloud/serverless/known-limits)
+
+Join our [community of users](/links/community).
