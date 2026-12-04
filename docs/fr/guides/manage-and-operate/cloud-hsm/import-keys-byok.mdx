@@ -60,7 +60,7 @@ flowchart LR
 ```mermaid
 flowchart LR
     accTitle: Importer une clé privée dans Cloud HSM
-    accDescr: D'abord, une clé de transport AES générée sur votre machine est importée dans le cluster comme clé secrète, encapsulée avec la clé de transport RSA. Ensuite, votre clé privée est encapsulée avec cette clé AES en AES-KWP, envoyée au cluster et désencapsulée avec la clé de transport AES. Enfin, la clé publique correspondante est importée en clair.
+    accDescr: D'abord, une clé de transport AES générée sur votre machine est importée dans le cluster comme clé secrète, encapsulée avec la clé de transport RSA. Ensuite, la clé publique de votre paire de clés est importée en clair. Enfin, votre clé privée est encapsulée avec cette clé AES en AES-KWP, envoyée au cluster et désencapsulée avec la clé de transport AES.
     subgraph YOU["Votre machine"]
         A["Clé de transport AES<br/>(en clair)"]
         P["Votre clé privée<br/>(PKCS#8)"]
@@ -72,9 +72,9 @@ flowchart LR
         PU["Clé publique importée"]
     end
     A -- "1. importer comme clé secrète<br/>(RSA-OAEP)" --> AI
-    P -- "2. encapsuler avec AES-KWP" --> WP
-    WP -- "3. C_UnwrapKey" --> PI
-    P -. "4. importer la clé publique" .-> PU
+    P -- "2. importer la clé publique" --> PU
+    P -- "3. encapsuler avec AES-KWP" --> WP
+    WP -- "4. C_UnwrapKey" --> PI
 ```
 
 ### Avant de commencer
@@ -103,7 +103,7 @@ Les exemples identifient chaque clé par son `CKA_ID`. Choisissez vos propres va
 | `10` | Paire de clés de transport RSA | [Créer la paire de clés de transport RSA](#créer-la-paire-de-clés-de-transport-rsa) |
 | `20` | Clé AES importée | [Importer une clé secrète](#importer-une-clé-secrète) |
 | `30` | Clé de transport AES | [Importer une clé privée RSA ou EC](#importer-une-clé-privée-rsa-ou-ec), étape 1 |
-| `40` | Clé privée importée et sa clé publique | [Importer une clé privée RSA ou EC](#importer-une-clé-privée-rsa-ou-ec), étapes 4 et 5 |
+| `40` | Clé privée importée et sa clé publique | [Importer une clé privée RSA ou EC](#importer-une-clé-privée-rsa-ou-ec), étapes 3 et 5 |
 
 `pkcs11-tool` lit la valeur de `--id` en hexadécimal : `--id 10` correspond à l'octet `0x10`, qui s'écrit `(0x10,)` avec PyKCS11.
 
@@ -288,13 +288,25 @@ Si le fichier PEM est protégé par une phrase secrète, OpenSSL vous la demande
 openssl pkcs12 -in my-certificate.p12 -nocerts -noenc -out my-private-key.pem
 ```
 
-Extrayez également la clé publique, que vous importez à l'étape 5 :
+Extrayez également la clé publique, que vous importez à l'étape 3 :
 
 ```bash
 openssl pkey -in my-private-key.pem -pubout -outform DER -out my-public-key.der
 ```
 
-#### Étape 3 : Encapsuler votre clé privée avec AES-KWP
+#### Étape 3 : Importer la clé publique
+
+Importez la clé publique de votre paire de clés avant sa clé privée : Cloud HSM exige qu'elle soit dans votre cluster quand vous désencapsulez la clé privée. Donnez-lui le `CKA_ID` que vous donnerez à la clé privée à l'étape 5.
+
+Copiez `my-public-key.der` sur la machine qui exécute le pilote, puis importez-la :
+
+```bash
+pkcs11-tool --module "$MODULE" --login   --write-object my-public-key.der --type pubkey --id 40 --label my-imported-signing-key
+```
+
+La clé publique n'est pas secrète : elle peut être copiée et importée en clair.
+
+#### Étape 4 : Encapsuler votre clé privée avec AES-KWP
 
 Encapsulez la clé PKCS#8 avec la clé de transport AES, en AES-KWP (RFC 5649, valeur initiale fixe `A65959A6`) :
 
@@ -309,11 +321,11 @@ openssl enc -id-aes256-wrap-pad -iv A65959A6 \
 
 :::
 
-Copiez `my-private-key.wrapped` et `my-public-key.der` sur la machine qui exécute le pilote.
+Copiez `my-private-key.wrapped` sur la machine qui exécute le pilote.
 
-#### Étape 4 : Désencapsuler la clé privée dans votre cluster
+#### Étape 5 : Désencapsuler la clé privée dans votre cluster
 
-Appelez `C_UnwrapKey` avec le mécanisme `CKM_AES_KEY_WRAP_KWP` (sans paramètre), la clé de transport AES (`CKA_ID` `30`) comme clé de désencapsulation, et un modèle qui précise `CKA_CLASS = CKO_PRIVATE_KEY` et le `CKA_KEY_TYPE` correspondant (`CKK_RSA` ou `CKK_EC`). Exemple avec PyKCS11 :
+Appelez `C_UnwrapKey` avec le mécanisme `CKM_AES_KEY_WRAP_KWP` (sans paramètre), la clé de transport AES (`CKA_ID` `30`) comme clé de désencapsulation, et un modèle qui précise `CKA_CLASS = CKO_PRIVATE_KEY`, le `CKA_KEY_TYPE` correspondant (`CKK_RSA` ou `CKK_EC`) et le `CKA_ID` de la clé publique importée à l'étape 3. Exemple avec PyKCS11 :
 
 ```python
 import os
@@ -349,15 +361,6 @@ session.closeSession()
 ```
 
 Pour une clé RSA utilisée pour déchiffrer, ajoutez `CKA_DECRYPT = CK_TRUE`. Comme toute clé privée de votre cluster, la clé privée importée ne peut jamais être exportée.
-
-#### Étape 5 : Importer la clé publique
-
-`C_UnwrapKey` ne crée que la clé privée. Importez la clé publique correspondante avec le même `CKA_ID`, pour que vos applications puissent vérifier des signatures dans le HSM et retrouver la paire de clés par son identifiant :
-
-```bash
-pkcs11-tool --module "$MODULE" --login \
-  --write-object my-public-key.der --type pubkey --id 40 --label my-imported-signing-key
-```
 
 #### Étape 6 : Vérifier la paire de clés importée
 
