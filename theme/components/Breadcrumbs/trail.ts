@@ -40,6 +40,21 @@ export function normalizePath(p: string): string {
  * which is the source of truth for navigation labels and is locale-translated
  * by Rspress at render time.
  */
+/**
+ * Page of a group with no `{landing=}`: an "Overview" entry listed directly
+ * under it (Manage and Operate > API, KMS, IAM). That entry is the product's
+ * page, so the group's crumb links to it rather than being dropped as a
+ * page-less level by navigableTrail. Same rule as the llms model's
+ * hasOwnIndex (scripts/lib/llms/model.ts).
+ */
+function overviewLink(group: NormalizedSidebarGroup): string | null {
+  for (const child of group.items) {
+    if (isSidebarGroup(child) || !('link' in child) || !child.link) continue;
+    if (normalizePath(child.link).endsWith('/overview')) return child.link;
+  }
+  return null;
+}
+
 function walk(
   items: SidebarChild[],
   targetNorm: string,
@@ -72,7 +87,10 @@ function walk(
     }
 
     if (isSidebarGroup(item)) {
-      const nextTrail = [...trail, { title: text ?? '', link: link ?? null }];
+      const nextTrail = [
+        ...trail,
+        { title: text ?? '', link: link ?? overviewLink(item) },
+      ];
       const hit = walk(item.items, targetNorm, nextTrail, skipNonCanonical);
       if (hit) return hit;
     }

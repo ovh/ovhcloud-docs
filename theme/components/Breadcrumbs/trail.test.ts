@@ -67,6 +67,42 @@ test('a landing page ends on its own group', () => {
   );
 });
 
+// Manage and Operate > API: no `{landing=}`, its page is an "Overview" entry.
+const A = '/guides/manage-and-operate/api';
+const overviewEntry = [
+  {
+    text: 'Manage and Operate',
+    items: [
+      {
+        text: 'API',
+        items: [
+          { text: 'Overview', link: `${A}/overview.html` },
+          {
+            text: 'APIv6',
+            items: [{ text: 'Services', link: `${A}/services.html` }],
+          },
+        ],
+      },
+    ],
+  },
+] as unknown as SidebarChild[];
+
+test('a group whose page is an Overview entry links to it', () => {
+  assert.deepEqual(
+    navigableTrail(findBreadcrumbTrail(overviewEntry, `${A}/services`) ?? []),
+    [
+      { title: 'API', link: `${A}/overview.html` },
+      { title: 'Services', link: `${A}/services.html` },
+    ],
+  );
+  assert.deepEqual(
+    navigableTrail(
+      findBreadcrumbTrail(overviewEntry, `${A}/overview`) ?? [],
+    ).map((c) => c.title),
+    ['API'],
+  );
+});
+
 test('navigableTrail keeps a last crumb that has no link', () => {
   assert.deepEqual(
     navigableTrail([
