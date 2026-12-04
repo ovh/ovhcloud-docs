@@ -1,5 +1,20 @@
 # Changelog
 
+## 2026.12.04
+
+### Fixes
+
+#### EU
+- **public-cloud:** correct typos and spelling across guides (#1465)
+
+### Maintenance
+
+#### All regions
+- **images:** delete 4,667 unused screenshots from docs/public/images (#1468)
+
+### Documentation
+- EU: 463 guides across de, en, es, fr, it, pl, pt
+
 ## 2026.12.03
 
 ### Documentation
