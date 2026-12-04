@@ -1,0 +1,232 @@
+---
+title: Importing your own keys into Cloud HSM (BYOK)
+description: Import your existing AES, RSA and EC keys into an OVHcloud Cloud HSM cluster without exposing them in plaintext, by wrapping them with RSA-OAEP and AES-KWP
+lastUpdated: 2026-12-04
+---
+
+[[fragment:cloud-hsm-beta]]
+
+## Objective
+
+With Bring Your Own Key (BYOK), you import keys that you already hold into your Cloud HSM cluster, instead of generating them in the cluster. Cloud HSM never accepts a secret or private key in plaintext: you send it **wrapped**, encrypted under a transport key whose private part stays in your cluster, and the HSM unwraps it with `C_UnwrapKey`.
+
+**This guide explains how to import a secret key (AES or generic secret) and an RSA or EC private key into your Cloud HSM cluster.**
+
+## Requirements
+
+- A Cloud HSM cluster with the status `READY`, and the PKCS#11 driver installed and configured on a machine that can reach it. See [Getting started with Cloud HSM](/guides/manage-and-operate/cloud-hsm/quick-start).
+- An IAM identity with the actions `cloudHSM:pkcs11:read`, `cloudHSM:pkcs11:create` and `cloudHSM:pkcs11:decrypt` on your cluster, and `cloudHSM:pkcs11:delete` to clean up. See the "[Authorisation with OVHcloud IAM](/guides/manage-and-operate/cloud-hsm/pkcs11-driver#authorisation-with-ovhcloud-iam)" section of the driver guide.
+- On the machine that holds the key to import: OpenSSL 3.0 or later.
+- On the machine that runs the driver: `pkcs11-tool` (OpenSC 0.22 or later) and Python 3 with the [PyKCS11](https://pypi.org/project/PyKCS11/) module, used in the examples. Any PKCS#11 application that can call `C_UnwrapKey` works the same way.
+
+## Instructions
+
+### How the import works
+
+| What you import | Transport key | Wrapping mechanism |
+| --- | --- | --- |
+| Secret key: AES or generic secret (HMAC) | RSA key pair generated in your cluster | `CKM_RSA_PKCS_OAEP` |
+| RSA or EC private key | AES key, itself imported with the RSA key pair | `CKM_AES_KEY_WRAP_KWP` (RFC 5649) |
+
+RSA-OAEP can only wrap a small key: about 318 bytes with an RSA 3072-bit transport key and SHA-256. This is enough for any secret key, but not for a private key. A private key is therefore wrapped with an AES key, which you import first with RSA-OAEP.
+
+```mermaid
+flowchart LR
+    accTitle: Importing a key into Cloud HSM
+    accDescr: An RSA transport key pair is generated in the cluster. Its public key is exported to the machine that holds your key, which wraps the key with it. The wrapped key is sent to the cluster, which unwraps it with the private transport key.
+    subgraph YOU["Your machine"]
+        K["Your key<br/>(plaintext)"]
+        W["Wrapped key"]
+    end
+    subgraph HSM["Your Cloud HSM cluster"]
+        T["RSA transport key pair<br/>(private key never leaves)"]
+        I["Imported key"]
+    end
+    T -- "1. export the public key" --> YOU
+    K -- "2. wrap with RSA-OAEP" --> W
+    W -- "3. C_UnwrapKey" --> I
+```
+
+:::warning
+Handle the plaintext key only on a trusted machine, and delete its local copies once the import is complete. Unlike a key generated in Cloud HSM, an imported key may still exist wherever it was before: its protection depends on these other copies too.
+
+:::
+
+The examples below use the driver configured as in the [quick start](/guides/manage-and-operate/cloud-hsm/quick-start), with the IAM token in the `PKCS11_HSMGW_TOKEN` variable:
+
+```bash
+MODULE=/usr/local/lib/libovhcloud_pkcs11_driver.so
+```
+
+### Importing a secret key
+
+#### Step 1: Creating the RSA transport key pair
+
+Generate an RSA key pair in your cluster, with the wrap usage on its public key and the unwrap usage on its private key:
+
+```bash
+pkcs11-tool --module "$MODULE" --login \
+  --keypairgen --key-type rsa:3072 --label byok-transport --id 10 --usage-wrap
+```
+
+`--usage-wrap` sets `CKA_WRAP` on the public key and `CKA_UNWRAP` on the private key. Without these usages, the import fails with `CKR_KEY_FUNCTION_NOT_PERMITTED`.
+
+#### Step 2: Exporting the public transport key
+
+```bash
+pkcs11-tool --module "$MODULE" --login \
+  --read-object --type pubkey --id 10 --output-file byok-transport.der
+openssl pkey -pubin -inform DER -in byok-transport.der -out byok-transport.pem
+```
+
+Copy `byok-transport.pem` to the machine that holds your key. This public key can only wrap keys: only your cluster can unwrap them.
+
+#### Step 3: Wrapping your key
+
+On the machine that holds your key, wrap the raw key bytes (for example the 32 bytes of an AES 256-bit key, in `my-aes.key`) with RSA-OAEP. The OAEP hash and the MGF1 hash must be the same algorithm, without a label:
+
+```bash
+openssl pkeyutl -encrypt -pubin -inkey byok-transport.pem \
+  -pkeyopt rsa_padding_mode:oaep \
+  -pkeyopt rsa_oaep_md:sha256 -pkeyopt rsa_mgf1_md:sha256 \
+  -in my-aes.key -out my-aes.wrapped
+```
+
+Copy `my-aes.wrapped` to the machine that runs the driver.
+
+#### Step 4: Unwrapping the key in your cluster
+
+Call `C_UnwrapKey` with:
+
+- the mechanism `CKM_RSA_PKCS_OAEP`, with SHA-256 as the hash and MGF1-SHA-256, and no label;
+- the private transport key (`CKA_ID` `10`) as the unwrapping key;
+- a template that states at least `CKA_CLASS`, `CKA_KEY_TYPE` and `CKA_VALUE_LEN`, plus the identifier, the label and the usages of the new key.
+
+Example with PyKCS11:
+
+```python
+import os
+import PyKCS11
+
+lib = PyKCS11.PyKCS11Lib()
+lib.load("/usr/local/lib/libovhcloud_pkcs11_driver.so")
+slot = lib.getSlotList(tokenPresent=True)[0]
+session = lib.openSession(slot, PyKCS11.CKF_SERIAL_SESSION | PyKCS11.CKF_RW_SESSION)
+session.login(os.environ["PKCS11_HSMGW_TOKEN"])
+
+# Private transport key created in step 1
+unwrapping_key = session.findObjects([
+    (PyKCS11.CKA_CLASS, PyKCS11.CKO_PRIVATE_KEY),
+    (PyKCS11.CKA_ID, (0x10,)),
+])[0]
+
+with open("my-aes.wrapped", "rb") as f:
+    wrapped = f.read()
+
+template = [
+    (PyKCS11.CKA_CLASS, PyKCS11.CKO_SECRET_KEY),
+    (PyKCS11.CKA_KEY_TYPE, PyKCS11.CKK_AES),
+    (PyKCS11.CKA_VALUE_LEN, 32),
+    (PyKCS11.CKA_TOKEN, PyKCS11.CK_TRUE),
+    (PyKCS11.CKA_ID, (0x20,)),
+    (PyKCS11.CKA_LABEL, "my-imported-aes-key"),
+    (PyKCS11.CKA_ENCRYPT, PyKCS11.CK_TRUE),
+    (PyKCS11.CKA_DECRYPT, PyKCS11.CK_TRUE),
+    (PyKCS11.CKA_EXTRACTABLE, PyKCS11.CK_FALSE),
+]
+mechanism = PyKCS11.RSAOAEPMechanism(PyKCS11.CKM_SHA256, PyKCS11.CKG_MGF1_SHA256)
+session.unwrapKey(unwrapping_key, wrapped, template, mechanism)
+
+session.logout()
+session.closeSession()
+```
+
+The imported key now lives in your cluster, under the `CKA_ID` `20`. Set `CKA_EXTRACTABLE` to `CK_FALSE`, as in this example, so that it can never leave the HSM again.
+
+For a generic secret key used for HMAC, state `CKA_KEY_TYPE = CKK_GENERIC_SECRET`, its length in `CKA_VALUE_LEN`, and the usages `CKA_SIGN` and `CKA_VERIFY`.
+
+### Importing an RSA or EC private key
+
+#### Step 1: Importing an AES transport key
+
+Generate a random AES 256-bit key on the machine that holds your private key, then import it with the procedure of the [previous section](#importing-a-secret-key), replacing `my-aes.key` with `aes-transport.key` (still 32 bytes, so `CKA_VALUE_LEN` stays `32`):
+
+```bash
+openssl rand -out aes-transport.key 32
+```
+
+In the unwrap template of step 4, give this AES key the **unwrap** usage only: `CKA_UNWRAP = CK_TRUE`, `CKA_ENCRYPT = CK_FALSE` and `CKA_DECRYPT = CK_FALSE`, with a `CKA_ID` of your choice, for example `30`.
+
+#### Step 2: Wrapping your private key with AES-KWP
+
+On the machine that holds your private key, convert it to PKCS#8 format (DER), then wrap it with the AES transport key using AES-KWP (RFC 5649):
+
+```bash
+openssl pkcs8 -topk8 -nocrypt -in my-private-key.pem -outform DER -out my-private-key.p8.der
+
+openssl enc -id-aes256-wrap-pad -iv A65959A6 \
+  -K "$(od -An -tx1 -v aes-transport.key | tr -d ' \n')" \
+  -in my-private-key.p8.der -out my-private-key.wrapped
+```
+
+`A65959A6` is the fixed initial value defined by RFC 5649 for AES-KWP.
+
+#### Step 3: Unwrapping the private key in your cluster
+
+Call `C_UnwrapKey` with the mechanism `CKM_AES_KEY_WRAP_KWP` (no parameters), the AES transport key (`CKA_ID` `30`) as the unwrapping key, and a template that states `CKA_CLASS = CKO_PRIVATE_KEY` and the matching `CKA_KEY_TYPE` (`CKK_RSA` or `CKK_EC`). With PyKCS11, in the same session as in the previous example:
+
+```python
+unwrapping_key = session.findObjects([
+    (PyKCS11.CKA_CLASS, PyKCS11.CKO_SECRET_KEY),
+    (PyKCS11.CKA_ID, (0x30,)),
+])[0]
+
+with open("my-private-key.wrapped", "rb") as f:
+    wrapped = f.read()
+
+template = [
+    (PyKCS11.CKA_CLASS, PyKCS11.CKO_PRIVATE_KEY),
+    (PyKCS11.CKA_KEY_TYPE, PyKCS11.CKK_RSA),  # CKK_EC for an EC key
+    (PyKCS11.CKA_TOKEN, PyKCS11.CK_TRUE),
+    (PyKCS11.CKA_ID, (0x40,)),
+    (PyKCS11.CKA_LABEL, "my-imported-signing-key"),
+    (PyKCS11.CKA_SIGN, PyKCS11.CK_TRUE),
+]
+session.unwrapKey(unwrapping_key, wrapped, template, PyKCS11.Mechanism(PyKCS11.CKM_AES_KEY_WRAP_KWP))
+```
+
+Like any private key of your cluster, the imported private key can never be exported.
+
+### Cleaning up
+
+Once your keys are imported:
+
+1. Delete the local copies of the plaintext keys (`my-aes.key`, `aes-transport.key`, `my-private-key.pem`, `my-private-key.p8.der`) and of the wrapped keys.
+2. If you no longer need them, delete the transport keys from your cluster:
+
+```bash
+pkcs11-tool --module "$MODULE" --login --delete-object --type privkey --id 10
+pkcs11-tool --module "$MODULE" --login --delete-object --type pubkey --id 10
+pkcs11-tool --module "$MODULE" --login --delete-object --type secrkey --id 30
+```
+
+### Common errors
+
+| Error | Cause |
+| --- | --- |
+| `CKR_KEY_FUNCTION_NOT_PERMITTED` | The unwrapping key lacks the `CKA_UNWRAP` usage. |
+| `CKR_MECHANISM_PARAM_INVALID` | The OAEP hash and the MGF1 hash differ, or a label is set. |
+| The imported key does not have the expected type | The template does not state `CKA_CLASS` or `CKA_KEY_TYPE`. Without `CKA_CLASS`, the key is unwrapped as a secret key, and without `CKA_KEY_TYPE`, as an AES key. |
+| `CKR_WRAPPED_KEY_LEN_RANGE` | The wrapped key exceeds the size limit of an operation. |
+
+The full list of wrapping mechanisms and their limits is in the "[Wrapping and unwrapping keys](/guides/manage-and-operate/cloud-hsm/pkcs11-driver#wrapping-and-unwrapping-keys)" section of the driver guide.
+
+## Go further
+
+[Cloud HSM - Architecture and high availability](/guides/manage-and-operate/cloud-hsm/architecture)
+
+[Installing and configuring the Cloud HSM PKCS#11 driver](/guides/manage-and-operate/cloud-hsm/pkcs11-driver)
+
+[Getting started with Cloud HSM](/guides/manage-and-operate/cloud-hsm/quick-start)
+
+Join our [community of users](/links/community).

@@ -3205,6 +3205,7 @@
         + [Cloud HSM - Architecture and high availability](manage-and-operate/cloud-hsm/architecture)
         + [Getting started with Cloud HSM](manage-and-operate/cloud-hsm/quick-start)
         + [Installing and configuring the Cloud HSM PKCS#11 driver](manage-and-operate/cloud-hsm/pkcs11-driver)
+        + [Importing your own keys into Cloud HSM (BYOK)](manage-and-operate/cloud-hsm/import-keys-byok)
         + [Cloud HSM - Shared responsibilities](manage-and-operate/cloud-hsm/raci)
     + [Cost Center](manage-operate-cost-center)
         + [Exporting billing data to a bucket](manage-and-operate/cost-center/export-billing-data-to-bucket)
