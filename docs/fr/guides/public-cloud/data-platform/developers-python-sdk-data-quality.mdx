@@ -1,7 +1,7 @@
 ---
 title: Gérer les règles de qualité et envoyer des rapports avec le SDK Python
 description: Utiliser le SDK Python pour créer les règles de qualité d'une table, exécuter vos propres contrôles dans une action Custom et envoyer leurs résultats sous forme de rapport de qualité
-lastUpdated: 2026-11-16
+lastUpdated: 2026-12-14
 ---
 
 ## Objectif
@@ -18,15 +18,13 @@ Ce guide explique comment :
 ## Prérequis
 
 - Une table du Lakehouse Manager. Les règles appartiennent à la table elle-même : vous pouvez donc les définir avant que la table ne soit construite, et elles sont conservées lorsqu'elle est reconstruite.
-- Une action Custom en Python, avec le SDK `forepaas` qu'elle installe par défaut.
+- Une action Custom en Python. Le SDK `ovh_dataplatform` y est installé par défaut.
 - Des permissions sur la ressource *Quality Rule* pour gérer les règles, et sur la ressource *Quality Report* pour envoyer et consulter les rapports. Consultez [Rôles et conditions](/guides/public-cloud/data-platform/iam-roles-conditions).
 
-Toutes les méthodes ci-dessous appartiennent à la classe `Database` de `forepaas.dwh`. Une table est désignée par son nom ou par son identifiant. Chaque méthode lève `DwhRequestException` lorsque le Lakehouse Manager refuse la requête.
+Toutes les fonctions ci-dessous appartiennent au module `ovh_dataplatform.lakehouse.quality_rule`. Une table est désignée par son nom ou par son identifiant. Les champs des requêtes et des réponses utilisent des clés en camelCase, et une règle est identifiée par son `id`. Chaque fonction lève une `APIError` (de `ovh_dataplatform.errors`) lorsque le Lakehouse Manager refuse la requête.
 
 ```python
-from forepaas.dwh import Database
-
-api = Database()
+from ovh_dataplatform.lakehouse import quality_rule
 ```
 
 ## Gérer les règles de qualité d'une table
@@ -36,25 +34,25 @@ api = Database()
 Une règle a un type, les colonnes qu'elle vérifie, des paramètres propres à son type, une sévérité (l'**Impact sur le job** de l'interface) et des seuils. Les seuils s'appliquent à la mesure de la règle : pour une règle `not_null`, `range` ou `custom_sql`, la mesure est un taux de conformité en pourcentage. Une règle avec un seuil `warning` de 99 et un seuil `critical` de 95 est donc en avertissement sous 99 % de lignes valides et critique sous 95 %. Pour une règle `uniqueness`, la mesure est la part de lignes uniques : 2 % de doublons correspondent à `98`.
 
 ```python
-rule = api.quality_rules_create("orders", {
-    "display_name": "Amount is filled",
+rule = quality_rule.create_quality_rule("orders", {
+    "displayName": "Amount is filled",
     "type": "not_null",
     "columns": [{"name": "amount"}],
     "severity": "mandatory",
     "thresholds": {"warning": 99, "critical": 95},
 })
-print(rule["_id"], rule["version"])
+print(rule["id"], rule["version"])
 ```
 
 Une nouvelle règle est active. Envoyez `"active": False` pour la créer inactive : une règle inactive est listée mais jamais évaluée, et elle ne compte pas dans le statut de qualité de la table.
 
 La sévérité vaut `optional` (par défaut, **Signaler seulement** dans l'interface) ou `mandatory` (**Faire échouer le job**). Seule une règle `mandatory` avec un résultat critique fait échouer un job Qualité des données exécuté sans **Résultats critiques autorisés**.
 
-Pour vérifier une règle sur la table sans l'enregistrer, appelez `quality_rule_validate`. La méthode renvoie `valid` et, dans `rule`, la règle telle qu'elle serait enregistrée. Si la règle est refusée, la méthode lève `DwhRequestException` avec la raison, par exemple une colonne que la table n'a pas :
+Pour vérifier une règle sur la table sans l'enregistrer, appelez `validate_quality_rule`. La fonction renvoie `valid` et, dans `rule`, la règle telle qu'elle serait enregistrée. Si la règle est refusée, la fonction lève une `APIError` avec la raison, par exemple une colonne que la table n'a pas :
 
 ```python
-result = api.quality_rule_validate("orders", {
-    "display_name": "Amount is positive",
+result = quality_rule.validate_quality_rule("orders", {
+    "displayName": "Amount is positive",
     "type": "range",
     "columns": [{"name": "amount"}],
     "params": {"min": 0},
@@ -65,24 +63,24 @@ print(result["valid"], result["rule"]["params"])
 
 ### Lister, modifier et supprimer des règles
 
-| Méthode | Ce qu'elle fait |
+| Fonction | Ce qu'elle fait |
 |---|---|
-| `table_quality_rules_list(table)` | Liste les règles d'une table, actives et inactives |
-| `quality_rule_get(rule_id)` | Lit une règle |
-| `quality_rule_update(rule_id, rule)` | Remplace une règle |
-| `quality_rule_patch(rule_id, changes)` | Modifie l'état actif, la sévérité, les seuils, le nom affiché ou la description |
-| `quality_rule_delete(rule_id)` | Supprime une règle |
+| `list_table_quality_rules(table)` | Liste les règles d'une table, actives et inactives, sous forme d'itérateur |
+| `get_quality_rule(rule_id)` | Lit une règle |
+| `replace_quality_rule(rule_id, rule)` | Remplace une règle |
+| `update_quality_rule(rule_id, changes)` | Modifie l'état actif, la sévérité, les seuils, le nom affiché ou la description |
+| `delete_quality_rule(rule_id)` | Supprime une règle |
 
-Chaque modification incrémente le champ `version` de la règle. Pour ne pas écraser une modification faite depuis que vous avez lu la règle, envoyez la `version` que vous avez lue : la requête est refusée avec `QUALITY_RULE_VERSION_CONFLICT` si la règle a changé entre-temps.
+Chaque modification incrémente le champ `version` de la règle. Pour ne pas écraser une modification faite depuis que vous avez lu la règle, envoyez la `version` que vous avez lue : la requête est refusée avec une `ConflictError` (HTTP 409) si la règle a changé entre-temps.
 
 ```python
-rule = api.quality_rule_get(rule_id)
-api.quality_rule_patch(rule_id, {"active": False, "version": rule["version"]})
+rule = quality_rule.get_quality_rule(rule_id)
+quality_rule.update_quality_rule(rule_id, {"active": False, "version": rule["version"]})
 ```
 
 ## Envoyer un rapport de qualité depuis une action Custom
 
-Un rapport couvre une exécution sur une table. Il contient un `execution_id` qui identifie l'exécution, et une entrée par règle évaluée. Chaque entrée indique la règle et la version évaluée, son type, le résultat et, si vous les avez calculés, la mesure, le nombre de lignes évaluées et le nombre de lignes qui ne respectent pas la règle.
+Un rapport couvre une exécution sur une table. Il contient un `executionId` qui identifie l'exécution, et une entrée par règle évaluée. Chaque entrée indique la règle et la version évaluée, son type, le résultat et, si vous les avez calculés, la mesure, le nombre de lignes évaluées et le nombre de lignes qui ne respectent pas la règle.
 
 Le résultat est l'un des suivants :
 
@@ -99,8 +97,8 @@ L'exemple ci-dessous évalue en Python les règles `not_null` actives d'une tabl
 ```python
 import uuid
 
-from forepaas.core.settings import CONFIG
-from forepaas.dwh import Database, connect
+from ovh_dataplatform.core.settings import CONFIG
+from ovh_dataplatform.lakehouse import connect, quality_rule
 
 TABLE = "orders"
 
@@ -114,8 +112,7 @@ def outcome(pass_rate, thresholds):
 
 
 def my_custom(event):
-    api = Database()
-    rules = [r for r in api.table_quality_rules_list(TABLE) if r["active"] and r["type"] == "not_null"]
+    rules = [r for r in quality_rule.list_table_quality_rules(TABLE) if r["active"] and r["type"] == "not_null"]
     if not rules:
         return "no rule"
 
@@ -126,22 +123,22 @@ def my_custom(event):
         counts = connector.query(f"SELECT count(*) AS n, count({column}) AS valid FROM {TABLE}").iloc[0]
         rows, valid = int(counts["n"]), int(counts["valid"])
         if rows == 0:
-            entries.append({"rule_id": rule["_id"], "rule_version": rule["version"],
-                            "rule_type": rule["type"], "outcome": "no_data"})
+            entries.append({"ruleId": rule["id"], "ruleVersion": rule["version"],
+                            "ruleType": rule["type"], "outcome": "no_data"})
             continue
         pass_rate = 100 * valid / rows
         entries.append({
-            "rule_id": rule["_id"],
-            "rule_version": rule["version"],
-            "rule_type": rule["type"],
+            "ruleId": rule["id"],
+            "ruleVersion": rule["version"],
+            "ruleType": rule["type"],
             "outcome": outcome(pass_rate, rule["thresholds"]),
             "metric": round(pass_rate, 2),
             "rows": rows,
             "violations": rows - valid,
         })
 
-    receipt = api.table_quality_report_send(TABLE, {
-        "execution_id": CONFIG.get("execution_id") or str(uuid.uuid4()),
+    receipt = quality_rule.store_quality_report(TABLE, {
+        "executionId": CONFIG.get("execution_id") or str(uuid.uuid4()),
         "engine": "custom",
         "entries": entries,
     })
@@ -149,7 +146,7 @@ def my_custom(event):
 ```
 
 :::info
-Utilisez l'identifiant d'exécution du job comme `execution_id`. Un rapport envoyé deux fois avec le même `execution_id` n'est enregistré qu'une fois : un job relancé ne compte pas son exécution deux fois. L'accusé de réception compte les entrées enregistrées (`stored`), les doublons (`duplicates`) et les entrées conservées seulement dans l'historique.
+Utilisez l'identifiant d'exécution du job comme `executionId`. Un rapport envoyé deux fois avec le même `executionId` n'est enregistré qu'une fois : un job relancé ne compte pas son exécution deux fois. L'accusé de réception compte les entrées enregistrées (`stored`), les doublons (`duplicates`) et les entrées conservées seulement dans l'historique (`historyOnly`).
 :::
 
 Si votre action et l'action Qualité des données évaluent la même règle, c'est l'exécution la plus récente qui compte : évaluez chaque règle à un seul endroit.
@@ -160,24 +157,24 @@ Champs facultatifs d'un rapport :
 
 | Champ | Contenu |
 |---|---|
-| `snapshot_id` | Le snapshot Iceberg lu par vos contrôles |
+| `snapshotId` | Le snapshot Iceberg lu par vos contrôles |
 | `engine` | Un libellé désignant le moteur qui a évalué les règles |
-| `evaluated_at` | Le moment de l'évaluation des règles, en UTC. Par défaut, le moment de réception du rapport |
-| `action_id` | L'action qui a exécuté les contrôles |
+| `evaluatedAt` | Le moment de l'évaluation des règles, en UTC. Par défaut, le moment de réception du rapport |
+| `actionId` | L'action qui a exécuté les contrôles |
 
 ## Lire les rapports et le statut de qualité
 
-| Méthode | Renvoie |
+| Fonction | Renvoie |
 |---|---|
-| `table_quality_report_get(table, execution_id=None)` | La dernière exécution de la table, ou l'exécution avec cet `execution_id` |
-| `quality_rule_report(rule_id)` | Les dernières exécutions d'une règle, chacune avec la règle telle qu'elle était au moment de l'évaluation |
-| `table_quality_status(table)` | Le statut de qualité de la table : une entrée par règle, règles inactives comprises, et le résultat qui les agrège |
+| `get_table_quality_report(table, execution_id=None)` | La dernière exécution de la table, ou l'exécution avec cet identifiant d'exécution |
+| `list_quality_rule_reports(rule_id)` | Les dernières exécutions d'une règle, chacune avec la règle telle qu'elle était au moment de l'évaluation |
+| `get_table_quality_status(table)` | Le statut de qualité de la table : une entrée par règle, règles inactives comprises, et le résultat qui les agrège |
 
 ```python
-status = api.table_quality_status("orders")
+status = quality_rule.get_table_quality_status("orders")
 print(status["outcome"])
 for rule in status["rules"]:
-    print(rule["display_name"], rule["outcome"])
+    print(rule["displayName"], rule["outcome"])
 ```
 
 Le Lakehouse Manager conserve les 10 dernières exécutions de chaque règle. La règle enregistrée avec chaque exécution vous permet de voir quand un seuil ou un paramètre a changé entre deux exécutions.
