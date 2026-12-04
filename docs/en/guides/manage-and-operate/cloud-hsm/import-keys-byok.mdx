@@ -60,7 +60,7 @@ flowchart LR
 ```mermaid
 flowchart LR
     accTitle: Importing a private key into Cloud HSM
-    accDescr: First, an AES transport key generated on your machine is imported into the cluster as a secret key, wrapped with the RSA transport key. Then the public key of your key pair is imported in plaintext. Finally, your private key is wrapped with this AES key using AES-KWP, sent to the cluster and unwrapped with the AES transport key.
+    accDescr: First, an AES transport key generated on your machine is imported into the cluster as a secret key, wrapped with the RSA transport key. Then your private key is wrapped with this AES key using AES-KWP, sent to the cluster and unwrapped with the AES transport key. Cloud HSM creates the matching public key along with it.
     subgraph YOU["Your machine"]
         A["AES transport key<br/>(plaintext)"]
         P["Your private key<br/>(PKCS#8)"]
@@ -69,12 +69,12 @@ flowchart LR
     subgraph HSM["Your Cloud HSM cluster"]
         AI["AES transport key<br/>(unwrap only)"]
         PI["Imported private key"]
-        PU["Imported public key"]
+        PU["Public key<br/>(created by Cloud HSM)"]
     end
     A -- "1. import as a secret key<br/>(RSA-OAEP)" --> AI
-    P -- "2. import the public key" --> PU
-    P -- "3. wrap with AES-KWP" --> WP
-    WP -- "4. C_UnwrapKey" --> PI
+    P -- "2. wrap with AES-KWP" --> WP
+    WP -- "3. C_UnwrapKey" --> PI
+    PI -. "created along with it" .-> PU
 ```
 
 ### Before you begin
@@ -103,7 +103,7 @@ The examples identify each key by its `CKA_ID`. Choose your own values, and keep
 | `10` | RSA transport key pair | [Creating the RSA transport key pair](#creating-the-rsa-transport-key-pair) |
 | `20` | Imported AES key | [Importing a secret key](#importing-a-secret-key) |
 | `30` | AES transport key | [Importing an RSA or EC private key](#importing-an-rsa-or-ec-private-key), step 1 |
-| `40` | Imported private key and its public key | [Importing an RSA or EC private key](#importing-an-rsa-or-ec-private-key), steps 3 and 5 |
+| `40` | Imported private key and its public key | [Importing an RSA or EC private key](#importing-an-rsa-or-ec-private-key), step 4 |
 
 `pkcs11-tool` reads the value of `--id` in hexadecimal: `--id 10` is the byte `0x10`, which is written `(0x10,)` in PyKCS11.
 
@@ -288,25 +288,13 @@ If the PEM file is protected by a passphrase, OpenSSL asks for it. If your key i
 openssl pkcs12 -in my-certificate.p12 -nocerts -noenc -out my-private-key.pem
 ```
 
-Also extract the public key, which you import in step 3:
+Also extract the public key: you use it in step 5 to check the import.
 
 ```bash
 openssl pkey -in my-private-key.pem -pubout -outform DER -out my-public-key.der
 ```
 
-#### Step 3: Importing the public key
-
-Import the public key of your key pair before its private key: Cloud HSM requires it to be in your cluster when you unwrap the private key. Give it the `CKA_ID` that you will give the private key in step 5.
-
-Copy `my-public-key.der` to the machine that runs the driver, then import it:
-
-```bash
-pkcs11-tool --module "$MODULE" --login   --write-object my-public-key.der --type pubkey --id 40 --label my-imported-signing-key
-```
-
-The public key is not secret: it can be copied and imported in plaintext.
-
-#### Step 4: Wrapping your private key with AES-KWP
+#### Step 3: Wrapping your private key with AES-KWP
 
 Wrap the PKCS#8 key with the AES transport key, using AES-KWP (RFC 5649, fixed initial value `A65959A6`):
 
@@ -321,11 +309,11 @@ openssl enc -id-aes256-wrap-pad -iv A65959A6 \
 
 :::
 
-Copy `my-private-key.wrapped` to the machine that runs the driver.
+Copy `my-private-key.wrapped` and `my-public-key.der` to the machine that runs the driver.
 
-#### Step 5: Unwrapping the private key in your cluster
+#### Step 4: Unwrapping the private key in your cluster
 
-Call `C_UnwrapKey` with the mechanism `CKM_AES_KEY_WRAP_KWP` (no parameters), the AES transport key (`CKA_ID` `30`) as the unwrapping key, and a template that states `CKA_CLASS = CKO_PRIVATE_KEY`, the matching `CKA_KEY_TYPE` (`CKK_RSA` or `CKK_EC`) and the `CKA_ID` of the public key imported in step 3. Example with PyKCS11:
+Call `C_UnwrapKey` with the mechanism `CKM_AES_KEY_WRAP_KWP` (no parameters), the AES transport key (`CKA_ID` `30`) as the unwrapping key, and a template that states `CKA_CLASS = CKO_PRIVATE_KEY` and the matching `CKA_KEY_TYPE` (`CKK_RSA` or `CKK_EC`). Example with PyKCS11:
 
 ```python
 import os
@@ -362,9 +350,20 @@ session.closeSession()
 
 For an RSA key used to decrypt, add `CKA_DECRYPT = CK_TRUE`. Like any private key of your cluster, the imported private key can never be exported.
 
-#### Step 6: Checking the imported key pair
+Cloud HSM creates the matching public key along with the private key, with the same `CKA_ID` and the same label. Its usages match those of the private key: `CKA_VERIFY` for `CKA_SIGN`, `CKA_ENCRYPT` for `CKA_DECRYPT`. Do not import the public key yourself: your cluster would then hold two public keys with the same identifier.
 
-Sign a test message with the imported private key, then verify the signature with the public key, which comes from your original key (step 3). If the signature is valid, the imported private key is yours:
+#### Step 5: Checking the imported key pair
+
+Export the public key that Cloud HSM created, and compare it with the one extracted from your original key in step 2. If both fingerprints match, the imported private key is yours:
+
+```bash
+pkcs11-tool --module "$MODULE" --login \
+  --read-object --type pubkey --id 40 --output-file imported-public-key.der
+openssl pkey -pubin -inform DER -in imported-public-key.der -outform DER | openssl dgst -sha256
+openssl pkey -pubin -inform DER -in my-public-key.der -outform DER | openssl dgst -sha256
+```
+
+Then sign a test message with the imported private key, and verify the signature:
 
 ```bash
 echo "BYOK test" > byok-test.txt

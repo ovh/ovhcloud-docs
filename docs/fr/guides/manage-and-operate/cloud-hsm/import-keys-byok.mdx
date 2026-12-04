@@ -60,7 +60,7 @@ flowchart LR
 ```mermaid
 flowchart LR
     accTitle: Importer une clé privée dans Cloud HSM
-    accDescr: D'abord, une clé de transport AES générée sur votre machine est importée dans le cluster comme clé secrète, encapsulée avec la clé de transport RSA. Ensuite, la clé publique de votre paire de clés est importée en clair. Enfin, votre clé privée est encapsulée avec cette clé AES en AES-KWP, envoyée au cluster et désencapsulée avec la clé de transport AES.
+    accDescr: D'abord, une clé de transport AES générée sur votre machine est importée dans le cluster comme clé secrète, encapsulée avec la clé de transport RSA. Ensuite, votre clé privée est encapsulée avec cette clé AES en AES-KWP, envoyée au cluster et désencapsulée avec la clé de transport AES. Cloud HSM crée en même temps la clé publique correspondante.
     subgraph YOU["Votre machine"]
         A["Clé de transport AES<br/>(en clair)"]
         P["Votre clé privée<br/>(PKCS#8)"]
@@ -69,12 +69,12 @@ flowchart LR
     subgraph HSM["Votre cluster Cloud HSM"]
         AI["Clé de transport AES<br/>(désencapsulation uniquement)"]
         PI["Clé privée importée"]
-        PU["Clé publique importée"]
+        PU["Clé publique<br/>(créée par Cloud HSM)"]
     end
     A -- "1. importer comme clé secrète<br/>(RSA-OAEP)" --> AI
-    P -- "2. importer la clé publique" --> PU
-    P -- "3. encapsuler avec AES-KWP" --> WP
-    WP -- "4. C_UnwrapKey" --> PI
+    P -- "2. encapsuler avec AES-KWP" --> WP
+    WP -- "3. C_UnwrapKey" --> PI
+    PI -. "créée en même temps" .-> PU
 ```
 
 ### Avant de commencer
@@ -103,7 +103,7 @@ Les exemples identifient chaque clé par son `CKA_ID`. Choisissez vos propres va
 | `10` | Paire de clés de transport RSA | [Créer la paire de clés de transport RSA](#créer-la-paire-de-clés-de-transport-rsa) |
 | `20` | Clé AES importée | [Importer une clé secrète](#importer-une-clé-secrète) |
 | `30` | Clé de transport AES | [Importer une clé privée RSA ou EC](#importer-une-clé-privée-rsa-ou-ec), étape 1 |
-| `40` | Clé privée importée et sa clé publique | [Importer une clé privée RSA ou EC](#importer-une-clé-privée-rsa-ou-ec), étapes 3 et 5 |
+| `40` | Clé privée importée et sa clé publique | [Importer une clé privée RSA ou EC](#importer-une-clé-privée-rsa-ou-ec), étape 4 |
 
 `pkcs11-tool` lit la valeur de `--id` en hexadécimal : `--id 10` correspond à l'octet `0x10`, qui s'écrit `(0x10,)` avec PyKCS11.
 
@@ -288,25 +288,13 @@ Si le fichier PEM est protégé par une phrase secrète, OpenSSL vous la demande
 openssl pkcs12 -in my-certificate.p12 -nocerts -noenc -out my-private-key.pem
 ```
 
-Extrayez également la clé publique, que vous importez à l'étape 3 :
+Extrayez également la clé publique : vous l'utilisez à l'étape 5 pour vérifier l'import.
 
 ```bash
 openssl pkey -in my-private-key.pem -pubout -outform DER -out my-public-key.der
 ```
 
-#### Étape 3 : Importer la clé publique
-
-Importez la clé publique de votre paire de clés avant sa clé privée : Cloud HSM exige qu'elle soit dans votre cluster quand vous désencapsulez la clé privée. Donnez-lui le `CKA_ID` que vous donnerez à la clé privée à l'étape 5.
-
-Copiez `my-public-key.der` sur la machine qui exécute le pilote, puis importez-la :
-
-```bash
-pkcs11-tool --module "$MODULE" --login   --write-object my-public-key.der --type pubkey --id 40 --label my-imported-signing-key
-```
-
-La clé publique n'est pas secrète : elle peut être copiée et importée en clair.
-
-#### Étape 4 : Encapsuler votre clé privée avec AES-KWP
+#### Étape 3 : Encapsuler votre clé privée avec AES-KWP
 
 Encapsulez la clé PKCS#8 avec la clé de transport AES, en AES-KWP (RFC 5649, valeur initiale fixe `A65959A6`) :
 
@@ -321,11 +309,11 @@ openssl enc -id-aes256-wrap-pad -iv A65959A6 \
 
 :::
 
-Copiez `my-private-key.wrapped` sur la machine qui exécute le pilote.
+Copiez `my-private-key.wrapped` et `my-public-key.der` sur la machine qui exécute le pilote.
 
-#### Étape 5 : Désencapsuler la clé privée dans votre cluster
+#### Étape 4 : Désencapsuler la clé privée dans votre cluster
 
-Appelez `C_UnwrapKey` avec le mécanisme `CKM_AES_KEY_WRAP_KWP` (sans paramètre), la clé de transport AES (`CKA_ID` `30`) comme clé de désencapsulation, et un modèle qui précise `CKA_CLASS = CKO_PRIVATE_KEY`, le `CKA_KEY_TYPE` correspondant (`CKK_RSA` ou `CKK_EC`) et le `CKA_ID` de la clé publique importée à l'étape 3. Exemple avec PyKCS11 :
+Appelez `C_UnwrapKey` avec le mécanisme `CKM_AES_KEY_WRAP_KWP` (sans paramètre), la clé de transport AES (`CKA_ID` `30`) comme clé de désencapsulation, et un modèle qui précise `CKA_CLASS = CKO_PRIVATE_KEY` et le `CKA_KEY_TYPE` correspondant (`CKK_RSA` ou `CKK_EC`). Exemple avec PyKCS11 :
 
 ```python
 import os
@@ -362,9 +350,20 @@ session.closeSession()
 
 Pour une clé RSA utilisée pour déchiffrer, ajoutez `CKA_DECRYPT = CK_TRUE`. Comme toute clé privée de votre cluster, la clé privée importée ne peut jamais être exportée.
 
-#### Étape 6 : Vérifier la paire de clés importée
+Cloud HSM crée la clé publique correspondante en même temps que la clé privée, avec le même `CKA_ID` et le même libellé. Ses usages reprennent ceux de la clé privée : `CKA_VERIFY` pour `CKA_SIGN`, `CKA_ENCRYPT` pour `CKA_DECRYPT`. N'importez pas vous-même la clé publique : votre cluster contiendrait alors deux clés publiques avec le même identifiant.
 
-Signez un message de test avec la clé privée importée, puis vérifiez la signature avec la clé publique, issue de votre clé d'origine. Si la signature est valide, la clé privée importée est bien la vôtre :
+#### Étape 5 : Vérifier la paire de clés importée
+
+Exportez la clé publique créée par Cloud HSM et comparez-la à celle extraite de votre clé d'origine à l'étape 2. Si les deux empreintes sont identiques, la clé privée importée est bien la vôtre :
+
+```bash
+pkcs11-tool --module "$MODULE" --login \
+  --read-object --type pubkey --id 40 --output-file imported-public-key.der
+openssl pkey -pubin -inform DER -in imported-public-key.der -outform DER | openssl dgst -sha256
+openssl pkey -pubin -inform DER -in my-public-key.der -outform DER | openssl dgst -sha256
+```
+
+Signez ensuite un message de test avec la clé privée importée, puis vérifiez la signature :
 
 ```bash
 echo "BYOK test" > byok-test.txt
