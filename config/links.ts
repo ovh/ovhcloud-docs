@@ -1668,6 +1668,15 @@ export const externalLinks: LinkMap = {
     pl: 'https://www.ovhcloud.com/pl/public-cloud/instance-backup/',
     pt: 'https://www.ovhcloud.com/pt/public-cloud/instance-backup/',
   },
+  'public-cloud/iops': {
+    fr: 'https://www.ovhcloud.com/fr/public-cloud/iops/',
+    en: 'https://www.ovhcloud.com/en-gb/public-cloud/iops/',
+    de: 'https://www.ovhcloud.com/de/public-cloud/iops/',
+    es: 'https://www.ovhcloud.com/es-es/public-cloud/iops/',
+    it: 'https://www.ovhcloud.com/it/public-cloud/iops/',
+    pl: 'https://www.ovhcloud.com/pl/public-cloud/iops/',
+    pt: 'https://www.ovhcloud.com/pt/public-cloud/iops/',
+  },
   'public-cloud/kubernetes': {
     fr: 'https://www.ovhcloud.com/fr/public-cloud/kubernetes/',
     en: 'https://www.ovhcloud.com/en-gb/public-cloud/kubernetes/',
