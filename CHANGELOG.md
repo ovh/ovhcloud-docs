@@ -14,7 +14,7 @@
 - **images:** delete 4,667 unused screenshots from docs/public/images (#1468)
 
 ### Documentation
-- EU: 496 guides across de, en, es, fr, it, pl, pt
+- EU: 503 guides across de, en, es, fr, it, pl, pt
 - US: 1 guides across en
 
 ## 2026.12.03
