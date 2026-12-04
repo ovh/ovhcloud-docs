@@ -5,6 +5,7 @@
 ### Fixes
 
 #### EU
+- **public-cloud:** replace English locale copies with EN symlinks (#1472)
 - **public-cloud:** correct typos and spelling across guides (#1465)
 
 ### Maintenance
@@ -13,7 +14,7 @@
 - **images:** delete 4,667 unused screenshots from docs/public/images (#1468)
 
 ### Documentation
-- EU: 484 guides across de, en, es, fr, it, pl, pt
+- EU: 485 guides across de, en, es, fr, it, pl, pt
 
 ## 2026.12.03
 
