@@ -3147,7 +3147,7 @@
                 + [Managed Hosting for WordPress - Retrieving and analysing your logs](web-cloud/managed-hosting/wordpress-logs)
                 + [Managed Kubernetes Service Audit Logs Forwarding](public-cloud/containers-orchestration/managed-kubernetes/forwarding-audit-logs)
                 + [Pushing logs from OVHcloud KMS to Logs Data Platform](manage-and-operate/kms/logs)
-                + [OVHcloud Connect Logs Forwarding](network/ovhcloud-connect/logs-forwarding)
+                + [OVHcloud Connect - Set up logs forwarding](network/ovhcloud-connect/logs-forwarding)
                 + [OVHcloud Dedicated Servers Logs Forwarding](bare-metal-cloud/dedicated-servers/dedicated-servers-logs-to-customers)
             + [IAM](observability-logs-data-platform-iam)
                 + [IAM Presentation & FAQ](manage-and-operate/observability/logs-data-platform/iam-presentation-faq)
