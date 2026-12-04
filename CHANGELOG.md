@@ -1,5 +1,22 @@
 # Changelog
 
+## 2026.12.04
+
+### Fixes
+
+#### EU
+- **public-cloud:** replace English locale copies with EN symlinks (#1472)
+- **public-cloud:** correct typos and spelling across guides (#1465)
+
+### Maintenance
+
+#### All regions
+- **images:** delete 4,667 unused screenshots from docs/public/images (#1468)
+
+### Documentation
+- EU: 545 guides across de, en, es, fr, it, pl, pt
+- US: 1 guides across en
+
 ## 2026.12.03
 
 ### Documentation

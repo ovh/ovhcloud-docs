@@ -338,7 +338,7 @@
                 + [How to configure IPv6 on a VPS](bare-metal-cloud/virtual-private-servers/configure-ipv6)
                 + [How to configure reverse DNS for your server (PTR record)](bare-metal-cloud/virtual-private-servers/configuring-reverse-dns)
                 + [How to configure IP aliasing](bare-metal-cloud/virtual-private-servers/configuring-ip-aliasing)
-                + [Configuring OVHcloud Secondary DNS on a VPS](bare-metal-cloud/virtual-private-servers/adding-secondary-dns-on-vps)
+                + [How to configure OVHcloud Secondary DNS on a VPS with the OVHcloud API](bare-metal-cloud/virtual-private-servers/adding-secondary-dns-on-vps)
             + [Advanced usage](bare-metal-cloud-virtual-private-servers-configuration-advanced-usage)
                 + [How to deploy cPanel on a VPS](bare-metal-cloud/virtual-private-servers/cpanel)
                 + [Automated Backup - Kernel panic (cPanel)](bare-metal-cloud/virtual-private-servers/cpanel-snapshot)
@@ -2314,7 +2314,7 @@
         + [Drive](web-cloud/ovhai-workspace/drive){label=Drive}
         + [Visio](web-cloud/ovhai-workspace/visio){label=Visio}
         + [Contacts](web-cloud/ovhai-workspace/contacts){label=Contacts}
-    + [Email and Collaborative Solutions](products/web-cloud-email-collaborative-solutions)
+    + [Email and Collaborative Solutions](products/web-cloud-email-collaborative-solutions){landing=web-cloud/email-and-collaborative-solutions/landing-page-email-offers}
         + [Common email features](web-cloud-email-collaborative-solutions-common-email-features)
             + [Changing the password of an email account](web-cloud/email-and-collaborative-solutions/common-email-features/email-change-password)
             + [Managing the security policy of an email service](web-cloud/email-and-collaborative-solutions/common-email-features/security-policy)
