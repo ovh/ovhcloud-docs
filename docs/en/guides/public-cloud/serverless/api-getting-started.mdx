@@ -1,0 +1,532 @@
+---
+title: "Serverless - Getting started with the API"
+description: "Drive OVHcloud Serverless through the OVHcloud API v2: understand the declarative model, create a container, follow its deployment, deploy a new revision, split traffic and delete the service"
+lastUpdated: 2026-12-04
+---
+
+import Api from '@components/Api';
+
+## Objective
+
+OVHcloud Serverless is exposed by the OVHcloud API v2: the services you manage in the Console can also be created, updated and deleted with API calls. This guide explains how this API is shaped, then walks you through the life of a container with the real routes: create it, follow its deployment, deploy a new revision, split traffic and delete it. It ends with the same entry point for a function and with the list of the route families.
+
+[[fragment:serverless-alpha|en]]
+
+**In this guide, you will learn how to:**
+
+- read the declarative model of the API: what you send, what the platform reports;
+- read the catalogues of regions, sizes and runtimes;
+- create a container, follow its deployment and call it;
+- deploy a new revision and split traffic between two revisions;
+- delete a service;
+- find the routes, the IAM actions and the errors of the API.
+
+## Requirements
+
+- A [Public Cloud project](/guides/public-cloud/cross-functional/create-a-public-cloud-project) in your OVHcloud account, and its ID.
+- OVHcloud API credentials. If you have never used the OVHcloud API, follow [First Steps with the OVHcloud APIs](/guides/manage-and-operate/api/first-steps): it explains how to sign in to the API console and how to create credentials for an application.
+- A container image in a public registry. In the examples, replace `<image reference>` with the reference of your image, and `<new image reference>` with the reference of its new version.
+
+We recommend that you first deploy a service from the Console with [Serverless - Deploy your first container](/guides/public-cloud/serverless/deploy-first-container), and read [Serverless - Key concepts](/guides/public-cloud/serverless/key-concepts): this guide uses the same objects (service, revision, traffic, scaling) under their API names.
+
+## How the API is shaped <a name="model"></a>
+
+### Routes
+
+Serverless is part of the `/publicCloud` section of the API v2. With the base URL `https://api.eu.ovhcloud.com/v2`, the routes sit under two prefixes:
+
+- `/publicCloud/project/{projectId}/serverless/...` for your services and what belongs to them;
+- `/publicCloud/project/{projectId}/reference/serverless/...` for the catalogues the platform publishes.
+
+`projectId` is the ID of your Public Cloud project. In the routes of a service, `serviceId` is the `id` the API returned when the service was created.
+
+A service is either a container or a function. Each kind has its own routes, `/serverless/container` and `/serverless/function`, with the same sub-routes. The kind is decided by the route a service is created on and cannot be changed afterwards.
+
+The general rules of the API v2 (versions, asynchronous tasks, pagination) are described in [OVHcloud API v2 - Principles of operation](/guides/manage-and-operate/api/apiv2).
+
+### What you send and what the platform reports
+
+The API is declarative: you describe the state you want, and the platform works to reach it. A container and a function are returned in the same envelope:
+
+| Field | Content |
+|---|---|
+| `id` | Identifier of the service. Containers and functions share one identifier space. |
+| `kind` | `CONTAINER` or `FUNCTION`. |
+| `targetSpec` | The state you ask for. Everything you configure is here. |
+| `currentState` | The state the platform reports. Read-only. |
+| `resourceStatus` | Where the service stands in its life cycle. |
+| `currentTasks` | The asynchronous operations in progress on the service. An empty list when there is none. |
+| `checksum` | Hash of the `targetSpec`, to send back with every update. |
+| `failure`, `statusMessage` | Why the last deployment failed, when it did. `null` otherwise. |
+| `createdAt`, `updatedAt` | Creation and last modification dates. |
+
+`targetSpec` carries the following fields:
+
+| Field | Role | Creates a revision |
+|---|---|---|
+| `name` | Name of the service. Required. Cannot be changed after creation. | No |
+| `region` | Region of the service. Required at creation, cannot be changed afterwards, and is not part of the update body. | No |
+| `template` | What the next revision runs. Required. It holds one facet: `container` on a container, `function` on a function. | Yes, at any change |
+| `scaling` | `mode` (`AUTO` or `MANUAL`), `minInstances`, `maxInstances`, `concurrencyTarget`, `idleTimeoutSeconds`, `manualInstances`. | No |
+| `traffic` | Share of the traffic each revision receives. | No |
+| `rollbackErrorThreshold` | Error rate above which a traffic split is rolled back automatically. | No |
+| `customDomains` | Your own domain names. | No |
+| `endpoint` | `enabled`: whether the public HTTPS URL serves requests. | No |
+
+Only `name`, `region` and `template` are required. The other fields have defaults: scaling in mode `AUTO` with `minInstances` 0, `concurrencyTarget` 80 and `idleTimeoutSeconds` 300, all the traffic on the latest ready revision, the endpoint enabled. In the template, an instance defaults to 1 vCPU and 512 MiB and a request to a timeout of 300 seconds.
+
+`currentState` gives the current value of each `targetSpec` field under the same key, and adds what the platform resolves: `url` (the HTTPS URL of the service), `latestCreatedRevision`, `latestReadyRevision`, `activeRevision`, `activeRevisionImage`, `readyInstances`, `revisions` (number, status and ready instances of each deployed revision), `traffic` (the split as it is served, with concrete revision numbers) and `domains` (verification and TLS status of each custom domain).
+
+`currentState` is `null` until the first deployment of the service succeeds, and again from the moment a deletion is accepted. One exception: a function created with the `UPLOAD` source origin carries `currentState.upload` from the creation answer on. `currentState` can differ from `targetSpec` while a task runs, and after a task failed.
+
+### Resource status
+
+`resourceStatus` takes the values of the status list common to the API v2: `CREATING`, `CREATION_PLANNED`, `UPDATING`, `DELETING`, `READY`, `ERROR`, `OUT_OF_SYNC`, `SUSPENDED` and `UNKNOWN`. In this guide, you meet the following ones:
+
+| Status | Meaning |
+|---|---|
+| `CREATING` | The creation is accepted and the first deployment is in progress. |
+| `READY` | What you declared is in place and no operation is running. |
+| `UPDATING` | A change is being applied, after an update or a redeploy. |
+| `DELETING` | The deletion is in progress. |
+| `ERROR` | The last operation failed. When a deployment failed, `failure` gives its class and `statusMessage` explains it. |
+| `OUT_OF_SYNC` | What is served no longer matches what is declared, for example after an automatic rollback of a traffic split. |
+
+A creation goes through `CREATING`, then `READY`. An update goes through `UPDATING`, then `READY`.
+
+### Asynchronous operations: tasks and events
+
+A creation, an update, a redeploy and a deletion are accepted first, then applied asynchronously. The answer carries the service with the operation listed in `currentTasks`. Each entry of this list gives the `id` of the task, its `type`, its `status`, its `errors` and a `link`. The task is `PENDING`, then `RUNNING`, and `currentTasks` is an empty list again once the operation is over. You follow the operation in two ways:
+
+- read the service again until `resourceStatus` is `READY` or `ERROR`;
+- read its tasks, on `/serverless/container/{serviceId}/task` and `/serverless/container/{serviceId}/task/{taskId}`.
+
+A task has a `type` (for example `SERVERLESS_CONTAINER_CREATE`, `SERVERLESS_CONTAINER_UPDATE`, `SERVERLESS_CONTAINER_REDEPLOY` or `SERVERLESS_CONTAINER_DELETE`), a `status` (`PENDING`, `SCHEDULED`, `RUNNING`, `WAITING_USER_INPUT`, `DONE` or `ERROR`), its `progress` as a list of named steps with their own status, and its `errors`. The task list is a recent history: it is capped to the most recent tasks.
+
+Each service also has an event history on `/serverless/container/{serviceId}/event`, newest first, which you can filter with the `taskId` query parameter. An event has a `type` (`TARGET_SPEC_UPDATE`, `TASK_START`, `TASK_PROGRESS`, `TASK_SUCCESS`, `TASK_ERROR`, `REVISION_DELETE`, `DEAD_LETTER_REDRIVE_REQUESTED` or `DEAD_LETTER_DISCARDED`), a `kind`, a `message` and the `taskId` it belongs to. It is also a recent history, not the complete life of the service.
+
+### Concurrent updates: the checksum
+
+Every read of a service returns a `checksum`. An update must send it back:
+
+- an update without a `checksum` is refused with `Client::PreconditionRequired::MissingChecksum`;
+- if the service changed since your read, the `checksum` no longer matches and the update is refused with a `412` status and the class `Client::PreconditionFailed::ChecksumMismatch`. Read the service again and apply your change to the fresh `targetSpec`.
+
+An update replaces the whole specification: a field you leave out returns to its default. The safe way to update is therefore to read the service, change what you need in its `targetSpec`, and send it back with the `checksum`. The value of a secret is write-only: the API never returns it.
+
+When you send back a `targetSpec` that you read, each entry of `secrets` carries only its `name`, and its `value` when you set or change it. A secret sent with its `name` and no `value` keeps its stored value. Do not send back the read-only fields returned with a secret (`fingerprint` and `version`): the API refuses them.
+
+```json
+"secrets": [
+  { "name": "API_TOKEN" },
+  { "name": "DB_PASSWORD", "value": "<new secret value>" }
+]
+```
+
+Here, `API_TOKEN` keeps its stored value and `DB_PASSWORD` receives a new one.
+
+### Lists
+
+The list routes accept the `X-Pagination-Size` and `X-Pagination-Cursor` headers of the API v2. See [OVHcloud API v2 - Principles of operation](/guides/manage-and-operate/api/apiv2).
+
+## Instructions
+
+**Contents:**
+
+- [Step 1 - Read the catalogues](#catalogues)
+- [Step 2 - Create a container](#create)
+- [Step 3 - Follow the deployment](#follow)
+- [Step 4 - Deploy a new revision](#update)
+- [Step 5 - Split traffic between two revisions](#traffic)
+- [Step 6 - Delete the container](#delete)
+- [Create a function](#function)
+
+Each route below opens in the API console, where you can sign in and run it.
+
+### Step 1 - Read the catalogues <a name="catalogues"></a>
+
+The platform publishes what a service can be created with. Read these catalogues instead of hardcoding their content: they can change.
+
+The regions where a service can be deployed:
+
+<Api version="v2" section="/publicCloud" method="GET" route={"/publicCloud/project/\{projectId\}/reference/serverless/region"} regions={['eu']} />
+
+Each region has a `name`, which is the value the `region` field of a service takes, a `status`, and an `endpointDomain`, the domain the URLs of its services are built under (`eu-west-par.serverless.ovh.net` for Paris). Only a region with the `ENABLED` status accepts a creation.
+
+The sizes an instance can take:
+
+<Api version="v2" section="/publicCloud" method="GET" route={"/publicCloud/project/\{projectId\}/reference/serverless/flavor"} regions={['eu']} />
+
+Each entry is an accepted pair of `cpu` (vCPUs) and `memory` (MiB), with `available` and `default`. A size is declared with these two values, in `template.container.resources` or `template.function.resources`: a flavor has no identifier.
+
+The managed runtimes a function can run on:
+
+<Api version="v2" section="/publicCloud" method="GET" route={"/publicCloud/project/\{projectId\}/reference/serverless/runtime"} regions={['eu']} />
+
+Each runtime has an `id`, which is the value of `template.function.runtime`, a `displayName`, a `defaultEntrypoint`, and `available`. A runtime listed with `available` set to `false` cannot be deployed onto yet.
+
+### Step 2 - Create a container <a name="create"></a>
+
+<Api version="v2" section="/publicCloud" method="POST" route={"/publicCloud/project/\{projectId\}/serverless/container"} regions={['eu']} />
+
+With the smallest request body, which deploys a public image with every default:
+
+```json
+{
+  "targetSpec": {
+    "name": "my-api",
+    "region": "eu-west-par",
+    "template": {
+      "container": {
+        "image": "<image reference>"
+      }
+    }
+  }
+}
+```
+
+- `name` is the base of the name: lowercase letters, digits and hyphens, starting and ending with a letter or a digit, 57 characters at most. The API adds a hyphen and a 5-character id to it: `my-api` becomes, for example, `my-api-k3x9q`. This full name is the one the service keeps, and the one you send back in every update.
+- `region` is the `name` of a region read in step 1.
+- `template.container.image` is the reference of the image. A container template takes either `image` or `source` (an image the platform builds from a Dockerfile), never both.
+
+The API answers `202 Accepted` with the service: note its `id`, which is the `serviceId` of the next routes. At this point `resourceStatus` is `CREATING`, `currentState` is `null` and `currentTasks` lists the creation task.
+
+The answer has the following shape. The values that depend on your service are shown as placeholders:
+
+```text
+{
+  "id": "<service id>",
+  "kind": "CONTAINER",
+  "checksum": "<checksum>",
+  "resourceStatus": "CREATING",
+  "statusMessage": <status message>,
+  "failure": <failure>,
+  "currentTasks": [
+    {
+      "id": "<task id>",
+      "type": "SERVERLESS_CONTAINER_CREATE",
+      "status": "PENDING",
+      "errors": <errors of the task>,
+      "link": "<link>"
+    }
+  ],
+  "createdAt": "<creation date>",
+  "updatedAt": "<last modification date>",
+  "targetSpec": <the state you asked for>,
+  "currentState": <the state the platform reports>
+}
+```
+
+### Step 3 - Follow the deployment <a name="follow"></a>
+
+Read the container until its `resourceStatus` is `READY`:
+
+<Api version="v2" section="/publicCloud" method="GET" route={"/publicCloud/project/\{projectId\}/serverless/container/\{serviceId\}"} regions={['eu']} />
+
+To see the steps of the deployment, read its tasks:
+
+<Api version="v2" section="/publicCloud" method="GET" route={"/publicCloud/project/\{projectId\}/serverless/container/\{serviceId\}/task"} regions={['eu']} />
+
+While the deployment runs, the container reads `CREATING` and its creation task reads `RUNNING`. When the container is `READY`, `currentTasks` is an empty list and `currentState` is filled in. `currentState.url` is the HTTPS URL of the service, built from its full name and the `endpointDomain` of its region, for example `https://my-api-k3x9q.eu-west-par.serverless.ovh.net`: call it.
+
+```bash
+curl https://<your-service-url>/
+```
+
+The `currentState` of a `READY` container has the following shape. The values are shown as placeholders:
+
+```text
+"currentState": {
+  "activeRevision": <active revision>,
+  "activeRevisionImage": "<image of the active revision>",
+  "customDomains": [<your custom domains>],
+  "domains": [<state of each custom domain>],
+  "endpoint": {
+    "enabled": <true or false>
+  },
+  "latestCreatedRevision": <latest created revision>,
+  "latestReadyRevision": <latest ready revision>,
+  "name": "<full name of the service>",
+  "observability": <observability>,
+  "readyInstances": <ready instances>,
+  "region": "<region>",
+  "requestsToday": <requests today>,
+  "revisions": [
+    {
+      "number": <revision number>,
+      "status": "<status of the revision>",
+      "readyInstances": <ready instances of the revision>,
+      "deployedBy": <deployed by>,
+      "warmPool": <warm pool>
+    }
+  ],
+  "rollbackErrorThreshold": <rollback error threshold>,
+  "scaling": {
+    "mode": "<AUTO or MANUAL>",
+    "minInstances": <minimum instances>,
+    "maxInstances": <maximum instances>,
+    "concurrencyTarget": <concurrency target>,
+    "idleTimeoutSeconds": <idle timeout in seconds>,
+    "manualInstances": <manual instances>
+  },
+  "sourceArchive": <source archive>,
+  "template": <template>,
+  "traffic": [
+    {
+      "revision": <revision number>,
+      "weight": <weight>,
+      "tag": <tag>,
+      "url": <address of the tag>
+    }
+  ],
+  "upload": <upload>,
+  "url": "<HTTPS URL of the service>"
+}
+```
+
+If the `resourceStatus` is `ERROR`, read `failure.code` and `failure.message`: they tell, for example, an image that does not exist (`IMAGE_NOT_FOUND`) from a registry that refused the pull (`IMAGE_PULL_AUTH_REFUSED`). See [Errors](#errors).
+
+### Step 4 - Deploy a new revision <a name="update"></a>
+
+Any change to `template` creates a new revision. To deploy another version of your image, read the container, take its `checksum` and its `targetSpec`, replace the image, and send the specification back:
+
+<Api version="v2" section="/publicCloud" method="PUT" route={"/publicCloud/project/\{projectId\}/serverless/container/\{serviceId\}"} regions={['eu']} />
+
+```json
+{
+  "checksum": "<checksum of your last read>",
+  "targetSpec": {
+    "name": "my-api-k3x9q",
+    "template": {
+      "container": {
+        "image": "<new image reference>"
+      }
+    }
+  }
+}
+```
+
+- `checksum` and `targetSpec` are both required.
+- `name` is the full name of the service, as you read it. Any other name is refused with `Client::BadRequest::ImmutableField`.
+- `region` is not part of the update body.
+- If you had set other fields (scaling, traffic, custom domains), send them back too: an update replaces the whole specification.
+
+The API answers `202 Accepted`, and the container reads `UPDATING` while the update is applied: follow it as in step 3, until it is `READY` again. With the default traffic, the previous revision keeps serving while the new one is deployed, and the new one takes the traffic once it is ready. List the revisions to see them:
+
+<Api version="v2" section="/publicCloud" method="GET" route={"/publicCloud/project/\{projectId\}/serverless/container/\{serviceId\}/revision"} regions={['eu']} />
+
+Each revision has a `number`, a `status` (`DEPLOYING`, `ACTIVE`, `INACTIVE` or `FAILED`), its `trafficWeight` and the `template` it was created from.
+
+:::info
+To create a new revision without changing the template, for example to pull a moving image tag again or to retry a failed deployment, use the redeploy action: `POST /publicCloud/project/{projectId}/serverless/container/{serviceId}/redeploy`. Its body is optional: `{}` redeploys what the service already runs, and `{"pull": true}` resolves the image reference again. The API answers `202 Accepted` to a redeploy too.
+
+:::
+
+### Step 5 - Split traffic between two revisions <a name="traffic"></a>
+
+`targetSpec.traffic` is a list of targets. Each target has a `weight` (0 to 100) and names either a revision by its number (`revision`) or the latest ready revision (`latest` set to `true`). The weights of the list must add up to 100.
+
+To send 10% of the requests to the new revision and keep 90% on the previous one, send the same `PUT` as in step 4, with the template unchanged and a `traffic` list. Replace `1` and `2` with the numbers of your revisions:
+
+```json
+{
+  "checksum": "<checksum of your last read>",
+  "targetSpec": {
+    "name": "my-api-k3x9q",
+    "template": {
+      "container": {
+        "image": "<new image reference>"
+      }
+    },
+    "traffic": [
+      { "revision": 1, "weight": 90 },
+      { "revision": 2, "weight": 10 }
+    ]
+  }
+}
+```
+
+A traffic change creates no revision. `currentState.traffic` shows the split as it is served.
+
+From there:
+
+- to promote the new revision, declare a weight of 100 on it;
+- to roll back, declare a weight of 100 on the older revision: a rollback is a traffic update;
+- to return to the default behaviour, declare one target with `latest` set to `true` and a weight of 100;
+- to let the platform roll back on its own, set `targetSpec.rollbackErrorThreshold` to an error rate between 0 and 100: a service has no threshold by default;
+- to give a revision an address of its own, add a `tag` to its target: the address is returned in `currentState.traffic[].url`.
+
+These operations are described in [Serverless - Manage revisions and traffic](/guides/public-cloud/serverless/revisions-traffic).
+
+### Step 6 - Delete the container <a name="delete"></a>
+
+<Api version="v2" section="/publicCloud" method="DELETE" route={"/publicCloud/project/\{projectId\}/serverless/container/\{serviceId\}"} regions={['eu']} />
+
+The API answers `202 Accepted`: the deletion is accepted, and the container reads `DELETING` until it is removed. A read then answers `404`, with the class `Client::NotFound::ResourceDoesNotExist`.
+
+### Create a function <a name="function"></a>
+
+A function follows the same path on its own routes: replace `/serverless/container` with `/serverless/function` in every route of this guide. Only the template differs: it carries a `function` facet, with a runtime and a source instead of an image.
+
+<Api version="v2" section="/publicCloud" method="POST" route={"/publicCloud/project/\{projectId\}/serverless/function"} regions={['eu']} />
+
+With the smallest request body for a function whose code is in a Git repository:
+
+```json
+{
+  "targetSpec": {
+    "name": "my-function",
+    "region": "eu-west-par",
+    "template": {
+      "function": {
+        "runtime": "<runtime id>",
+        "source": {
+          "sourceOrigin": "REPO",
+          "repository": {
+            "url": "https://<repository URL>"
+          }
+        }
+      }
+    }
+  }
+}
+```
+
+- `runtime` is the `id` of an available runtime read in step 1, for example `python3.12`.
+- `source.sourceOrigin` says where the code comes from: `REPO` for a repository the platform clones, `UPLOAD` for an archive you upload, `EDITOR` for code written in the Console editor.
+- With `REPO`, `repository.url` is required and must be an `https://` URL. `repository.ref` names a branch, a tag or a commit: without it, the default branch is used.
+- `entrypoint` is optional: without it, the default of the runtime applies. The handler each runtime expects is described in [Serverless - Write a function for each runtime](/guides/public-cloud/serverless/function-runtimes-handlers).
+
+With `UPLOAD`, the creation answer carries `currentState.upload`, with a `url` and an `expirationDate`: send your archive to this URL with a `PUT` request before it expires. The deployment then goes on without another call. An archive is limited to 64 MiB: a larger upload is refused with a `413` status.
+
+The platform builds the code of a function before it deploys it. The builds and their logs are read on `/serverless/function/{serviceId}/build`. A failed build leaves the function in `ERROR` with the failure code `BUILD_FAILED`.
+
+## Route families <a name="routes"></a>
+
+The routes below are relative to `/publicCloud/project/{projectId}`. Where `<kind>` appears, the route exists under both `container` and `function`.
+
+| Routes | What they are for |
+|---|---|
+| `/reference/serverless/region`, `/flavor`, `/runtime` | Catalogues of regions, instance sizes and function runtimes. |
+| `/reference/serverless/skeleton` | Starter projects to begin a container or a function from, with their files. |
+| `/serverless/container` | List, create, read, update and delete containers. |
+| `/serverless/function` | List, create, read, update and delete functions. |
+| `/serverless/service` | Read-only list of every service of the project, containers and functions together, with the `kind` and `name` filters. |
+| `/serverless/<kind>/{serviceId}/revision` | List, read and delete the revisions of a service. On a function, `/revision/{revisionId}/source` returns the source files of a revision. |
+| `/serverless/<kind>/{serviceId}/redeploy` | Create a new revision from the unchanged template. |
+| `/serverless/<kind>/{serviceId}/task` | Asynchronous operations of a service. |
+| `/serverless/<kind>/{serviceId}/event` | Event history of a service. |
+| `/serverless/<kind>/{serviceId}/build` | Builds of a service the platform builds from source, and their logs. |
+| `/serverless/<kind>/{serviceId}/trigger` | List, create, read, update and delete the triggers of a service. `/trigger/{triggerId}/run` runs a cron trigger once, at once. |
+| `/serverless/<kind>/{serviceId}/trigger/{triggerId}/deadLetterEvent` | Events whose delivery failed for good: list, read, replay and discard. Not available for cron triggers, the only triggers accepted today. |
+| `/serverless/trigger` | Read-only list of every trigger of the project, with the `serviceId` and `sourceType` filters. |
+| `/serverless/<kind>/{serviceId}/logs` | Recent log lines of a service, with the `since`, `limit`, `revision`, `instance` and `stream` filters. |
+| `/serverless/<kind>/{serviceId}/metrics` | Metrics of a service over a window of one hour, one day or seven days (`PT1H`, `PT24H`, `P7D`). `/metrics/series` returns the time series. |
+| `/serverless/metrics` | Metrics of every service of the project in a single call, over the last hour. |
+| `/serverless/quota` | Quotas of the project, each with its `limit` and what is `used`: `services`, `instances`, `cpu`, `memoryMiB`, `requestsPerDay` and `triggersPerService`. |
+| `/serverless/usage` | Usage of the project since the start of the month. |
+| `/serverless/registryPushToken` | Issue a short-lived token to push images into the project. |
+| `/serverless/feedback` | Send a feedback message about the alpha. |
+
+Custom domains, variables and secrets have no route of their own: they are fields of the service. Custom domains are declared in `targetSpec.customDomains` and their state is read in `currentState.domains`. Variables and secrets are declared in the template (`env` and `secrets`), so changing them creates a revision.
+
+## IAM actions <a name="iam"></a>
+
+Each operation of the API requires one IAM action, which the API schema lists with the operation. The actions of Serverless are carried by the Public Cloud project and follow one pattern:
+
+```text
+publicCloudProject:apiovh:<route without its identifiers>/<verb>
+```
+
+The route is the part that follows `/publicCloud/project/{projectId}/`, without its identifiers. The verb is `get` for a read, `create` for a creation, `edit` for an update and `delete` for a deletion. An action route uses its own name: `redeploy`, `run`, `redrive` or `discard`.
+
+| Operation | IAM action |
+|---|---|
+| `GET /serverless/container` and `GET /serverless/container/{serviceId}` | `publicCloudProject:apiovh:serverless/container/get` |
+| `POST /serverless/container` | `publicCloudProject:apiovh:serverless/container/create` |
+| `PUT /serverless/container/{serviceId}` | `publicCloudProject:apiovh:serverless/container/edit` |
+| `POST /serverless/function/{serviceId}/redeploy` | `publicCloudProject:apiovh:serverless/function/redeploy` |
+| `GET /reference/serverless/flavor` | `publicCloudProject:apiovh:reference/serverless/flavor/get` |
+
+To grant these actions to a user or an application, see [How to use IAM policies using the OVHcloud Console](/guides/account-and-service-management/account-information/iam-policy-ui).
+
+## Errors <a name="errors"></a>
+
+The API reports a problem in two ways, depending on when it is detected.
+
+### Refused requests
+
+A request the API refuses is answered at once with an error class, built as `Client::<category>::<name>` or `Server::<category>::<name>`. The classes to know first:
+
+| Class | When |
+|---|---|
+| `Client::BadRequest::InvalidRequestBody` | A field of the body is invalid, for example a container template with both `image` and `source` (`400` status). |
+| `Client::BadRequest::ImmutableField` | An update sends a `name` that is not the full name of the service. The message gives the name to send. |
+| `Client::BadRequest::FeatureNotSupported` | The request asks for something the platform does not serve yet, for example a runtime listed with `available` set to `false`. |
+| `Client::BadRequest::FlavorUnavailable` | The size asked for is listed with `available` set to `false` in the flavor catalogue. |
+| `Client::Forbidden::ItemQuotaReached` | The creation or the update would exceed a quota of the project (`403` status). The error gives the `quota`, its `limit` and what was `requested`: read `/serverless/quota`. |
+| `Client::Conflict::RegionInMaintenance` | The creation targets a region whose status is not `ENABLED`. |
+| `Client::Conflict::ResourceInInvalidState` | The service cannot take this operation now, for example a redeploy while a task runs. |
+| `Client::PreconditionRequired::MissingChecksum` | An update was sent without a `checksum`. |
+| `Client::PreconditionFailed::ChecksumMismatch` | The `checksum` sent is not the current one (`412` status). Read the service again. |
+| `Client::NotFound::ResourceDoesNotExist` | No service has this identifier in the project (`404` status). |
+| `Client::TooManyRequests::RateLimited` | Too many requests of a limited kind in a short time (`429` status), for example more than 10 upload URLs a minute for a project. Write operations are rate limited per project too: the error then gives the delay to wait in `retryAfterSeconds`. See [Serverless - Known limits](/guides/public-cloud/serverless/known-limits). |
+| `Server::ServiceUnavailable::EngineUnreachable` | The platform cannot be reached. This class is listed on almost every route. |
+
+The API schema lists, for each operation, the error classes it can answer.
+
+The body of an error is a JSON object, with the `class` of the error, a `message` and, when relevant, `details`. For example, when the service does not exist:
+
+```json
+{
+  "class": "Client::NotFound::ResourceDoesNotExist",
+  "message": "<message>",
+  "details": {
+    "serviceId": "<service id>"
+  }
+}
+```
+
+### Failed deployments
+
+A request that was accepted can still fail while it is applied: an image that cannot be pulled, a build that fails, an instance that does not start. The service then reads `ERROR`, the task reads `ERROR` with its `errors`, and `failure.code` classifies the cause:
+
+| `failure.code` | Cause |
+|---|---|
+| `IMAGE_NOT_FOUND` | The registry has no such image or tag. |
+| `IMAGE_PULL_AUTH_REFUSED` | The registry refused the pull, for example for a private image. |
+| `IMAGE_PULL_RATE_LIMITED` | The registry limited the pulls of the platform for now. `failure.retryAfterSeconds` gives the delay when the registry gave one. |
+| `IMAGE_PULL_FAILED` | Any other failure while the image was pulled or converted. |
+| `BUILD_FAILED` | The build of the source failed. Read the logs of the build and fix the source. |
+| `UPLOAD_NOT_RECEIVED` | No archive arrived before the upload URL expired. |
+| `DEPLOY_FAILED` | Any other failure, such as a crash, an instance stopped for lack of memory or a failing health check. |
+
+A revision that failed never serves: with the default traffic, the latest ready revision keeps the traffic. Fix the template with an update, or retry with the redeploy action.
+
+## Go further <a name="go-further"></a>
+
+[Serverless - Key concepts](/guides/public-cloud/serverless/key-concepts)
+
+[Serverless - Deploy your first container](/guides/public-cloud/serverless/deploy-first-container)
+
+[Serverless - Deploy your first function](/guides/public-cloud/serverless/deploy-first-function)
+
+[Serverless - Write a function for each runtime](/guides/public-cloud/serverless/function-runtimes-handlers)
+
+[Serverless - Manage revisions and traffic](/guides/public-cloud/serverless/revisions-traffic)
+
+[Serverless - Configure scaling and resources](/guides/public-cloud/serverless/scaling-resources)
+
+[Serverless - Manage variables and secrets](/guides/public-cloud/serverless/variables-secrets)
+
+[Serverless - Schedule a service with a cron trigger](/guides/public-cloud/serverless/cron-triggers)
+
+[Serverless - Add a custom domain](/guides/public-cloud/serverless/custom-domains)
+
+[Serverless - Read logs and metrics](/guides/public-cloud/serverless/logs-metrics)
+
+[Serverless - Known limits](/guides/public-cloud/serverless/known-limits)
+
+[OVHcloud API v2 - Principles of operation](/guides/manage-and-operate/api/apiv2)
+
+Join our [community of users](/links/community).

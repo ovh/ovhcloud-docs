@@ -1,0 +1,220 @@
+---
+title: "Serverless - Déployer un conteneur depuis un dépôt Git"
+description: "Déployez un conteneur sur OVHcloud Serverless depuis un dépôt Git public qui contient un Dockerfile : la plateforme clone le dépôt, construit l'image et la déploie"
+lastUpdated: 2026-12-04
+---
+
+## Objectif
+
+Vous n'avez pas besoin de construire et de publier vous-même une image pour exécuter un conteneur sur OVHcloud Serverless. Ce guide explique comment déployer un conteneur depuis un dépôt Git public qui contient un Dockerfile : la plateforme clone le dépôt, construit l'image et la déploie sous la forme d'une révision.
+
+[[fragment:serverless-alpha]]
+
+**Dans ce guide, vous apprendrez à :**
+
+- préparer un dépôt que la plateforme peut construire ;
+- créer un conteneur à partir de ce dépôt ;
+- suivre le build et le déploiement ;
+- déployer un nouveau commit ;
+- trouver la cause d'un build en échec.
+
+## Prérequis
+
+- Un [projet Public Cloud](/guides/public-cloud/cross-functional/create-a-public-cloud-project).
+- Un dépôt Git qui peut être cloné en `https://` sans identifiants.
+- Un Dockerfile dans ce dépôt. L'application qu'il construit doit respecter les exigences listées dans le guide « [Serverless - Préparer une image de conteneur](/guides/public-cloud/serverless/prepare-container-image) ».
+- Un premier déploiement réalisé avec le guide « [Serverless - Déployer votre premier conteneur](/guides/public-cloud/serverless/deploy-first-container) ».
+
+:::info
+Les libellés de la console Serverless sont cités dans ce guide tels qu'ils s'affichent, en anglais.
+
+:::
+
+[[cpnav:publiccloud-serverless-console]]
+
+## En pratique
+
+**Sommaire :**
+
+- [Ce que fait la plateforme](#how)
+- [Réglages de la source](#settings)
+- [Étape 1 - Préparer le dépôt](#prepare)
+- [Étape 2 - Créer le conteneur](#create)
+- [Étape 3 - Suivre le build et le déploiement](#follow)
+- [Étape 4 - Déployer un nouveau commit](#update)
+- [Ce qui n'est pas encore disponible](#limits)
+- [Dépannage](#troubleshooting)
+
+### Ce que fait la plateforme <a name="how"></a>
+
+Quand un conteneur est déclaré à partir d'un dépôt, chaque révision qui demande un build passe par trois étapes :
+
+1. **Clonage** : la plateforme clone le dépôt en HTTPS et se place sur la référence que vous avez indiquée (une branche, un tag ou un commit), ou sur la branche par défaut du dépôt si vous n'en avez indiqué aucune.
+2. **Build** : la plateforme construit le Dockerfile. Le dépôt est le contexte de build, et le Dockerfile est toute la recette du build.
+3. **Déploiement** : la plateforme déploie l'image qu'elle a construite sous la forme d'une nouvelle révision.
+
+Le résultat est toujours une image OCI complète par révision, exécutée exactement comme une image que vous auriez fournie vous-même. Le reste du service ne change pas : l'URL HTTPS, la mise à l'échelle, le trafic, les déclencheurs, les variables et les secrets fonctionnent comme décrit dans le guide « [Serverless - Concepts clés](/guides/public-cloud/serverless/key-concepts) ».
+
+Chaque révision enregistre ce à partir de quoi elle a été construite :
+
+- le **commit** réellement construit. Une branche ou un tag se déplace : la plateforme enregistre donc le commit qu'elle a résolu, jamais le nom que vous avez demandé ;
+- le **digest** de l'image que la plateforme a construite.
+
+### Réglages de la source <a name="settings"></a>
+
+Un conteneur est créé soit à partir d'une image existante, soit à partir d'une source à construire : les deux s'excluent. La source d'un conteneur construit depuis un dépôt comporte les réglages suivants. Le champ d'API est donné par rapport à `targetSpec.template.container`.
+
+| Réglage | Champ d'API | Détail |
+|---|---|---|
+| URL du dépôt | `source.repository.url` | Obligatoire. Une URL de clonage en `https://`, de 2 048 octets au maximum. Les URL `ssh://` et `git://` sont refusées. Une URL qui contient un mot de passe est refusée |
+| Référence | `source.repository.ref` | Facultatif. Une branche, un tag ou le sha d'un commit, de 255 octets au maximum. Sans référence, la branche par défaut du dépôt est utilisée |
+| Chemin du Dockerfile | `source.dockerfilePath` | Facultatif. Chemin du Dockerfile, relatif à la racine du contexte de build, de 255 octets au maximum. Sans chemin, le Dockerfile situé à la racine est construit |
+| Toujours récupérer la source | `alwaysPull` | Facultatif, désactivé par défaut, réglable par l'API seulement. Quand il est activé, chaque nouvelle révision clone de nouveau la référence à sa tête. Consultez l'[étape 4](#update) |
+
+Les mêmes réglages, tels que l'API les lit :
+
+```json
+{
+  "source": {
+    "sourceOrigin": "REPO",
+    "repository": {
+      "url": "https://<hôte>/<propriétaire>/<dépôt>.git",
+      "ref": "main"
+    },
+    "dockerfilePath": "Dockerfile"
+  },
+  "alwaysPull": false
+}
+```
+
+Les routes qui portent ces champs, les identifiants nécessaires et l'enveloppe d'un service sont expliqués dans le guide « [Serverless - Premiers pas avec l'API](/guides/public-cloud/serverless/api-getting-started) ».
+
+Les autres réglages du service (nom, taille, mise à l'échelle, port, déclencheurs, variables et secrets) sont les mêmes que pour un conteneur créé à partir d'une image existante.
+
+Le contexte de build est toujours la racine du dépôt. Quand le Dockerfile est dans un sous-répertoire, indiquez son chemin : les chemins de ses instructions `COPY` restent lus depuis la racine du dépôt.
+
+### Étape 1 - Préparer le dépôt <a name="prepare"></a>
+
+1. Vérifiez que le Dockerfile est à la racine du dépôt, ou notez son chemin.
+2. Vérifiez que l'image se construit sur votre poste, depuis la racine du dépôt :
+
+    ```bash
+    docker build -t my-app:test .
+    ```
+
+    Si le Dockerfile est dans un sous-répertoire, gardez la racine du dépôt comme contexte et indiquez le chemin du Dockerfile :
+
+    ```bash
+    docker build -f <chemin>/Dockerfile -t my-app:test .
+    ```
+
+    Pour exécuter l'image en local comme la plateforme l'exécute, suivez le guide « [Serverless - Préparer une image de conteneur](/guides/public-cloud/serverless/prepare-container-image) ».
+
+3. Committez et poussez le Dockerfile et le code sur la branche que vous voulez déployer.
+4. Vérifiez que le dépôt peut être lu sans identifiants. La commande ci-dessous ignore les identifiants enregistrés sur votre poste :
+
+    ```bash
+    GIT_TERMINAL_PROMPT=0 git -c credential.helper= ls-remote https://<hôte>/<propriétaire>/<dépôt>.git
+    ```
+
+    La commande liste les branches et les tags d'un dépôt public, et échoue sur un dépôt privé.
+
+### Étape 2 - Créer le conteneur <a name="create"></a>
+
+1. Dans le menu du projet, ouvrez <code className="action">Serverless</code>, puis <code className="action">Conteneurs</code>, et cliquez sur <code className="action">Créer un conteneur</code>.
+2. Dans **Source**, choisissez <code className="action">Dépôt</code> au lieu de <code className="action">Image</code>, conservez <code className="action">Dépôt Git</code>, puis saisissez l'URL `https://` du dépôt dans **URL du dépôt**.
+3. Si nécessaire, saisissez la **Branche** à construire et le **Chemin du Dockerfile**. Sans eux, la plateforme construit le Dockerfile situé à la racine de la branche par défaut. Le champ **Jeton de lecture**, pour les dépôts privés, est marqué **Pas encore dans cette alpha**.
+4. Renseignez les autres sections comme dans le guide « [Serverless - Déployer votre premier conteneur](/guides/public-cloud/serverless/deploy-first-container) » : **Nom**, la taille, les réglages de mise à l'échelle, **Port** et **Déclencheurs**. Les valeurs par défaut conviennent à un premier déploiement.
+5. Cliquez sur <code className="action">Déployer le service</code>.
+
+### Étape 3 - Suivre le build et le déploiement <a name="follow"></a>
+
+Dès que la création est acceptée, le service affiche le statut **Déploiement en cours** pendant que la plateforme clone le dépôt, construit l'image et déploie la première révision. Un build est plus long que le déploiement d'une image existante.
+
+Quand la révision est prête, le statut passe à **En cours d'exécution** et l'onglet <code className="action">Vue d'ensemble</code> affiche l'**URL HTTPS** du service. Appelez-la :
+
+```bash
+curl https://<url-de-votre-service>/
+```
+
+Chaque build a sa propre fiche, avec un statut et des logs :
+
+| Statut du build | Signification |
+|---|---|
+| `PENDING` | Le build est accepté et attend de démarrer |
+| `BUILDING` | Le build est en cours |
+| `SUCCEEDED` | L'image est construite |
+| `FAILED` | Aucune image n'a été produite. Le build en porte la raison |
+| `CANCELED` | Le build a été arrêté avant d'avoir produit une image |
+
+Un build a des limites :
+
+- il dure 15 minutes au maximum : au-delà, il échoue ;
+- il peut attendre avant de démarrer, jusqu'à 15 minutes ;
+- un projet exécute 2 builds en même temps au maximum.
+
+Quand ni la source ni l'outil de build n'ont changé, aucun build n'est exécuté et le résultat existant est réutilisé : le build indique `cached: true` et ses logs sont vides.
+
+Dans la console, l'onglet <code className="action">Source</code> liste les builds du service dans le tableau **Builds**, avec leur statut, leur durée et s'ils viennent du cache ; <code className="action">Logs</code> ouvre les logs d'un build. L'onglet <code className="action">Révisions</code> affiche le commit à partir duquel chaque révision a été construite.
+
+Si le build échoue, le statut du service indique **Échouée** et la révision ne sert jamais. Reportez-vous à la section « [Dépannage](#troubleshooting) ».
+
+### Étape 4 - Déployer un nouveau commit <a name="update"></a>
+
+Pousser un commit sur le dépôt ne déploie rien en soi : la plateforme ne récupère pas de nouveau code sans que vous le demandiez. Une nouvelle révision créée par un autre changement, une variable ou une taille par exemple, conserve le commit que le service a déjà construit.
+
+Vous avez trois façons de construire un nouveau commit :
+
+| Vous voulez | Que faire | Résultat |
+|---|---|---|
+| Déployer maintenant la tête de la branche | Cliquez sur <code className="action">Redéployer</code> dans l'en-tête du service | La branche est clonée de nouveau à sa tête et construite. La nouvelle révision enregistre le nouveau commit |
+| Construire une autre branche, un autre tag ou un autre commit | Modifiez la référence, ou l'URL, de la source, puis appliquez le changement | Un changement de référence clone toujours le dépôt de nouveau |
+| Construire la tête de la branche à chaque déploiement | Passez `alwaysPull` à `true` sur la source, avec l'API. La console n'a pas encore de réglage pour cela | Chaque nouvelle révision, quel que soit le changement qui la crée, clone de nouveau la référence à sa tête |
+
+Bon à savoir :
+
+- Un redéploiement crée toujours une nouvelle révision, même quand rien n'a changé dans le dépôt.
+- La révision précédente continue de servir pendant que la nouvelle est construite et déployée. Si le clonage ou le build échoue, la nouvelle révision ne sert jamais.
+- Une référence qui ne peut pas bouger, le sha complet d'un commit, est reconstruite telle quelle : ni un redéploiement ni l'option de récupération systématique ne vont chercher autre chose.
+- Dans l'API, l'action de redéploiement porte un champ `pull`, qui vaut `false` par défaut. Avec `false`, la nouvelle révision conserve l'image que le service a déjà construite et rien n'est récupéré. Avec `true`, la branche ou le tag est cloné de nouveau à sa tête et construit. Le bouton <code className="action">Redéployer</code> de la console le demande : sur un service construit depuis un dépôt, son dialogue propose <code className="action">Reconstruire et redéployer</code>.
+
+:::tip
+Pour déployer exactement le même code à chaque fois, indiquez un tag ou le sha d'un commit comme référence. Pour suivre une branche, conservez le nom de la branche et redéployez quand vous voulez son dernier commit.
+
+:::
+
+### Ce qui n'est pas encore disponible <a name="limits"></a>
+
+- **Les dépôts privés** : un dépôt que la plateforme ne peut pas cloner sans identifiants est refusé. Utilisez un dépôt public pendant l'alpha.
+- **Les URL `ssh://` et `git://`** : la plateforme clone en HTTPS uniquement.
+- **Le build à chaque push** : la plateforme ne surveille pas le dépôt. Un nouveau commit est déployé quand vous le demandez, comme décrit à l'[étape 4](#update).
+- **Les identifiants de registre** : ils s'appliquent uniquement à un conteneur créé à partir d'une image existante, et sont refusés sur un conteneur construit depuis une source.
+- **Les images de base privées** : un build n'a pas accès à vos identifiants, donc un Dockerfile qui part (`FROM`) d'une image privée échoue quand le build la tire. Utilisez une image de base publique.
+
+Les limites de l'alpha sont listées dans le guide « [Serverless - Limites connues](/guides/public-cloud/serverless/known-limits) ».
+
+### Dépannage <a name="troubleshooting"></a>
+
+Quand un build ou un déploiement échoue, le statut du service indique **Échouée**, et les logs du build donnent l'étape en échec. Dans l'API, la raison figure sur le service, avec un code : `BUILD_FAILED` quand le build de la source a échoué, `DEPLOY_FAILED` quand l'image a été construite mais que la révision n'a pas pu démarrer.
+
+| Ce que vous constatez | Cause probable | Que faire |
+|---|---|---|
+| La création est refusée immédiatement | L'URL n'est pas une URL `https://`, elle contient un mot de passe, ou le dépôt ne peut pas être cloné sans identifiants | Utilisez l'URL de clonage `https://` d'un dépôt public |
+| Le build échoue et la raison cite le chemin du Dockerfile | Le chemin n'existe pas dans le dépôt. La raison donne le chemin demandé et les Dockerfiles trouvés près de la racine | Corrigez le chemin du Dockerfile, puis déployez de nouveau |
+| Le build échoue sur une étape du Dockerfile | Une instruction du Dockerfile a échoué : une dépendance qui ne peut pas être installée, un fichier absent du dépôt | Lisez les logs du build, corrigez le Dockerfile ou le code, poussez, puis redéployez. Déployer de nouveau le même commit donne le même résultat |
+| Le build échoue quand il tire l'image de base | Le Dockerfile part (`FROM`) d'une image privée, et un build n'a pas accès à vos identifiants | Utilisez une image de base publique |
+| Le build réussit mais le déploiement échoue | Le conteneur s'arrête au démarrage, manque de mémoire, échoue à son contrôle de santé, ou n'écoute pas sur le port du service | Consultez la section Dépannage de le guide « [Serverless - Préparer une image de conteneur](/guides/public-cloud/serverless/prepare-container-image) » |
+| Un commit que vous avez poussé n'est pas déployé | Le service conserve le commit qu'il a déjà construit | Redéployez le service, ou activez l'option de récupération systématique avec l'API. Consultez l'[étape 4](#update) |
+| Les logs d'un build sont vides | Le build a été servi par le cache, ou ses lignes de logs ne sont plus conservées : elles le sont moins longtemps que le build lui-même | Lisez le statut et la raison sur le build |
+
+Pour lire les logs du service en cours d'exécution, consultez le guide « [Serverless - Lire les logs et les métriques](/guides/public-cloud/serverless/logs-metrics) ».
+
+## Aller plus loin <a name="go-further"></a>
+
+[Serverless - Préparer une image de conteneur](/guides/public-cloud/serverless/prepare-container-image)
+
+[Serverless - Gérer les révisions et le trafic](/guides/public-cloud/serverless/revisions-traffic)
+
+[Serverless - Limites connues](/guides/public-cloud/serverless/known-limits)
+
+Échangez avec notre [communauté d'utilisateurs](/links/community).

@@ -1,0 +1,244 @@
+---
+title: "Serverless - Schedule a service with a cron trigger"
+description: "Run a Serverless container or function on a schedule with a cron trigger: schedule syntax, time zone, request sent, retries and run history"
+lastUpdated: 2026-12-04
+---
+
+import { Tab, Tabs } from '@rspress/core/theme';
+import Api from '@components/Api';
+
+## Objective
+
+A cron trigger sends a request to your service on a schedule. This guide explains how to create one, how to write its schedule and how to read its runs.
+
+[[fragment:serverless-alpha|en]]
+
+**In this guide, you will learn how to:**
+
+- add a cron trigger to a service;
+- write a schedule and choose its time zone;
+- set the request sent on each run;
+- pause a trigger and resume it;
+- run the trigger on demand and read its history.
+
+## Requirements
+
+- A [Public Cloud project](/guides/public-cloud/cross-functional/create-a-public-cloud-project).
+- A Serverless service, for example the one created in [Serverless - Deploy your first container](/guides/public-cloud/serverless/deploy-first-container).
+
+[[cpnav:publiccloud-serverless-console|en]]
+
+## Instructions
+
+Where a step can also be done with the OVHcloud API, it is shown in two tabs. The API tabs use the routes of a container: for a function, replace `/serverless/container` with `/serverless/function`. The credentials you need, the envelope of a service and its tasks are explained in [Serverless - Getting started with the API](/guides/public-cloud/serverless/api-getting-started).
+
+### Add a cron trigger <a name="add"></a>
+
+<Tabs>
+  <Tab label="OVHcloud Console">
+    1. Open the service, then the <code className="action">Triggers</code> tab.
+    2. In **Add a trigger**, select <code className="action">Scheduled (cron)</code>.
+    3. Enter a **name** for the trigger: lowercase letters, digits and hyphens, 63 characters at most, unique in the service.
+    4. Enter the **schedule** (see below). The Console reads it back in plain words, for example "At 04:05", so that you can check it.
+    5. Choose a **time zone** if the schedule must follow a local time. Without one, the schedule is read in UTC.
+    6. Adjust the request if needed (see [Set the request](#request)), then add the trigger.
+  </Tab>
+  <Tab label="OVHcloud API">
+    Create the trigger on the service:
+
+    <Api version="v2" section="/publicCloud" method="POST" route={"/publicCloud/project/\{projectId\}/serverless/container/\{serviceId\}/trigger"} regions={['eu']} />
+
+    ```json
+    {
+      "targetSpec": {
+        "name": "nightly-report",
+        "sourceType": "CRON",
+        "schedule": "5 4 * * *",
+        "timezone": "Europe/Paris",
+        "http": {
+          "method": "POST",
+          "path": "/reports/nightly"
+        }
+      }
+    }
+    ```
+
+    - `name`: lowercase letters, digits and hyphens, 63 characters at most, unique in the service.
+    - `sourceType` is `CRON`, and cannot be changed later.
+    - `schedule` is the cron expression (see [Write the schedule](#schedule)). This field is required for a cron trigger.
+    - `timezone` is optional: an IANA time zone name, such as `Europe/Paris`. Without it, the schedule is read in UTC.
+    - `http` is optional: without it, the request is a `POST` on `/`. When it is present, `method` and `path` are required in it, and it also takes a `body` and `headers` (see [Set the request](#request)).
+    - `retryPolicy` is optional: `maxRetries` and `backoffSeconds` (see [Retries](#retries)).
+    - `overlapPolicy` is optional: `SKIP` or `ALLOW` (see [Overlapping runs](#overlap)).
+    - `paused` is optional: `true` keeps the trigger from running (see [Pause a trigger](#pause)).
+
+    The answer carries the trigger: note its `id`, which is the `triggerId` of the next routes. Read it until its `resourceStatus` is `READY`: `currentState.status` then tells whether it is `ACTIVE`, `PAUSED` or `FAILED`.
+
+    <Api version="v2" section="/publicCloud" method="GET" route={"/publicCloud/project/\{projectId\}/serverless/container/\{serviceId\}/trigger/\{triggerId\}"} regions={['eu']} />
+
+    To change a trigger later, send its whole `targetSpec`, without `sourceType`, with the `checksum` of your last read of the trigger:
+
+    <Api version="v2" section="/publicCloud" method="PUT" route={"/publicCloud/project/\{projectId\}/serverless/container/\{serviceId\}/trigger/\{triggerId\}"} regions={['eu']} />
+  </Tab>
+</Tabs>
+
+A trigger applies at once: it creates no revision. You can also add cron triggers in the **Triggers** section when you create the service. A service has 10 triggers at most: one more is refused.
+
+:::info
+A cron trigger works even when the HTTPS endpoint of the service is removed: the platform reaches the service through an internal route. You can therefore run a scheduled job that is not exposed on the Internet.
+
+:::
+
+### Write the schedule <a name="schedule"></a>
+
+A schedule is a cron expression of 5 fields:
+
+| Field | Values |
+|---|---|
+| Minute | 0 to 59 |
+| Hour | 0 to 23 |
+| Day of month | 1 to 31 |
+| Month | 1 to 12, or `JAN` to `DEC` |
+| Day of week | 0 to 6 where 0 is Sunday, or `SUN` to `SAT` |
+
+Each field accepts `*` (any value), a list (`1,15`), a range (`1-5`, or `MON-FRI` with day names) and a step (`*/10`). Month and day names are not case-sensitive: `JAN`, `Mon` and `mon` are all accepted. The `?` character is accepted too. A 6-field expression is also accepted, with the seconds first.
+
+| Schedule | Runs |
+|---|---|
+| `0 */6 * * *` | Every 6 hours, on the hour |
+| `5 4 * * *` | Every day at 04:05 |
+| `0 9 * * 1-5` | At 09:00 from Monday to Friday |
+| `0 9 * * MON-FRI` | The same schedule, written with day names |
+| `*/15 9-17 * * 1-5` | Every 15 minutes from 09:00 to 17:45, from Monday to Friday |
+| `*/15 * * * *` | Every 15 minutes |
+| `0 */10 * * * *` | Every 10 minutes at second 0, written with 6 fields |
+| `@daily` | Every day at midnight |
+| `@every 30m` | Every 30 minutes, counted from the moment the trigger is armed |
+
+The descriptors `@yearly`, `@annually`, `@monthly`, `@weekly`, `@daily`, `@midnight`, `@hourly` and `@every <duration>` are accepted, in lowercase only: a descriptor written in uppercase or in mixed case, such as `@DAILY`, is refused. A duration uses the units `h`, `m` and `s`, alone or combined (`@every 90s`, `@every 1h30m`), in lowercase only too: `@every 5M` is refused.
+
+Not supported: `L`, `W`, `#`, a year field (an expression has 5 or 6 fields), the value `7` for Sunday and a `TZ=` or `CRON_TZ=` prefix (use the time zone field instead). A value outside the range of its field, such as `61` in the minute field, is refused. An expression that matches no date, such as `0 0 31 2 *`, is refused.
+
+When a schedule is refused, the error says what is wrong in the expression.
+
+:::warning
+Each run is a request to your service. The Console warns you when a schedule runs every minute or more often.
+
+:::
+
+### Choose a time zone <a name="timezone"></a>
+
+The time zone is an IANA name, such as `Europe/Paris`. It is given in its own field, not in the schedule, and a name the platform does not know is refused. Without a time zone, the schedule is read in UTC.
+
+With a time zone, a run fires at the local time of this zone, and follows its daylight saving changes:
+
+- when clocks go forward, a run scheduled in the hour that does not exist is skipped that day;
+- when clocks go back, a run scheduled in the repeated hour runs twice.
+
+To avoid both, leave the time zone empty and write the schedule in UTC.
+
+### Set the request <a name="request"></a>
+
+On each run, the platform sends an HTTP request to your service. By default it is a `POST` on `/`. You can set:
+
+- the **method**: `GET`, `POST`, `PUT`, `PATCH` or `DELETE`;
+- the **path**, starting with `/`, 256 characters at most. A query string is accepted;
+- an optional **body**, in JSON or text, 64 KiB at most;
+- up to 20 **headers**. Some names are set by the platform and refused. A header that carries a credential, such as `Authorization`, is refused too, because headers are stored in plain text: pass a credential through a secret of the service.
+
+The request sent on schedule also carries headers added by the platform: the CloudEvents headers `ce-id`, `ce-source`, `ce-specversion`, `ce-time` and `ce-type`, the `x-ovhcloud-trigger-origin` header and a signature header, `x-ovhcloud-signature`.
+
+You cannot verify the signature carried by `x-ovhcloud-signature` yet: the verification method will be published later.
+
+Your service handles this request like any other: it answers with a `2xx` or `3xx` status when the work succeeded.
+
+### Retries <a name="retries"></a>
+
+A run whose request did not reach your service, or got no answer from it, is retried: by default the platform makes 4 attempts in total, 10 seconds apart. You can set the number of retries from 0 to 5 and the wait between them from 1 to 60 seconds.
+
+An error answered by your application (a `4xx` or `5xx` status) is not retried, and neither is a run started with <code className="action">Run now</code>.
+
+Make the work of a scheduled request safe to repeat, since a run can be attempted more than once.
+
+### Overlapping runs <a name="overlap"></a>
+
+By default, a scheduled run is not sent while the previous run of the same trigger is still in progress: it is recorded as **Skipped**. To let the runs of a trigger overlap, change its overlap policy: in the API, `overlapPolicy` takes `SKIP`, the default, or `ALLOW`. In the Console, the form of a trigger carries the same choice under **Overlapping runs**: **Skip if the previous run is still running**, or **Allow overlapping runs**.
+
+### Pause a trigger <a name="pause"></a>
+
+A paused trigger keeps its schedule and its settings, and sends no request: its status is `PAUSED`. It runs on schedule again as soon as it is resumed. Pausing a trigger applies at once and creates no revision.
+
+The Console has no control to pause a trigger yet. With the OVHcloud API, send an update of the trigger with `paused` set to `true`, then with `false` to resume it:
+
+<Api version="v2" section="/publicCloud" method="PUT" route={"/publicCloud/project/\{projectId\}/serverless/container/\{serviceId\}/trigger/\{triggerId\}"} regions={['eu']} />
+
+```json
+{
+  "checksum": "<checksum of your last read>",
+  "targetSpec": {
+    "name": "nightly-report",
+    "schedule": "5 4 * * *",
+    "timezone": "Europe/Paris",
+    "http": {
+      "method": "POST",
+      "path": "/reports/nightly"
+    },
+    "paused": true
+  }
+}
+```
+
+`currentState.status` of the trigger then reads `PAUSED`.
+
+### Run on demand and read the history <a name="runs"></a>
+
+<Tabs>
+  <Tab label="OVHcloud Console">
+    On the card of the trigger, <code className="action">Run now</code> sends the request at once, outside the schedule. It is the quickest way to test a new trigger.
+  </Tab>
+  <Tab label="OVHcloud API">
+    Run the trigger once, outside the schedule:
+
+    <Api version="v2" section="/publicCloud" method="POST" route={"/publicCloud/project/\{projectId\}/serverless/container/\{serviceId\}/trigger/\{triggerId\}/run"} regions={['eu']} />
+
+    The call takes no body. Its answer carries either what the service answered (`status`, `headers` and `body`) or, when its `mode` is `DISPATCHER`, the `deliveryId` of a run whose outcome is recorded in the history.
+
+    The most recent runs are read in `currentState.recentRuns` of the trigger, newest first, each with its `status`: `SUCCEEDED`, `FAILED`, `TIMED_OUT`, `SKIPPED`, `MISSED` or `RUNNING`, the outcomes of the table below.
+
+    <Api version="v2" section="/publicCloud" method="GET" route={"/publicCloud/project/\{projectId\}/serverless/container/\{serviceId\}/trigger/\{triggerId\}"} regions={['eu']} />
+  </Tab>
+</Tabs>
+
+The card lists the most recent runs with their outcome:
+
+| Outcome | Meaning |
+|---|---|
+| **Succeeded** | The service answered with a `2xx` or `3xx` status |
+| **Failed** | The service answered with an error, or could not be reached and the retries are exhausted |
+| **Timed out** | The service did not answer within its request timeout |
+| **Skipped** | The run was not sent, because the previous run was still in progress or the service is disabled |
+| **Missed** | The platform could not send the run at its time. A missed run is not sent later |
+| **Running** | The run is in progress |
+
+To investigate a failed run, read the logs of the service at the time of the run: see [Serverless - Read logs and metrics](/guides/public-cloud/serverless/logs-metrics).
+
+### Delete a cron trigger <a name="delete"></a>
+
+<Tabs>
+  <Tab label="OVHcloud Console">
+    On the card of the trigger, click <code className="action">Delete</code> and confirm. The service stops running on this schedule.
+  </Tab>
+  <Tab label="OVHcloud API">
+    <Api version="v2" section="/publicCloud" method="DELETE" route={"/publicCloud/project/\{projectId\}/serverless/container/\{serviceId\}/trigger/\{triggerId\}"} regions={['eu']} />
+
+    The trigger reads `DELETING` until it is removed, and the service stops running on this schedule.
+  </Tab>
+</Tabs>
+
+## Go further <a name="go-further"></a>
+
+[Serverless - Key concepts](/guides/public-cloud/serverless/key-concepts)
+
+[Serverless - Known limits](/guides/public-cloud/serverless/known-limits)
+
+Join our [community of users](/links/community).
