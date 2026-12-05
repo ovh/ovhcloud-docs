@@ -1780,6 +1780,7 @@
                     + [AI Endpoints - Integration with Apache Airflow](public-cloud/ai-machine-learning/ai-endpoints-apache-airflow-integration)
                     + [AI Endpoints - Integration with Hugging Face Inference Providers](public-cloud/ai-machine-learning/ai-endpoints-huggingface-integration)
                     + [AI Endpoints - Integration with Pydantic AI](public-cloud/ai-machine-learning/ai-endpoints-pydantic-ai-integration)
+                    + [AI Endpoints - Integration with Nodecode CLI](public-cloud/ai-machine-learning/ai-endpoints-nodecode-integration)
                     + [AI Endpoints - Install Hermes Agent on a VPS](bare-metal-cloud/virtual-private-servers/install-hermes-agent){label=AI Endpoints - Install Hermes Agent on a VPS}
             + [Troubleshooting](public-cloud-ai-and-machine-learning-ai-endpoints-troubleshooting)
                 + [AI Endpoints - Troubleshooting](public-cloud/ai-machine-learning/ai-endpoints-troubleshooting)
