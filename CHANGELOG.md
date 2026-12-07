@@ -1,5 +1,23 @@
 # Changelog
 
+## 2026.12.07
+
+### Fixes
+
+#### EU
+- **fax:** align the fax campaign guide with the Console sending drawer (#1483)
+
+### Maintenance
+
+#### EU
+- **docs:** drop the SYSTRAN machine-translation notice from every guide
+
+#### All regions
+- **deps:** refresh dompurify to 3.5.0 in the lockfile
+
+### Documentation
+- EU: 464 guides across de, en, es, fr, it, pl, pt
+
 ## 2026.12.04
 
 ### Fixes
