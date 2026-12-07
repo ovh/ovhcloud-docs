@@ -164,7 +164,7 @@
                 + [How to configure IP aliasing](bare-metal-cloud/vps/configuring-ip-aliasing)
                 + [Configuring IPv6 on a VPS](bare-metal-cloud/vps/configuring-ipv6)
                 + [How to Connect Your VPS to Your Domain Name](bare-metal-cloud/vps/connect-domain-name)
-                + [Configuring secondary DNS on a VPS](bare-metal-cloud/vps/configuring-secondary-dns)
+                + [How to configure OVHcloud Secondary DNS on a VPS with the OVHcloud API](bare-metal-cloud/vps/configuring-secondary-dns)
             + [Advanced usage](bare-metal-cloud-vps-configuration-advanced-usage)
                 + [How to Set the Root Password for cPanel on VPS](bare-metal-cloud/vps/set-root-password-cpanel)
                 + [How to Avoid Kernel Panic With cPanel While Using Automated Backup](bare-metal-cloud/vps/avoid-kernel-panic-cpanel-while-using-automated-backup)
