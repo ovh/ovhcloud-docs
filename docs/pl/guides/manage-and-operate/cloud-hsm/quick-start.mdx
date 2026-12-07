@@ -1,7 +1,7 @@
 ---
 title: Pierwsze kroki z Cloud HSM
 description: Uzyskaj klaster OVHcloud Cloud HSM, pobierz jego endpointy, uwierzytelnij się w IAM i wykonaj operację kryptograficzną za pomocą sterownika PKCS#11
-lastUpdated: 2026-12-03
+lastUpdated: 2026-12-04
 ---
 
 import { Tab, Tabs } from '@rspress/core/theme';
@@ -15,6 +15,14 @@ import Api from '@components/Api';
 
 Aby przed rozpoczęciem zrozumieć, jak działają klastry, partycje i endpointy, zapoznaj się z przewodnikiem [Cloud HSM - Architektura i wysoka dostępność](/guides/manage-and-operate/cloud-hsm/architecture).
 
+## Wymagania początkowe
+
+- Konto OVHcloud zarejestrowane w programie beta Cloud HSM.
+- Dostęp do konsoli OVHcloud i do API OVHcloud v2. Zapoznaj się z przewodnikiem [Pierwsze kroki z API OVHcloud](/guides/manage-and-operate/api/first-steps).
+- Maszyna z systemem Linux na architekturze amd64 (x86_64) lub arm64 (aarch64), z biblioteką glibc w wersji 2.28 lub nowszej (na przykład RHEL 8, Debian 10, Ubuntu 20.04 lub nowsze). Odpowiedni jest również kontener lub maszyna wirtualna z systemem Linux.
+- Połączenia wychodzące z tej maszyny do Internetu dozwolone na porcie TCP **5697**.
+- Na tej maszynie narzędzia `openssl` i `pkcs11-tool` z projektu OpenSC, w wersji 0.22 lub nowszej. Na przykład: `sudo apt install opensc` (Debian, Ubuntu) lub `sudo dnf install opensc` (RHEL).
+
 [[cpnav:security-cloud-hsm-console]]
 
 ## W praktyce
@@ -23,7 +31,7 @@ Aby przed rozpoczęciem zrozumieć, jak działają klastry, partycje i endpointy
 
 W wersji beta klastrów nie można jeszcze zamawiać w konsoli OVHcloud: OVHcloud obsługuje zamówienia zarejestrowanych uczestników bezpośrednio.
 
-Po złożeniu zamówienia Twój klaster pojawi się na liście Twoich klastrów Cloud HSM w konsoli OVHcloud ze statusem **Trwa tworzenie**. Gdy jego status zmieni się na **Gotowe**, można korzystać z jego partycji.
+Po złożeniu zamówienia Twój klaster pojawi się na liście Twoich klastrów Cloud HSM w konsoli OVHcloud ze statusem **Creating**. Gdy jego status to **Ready**, możesz korzystać z jego partycji.
 
 ### Krok 2: Pobranie ID i endpointów klastra
 
@@ -35,7 +43,7 @@ Twoja aplikacja potrzebuje dwóch informacji o Twoim klastrze:
 <Tabs>
 <Tab label="Konsola OVHcloud">
 
-Na liście Twoich klastrów Cloud HSM kliknij swój klaster. **ID** klastra znajdziesz w sekcji **Szczegóły klastra**. **Mapa zasobów** przedstawia klaster i jego partycje wraz z endpointem każdej partycji. Skopiuj ID i potrzebne endpointy.
+Na liście Twoich klastrów Cloud HSM kliknij swój klaster. **ID** klastra znajdziesz w sekcji **Szczegóły klastra**. **Mapa zasobów** przedstawia klaster i jego partycje wraz z endpointem każdej partycji. Skopiuj ID i endpointy.
 
 </Tab>
 <Tab label="API OVHcloud">
@@ -72,7 +80,100 @@ Odpowiedź zawiera ID klastra (`id`), jego URN IAM (`iam.urn`) oraz, w polu `cur
 
 Ten przykład przedstawia klaster w regionie 3-AZ: każda partycja podaje swoją strefę dostępności w polu `az`. W regionie 1-AZ każda partycja podaje zamiast tego swój region w polu `region` i nie ma pola `az`. W takim przypadku partycja zapasowa nie ma endpointu (pole `endpoint` jest puste): dostępne są wyłącznie dwie partycje znajdujące się w regionie.
 
-### Krok 3: Ograniczenie dostępu według adresu IP
+### Krok 3: Testowanie połączenia z klastrem
+
+Przed zainstalowaniem sterownika sprawdź, czy Twoja maszyna może połączyć się z endpointem Twojego klastra:
+
+```bash
+openssl s_client -connect <endpoint>:5697 -alpn h2 -verify_return_error -brief </dev/null
+```
+
+- Jeśli wynik zawiera `CONNECTION ESTABLISHED` i `Verification: OK`, endpoint jest dostępny, a jego certyfikat jest ważny. Przejdź do kolejnego kroku.
+- Jeśli polecenie czeka, a następnie kończy się niepowodzeniem z powodu przekroczenia limitu czasu, zapora sieciowa blokuje ruch wychodzący na porcie 5697: otwórz ten port i spróbuj ponownie.
+- Jeśli weryfikacja certyfikatu się nie powiedzie, sprawdź, czy użyto nazwy hosta endpointu wyświetlanej w szczegółach Twojego klastra, a nie adresu IP.
+
+### Krok 4: Uzyskanie tokena IAM dla aplikacji
+
+Twoja aplikacja uwierzytelnia się w Cloud HSM za pomocą tokena OVHcloud IAM. Użyj jednej z następujących opcji:
+
+- **token dostępu osobistego (PAT)** użytkownika lokalnego IAM: zapoznaj się z przewodnikiem [Jak skonfigurować token dostępu osobistego (PAT)](/guides/manage-and-operate/iam/configure-personal-access-token-pat);
+- **token dostępu OAuth2** uzyskany za pomocą **konta usługi**: zapoznaj się z przewodnikiem [Jak używać kont usług do łączenia się z API OVHcloud (EN)](/guides/account-and-service-management/account-information/authenticate-api-with-service-account). Ten token wygasa: w przypadku aplikacji działającej przez długi czas zapoznaj się z sekcją "[Krok 3: Przekazanie aplikacji tokena IAM](/guides/manage-and-operate/cloud-hsm/pkcs11-driver#krok-3-przekazanie-aplikacji-tokena-iam)" w przewodniku dotyczącym sterownika.
+
+Administrator konta OVHcloud ma wszystkie uprawnienia do swoich klastrów. Każda inna tożsamość potrzebuje polityki IAM na Twoim klastrze. Aby wykonać kroki 6 i 7 tego przewodnika, tożsamość potrzebuje akcji `cloudHSM:pkcs11:read`, `cloudHSM:pkcs11:create`, `cloudHSM:pkcs11:sign`, `cloudHSM:pkcs11:verify` i `cloudHSM:pkcs11:delete`. Przykładową politykę znajdziesz w sekcji "[Krok 2: Autoryzacja aplikacji w OVHcloud IAM](/guides/manage-and-operate/cloud-hsm/pkcs11-driver#krok-2-autoryzacja-aplikacji-w-ovhcloud-iam)" w przewodniku dotyczącym sterownika.
+
+### Krok 5: Instalacja i konfiguracja sterownika PKCS#11
+
+W wersji beta sterownik PKCS#11 OVHcloud jest dostarczany bezpośrednio uczestnikom. Skopiuj bibliotekę odpowiadającą architekturze Twojej maszyny, na przykład jako `/usr/local/lib/libovhcloud_pkcs11_driver.so`.
+
+Na potrzeby pierwszego testu skonfiguruj sterownik za pomocą zmiennych środowiskowych, używając wartości pobranych w kroku 2:
+
+```bash
+export PKCS11_HSMGW_ENDPOINT="<endpoint>:5697"
+export PKCS11_HSMGW_CLUSTER_ID="<cluster ID>"
+# Wklej swój token IAM, a następnie naciśnij Enter (token nie jest wyświetlany)
+read -rs PKCS11_HSMGW_TOKEN && export PKCS11_HSMGW_TOKEN
+```
+
+Gdy zmienna `PKCS11_HSMGW_TOKEN` jest ustawiona, sterownik loguje się za pomocą tego tokena, gdy Twoja aplikacja loguje się bez PIN-u. Dzięki temu Twój token nigdy nie pojawia się w wierszu poleceń, na liście procesów ani w historii powłoki.
+
+Ta konfiguracja korzysta z jednego endpointu, bez przełączania awaryjnego: używaj jej wyłącznie do testów. W każdym innym przypadku skonfiguruj sterownik za pomocą pliku konfiguracyjnego zawierającego wszystkie endpointy Twojego klastra: zapoznaj się z sekcją "[Krok 4: Konfiguracja sterownika](/guides/manage-and-operate/cloud-hsm/pkcs11-driver#krok-4-konfiguracja-sterownika)" w przewodniku dotyczącym sterownika.
+
+### Krok 6: Wykonanie pierwszych operacji
+
+Poniższy przykład wykorzystuje narzędzie `pkcs11-tool` do zilustrowania wywołań PKCS#11. Każda aplikacja PKCS#11 działa w ten sam sposób: ładuje bibliotekę sterownika i loguje się (`C_Login`).
+
+```bash
+MODULE=/usr/local/lib/libovhcloud_pkcs11_driver.so
+
+# Wyświetl token udostępniany przez sterownik
+pkcs11-tool --module "$MODULE" --list-slots
+
+# Wygeneruj parę kluczy RSA 2048-bitowych w swoim klastrze
+pkcs11-tool --module "$MODULE" --login \
+  --keypairgen --key-type rsa:2048 --label my-first-key --id 01
+
+# Podpisz plik kluczem prywatnym
+echo "Hello Cloud HSM" > data.txt
+pkcs11-tool --module "$MODULE" --login \
+  --sign --mechanism SHA256-RSA-PKCS --id 01 \
+  --input-file data.txt --output-file data.sig
+
+# Zweryfikuj podpis
+pkcs11-tool --module "$MODULE" --login \
+  --verify --mechanism SHA256-RSA-PKCS --id 01 \
+  --input-file data.txt --signature-file data.sig
+```
+
+Opcja `--login` bez `--pin` powoduje, że `pkcs11-tool` loguje się za pomocą tokena ustawionego w zmiennej `PKCS11_HSMGW_TOKEN`. Para kluczy znajduje się teraz w Twoim klastrze: można jej używać za pośrednictwem każdego endpointu klastra, a jej klucz prywatny nigdy nie opuszcza urządzenia HSM.
+
+Jeśli operacja zakończy się niepowodzeniem, ustaw `PKCS11_LOG_LEVEL=error` i uruchom ją ponownie: sterownik zapisze wówczas przyczynę każdego błędu w standardowym wyjściu błędów.
+
+:::tip
+Gdy tworzysz inne klucze za pomocą `pkcs11-tool`:
+
+- Zawsze nadawaj kluczowi identyfikator za pomocą `--id` i używaj `--id`, aby później go wskazać. Klucza utworzonego bez identyfikatora nie można odnaleźć za pomocą identyfikatora, który narzędzie następnie wyświetla.
+- Aby wygenerować klucz tajny (`--keygen`), dodaj `--sensitive`: bez tej opcji narzędzie żąda klucza, który nie jest wrażliwy, a Cloud HSM odrzuca takie żądanie z kodem `CKR_ATTRIBUTE_VALUE_INVALID`.
+- Rozmiar klucza AES podaje się w bajtach: `--key-type AES:32` generuje 256-bitowy klucz AES.
+
+```bash
+pkcs11-tool --module "$MODULE" --login \
+  --keygen --key-type AES:32 --label my-aes-key --id 02 --sensitive
+```
+
+:::
+
+### Krok 7: Usunięcie klucza testowego
+
+Klucze są przechowywane w Twoim klastrze do momentu ich usunięcia. Po zakończeniu testu usuń obie części testowej pary kluczy:
+
+```bash
+pkcs11-tool --module "$MODULE" --login --delete-object --type privkey --id 01
+pkcs11-tool --module "$MODULE" --login --delete-object --type pubkey --id 01
+```
+
+Usunięcie następuje natychmiast na endpoincie, który obsłużył żądanie. Pozostałe endpointy Twojego klastra mogą jeszcze przez około 30 sekund udostępniać klucz.
+
+### Krok 8: Ograniczenie dostępu według adresu IP
 
 Ten krok jest opcjonalny. Domyślnie Twój klaster akceptuje połączenia z dowolnego adresu IP, a każde żądanie i tak musi zawierać ważny token IAM. Aby akceptować połączenia wyłącznie z własnych sieci, zdefiniuj listę dozwolonych adresów IP za pomocą następującego wywołania API:
 
@@ -90,87 +191,13 @@ Ten krok jest opcjonalny. Domyślnie Twój klaster akceptuje połączenia z dowo
 }
 ```
 
-- Lista w całości zastępuje poprzednią: aby dodać zakres, wyślij bieżące zakresy razem z nowym.
+- Lista zawiera maksymalnie 100 zakresów i w całości zastępuje poprzednią: aby dodać zakres, wyślij bieżące zakresy razem z nowym.
 - Przekaż wartość `checksum` zwróconą przez ostatnie żądanie `GET`. Jeśli klaster został w międzyczasie zmieniony, żądanie zostanie odrzucone z błędem HTTP 412: pobierz ponownie klaster i spróbuj jeszcze raz.
-- Klaster musi mieć status `READY`. Nowa lista zaczyna obowiązywać w ciągu 30 sekund, również w odniesieniu do otwartych połączeń.
+- Klaster musi mieć status `READY`. Nowa lista zaczyna obowiązywać w ciągu 30 sekund, również w odniesieniu do otwartych połączeń.
 - Pusta lista (`"ipAllowlist": []`) ponownie zezwala na dowolny adres.
 
 :::warning
 Zezwól na publiczny adres, z którego Twoje maszyny łączą się z Internetem. Jeśli korzystają one z bramy NAT, jest to adres bramy. W przeciwnym razie Twoja aplikacja zostanie odrzucona, gdy tylko lista dozwolonych adresów zacznie obowiązywać.
-
-:::
-
-### Krok 4: Uzyskanie tokena IAM dla aplikacji
-
-Twoja aplikacja uwierzytelnia się w Cloud HSM za pomocą tokena OVHcloud IAM, przekazywanego do sterownika PKCS#11 jako **PIN**. Użyj jednej z następujących opcji:
-
-- **token dostępu osobistego (PAT)** użytkownika lokalnego IAM: zapoznaj się z przewodnikiem [Jak skonfigurować token dostępu osobistego (PAT)](/guides/manage-and-operate/iam/configure-personal-access-token-pat);
-- **token dostępu OAuth2** uzyskany za pomocą **konta usługi**: zapoznaj się z przewodnikiem [Jak używać kont usług do łączenia się z API OVHcloud (EN)](/guides/account-and-service-management/account-information/authenticate-api-with-service-account).
-
-Token przyznaje uprawnienia tożsamości, do której należy. Administrator konta OVHcloud ma wszystkie uprawnienia do swoich klastrów. Do każdej innej tożsamości dołącz politykę IAM, która przyznaje jej potrzebne akcje Cloud HSM na Twoim klastrze: przykładowe polityki znajdziesz w sekcji [Autoryzacja za pomocą OVHcloud IAM](/guides/manage-and-operate/cloud-hsm/pkcs11-driver#autoryzacja-za-pomocą-ovhcloud-iam) w przewodniku "Instalacja i konfiguracja sterownika PKCS#11 dla Cloud HSM".
-
-:::tip
-Przypisz każdej aplikacji własną tożsamość, tylko z potrzebnymi akcjami. Na przykład aplikacja, która wyłącznie podpisuje, potrzebuje akcji `cloudHSM:pkcs11:read` i `cloudHSM:pkcs11:sign`. Każda tożsamość potrzebuje akcji `cloudHSM:pkcs11:read`, której sterownik używa do logowania. Aby wykonać przykład z kroku 6, tożsamość potrzebuje również akcji `cloudHSM:pkcs11:create` i `cloudHSM:pkcs11:verify`.
-
-:::
-
-### Krok 5: Instalacja i konfiguracja sterownika PKCS#11
-
-W wersji beta sterownik PKCS#11 OVHcloud jest dostarczany bezpośrednio uczestnikom jako prekompilowana biblioteka dla systemu Linux na architekturach amd64 i arm64, z biblioteką glibc w wersji 2.28 lub nowszej. Skopiuj plik odpowiadający Twojej architekturze na maszynę, na której działa Twoja aplikacja, na przykład jako `/usr/local/lib/libovhcloud_pkcs11_driver.so`.
-
-Na potrzeby pierwszego testu skonfiguruj sterownik za pomocą następujących zmiennych środowiskowych, używając wartości pobranych w poprzednich krokach. Ta konfiguracja korzysta z jednego endpointu, bez przełączania awaryjnego: używaj jej wyłącznie do testów.
-
-```bash
-export PKCS11_HSMGW_ENDPOINT="<endpoint>:5697"
-export PKCS11_HSMGW_CLUSTER_ID="<cluster ID>"
-```
-
-Token IAM jest przekazywany jako PIN, gdy Twoja aplikacja loguje się do tokena PKCS#11 (`C_Login`).
-
-W każdym innym przypadku skonfiguruj sterownik za pomocą pliku konfiguracyjnego zawierającego wszystkie endpointy Twojego klastra, aby sterownik mógł przełączać się awaryjnie: zapoznaj się z sekcją [Konfiguracja za pomocą pliku YAML](/guides/manage-and-operate/cloud-hsm/pkcs11-driver#konfiguracja-za-pomocą-pliku-yaml-zalecana) w przewodniku "Instalacja i konfiguracja sterownika PKCS#11 dla Cloud HSM".
-
-### Krok 6: Wykonanie pierwszych operacji
-
-Poniższy przykład wykorzystuje narzędzie `pkcs11-tool` z projektu OpenSC do zilustrowania wywołań PKCS#11. Każda aplikacja PKCS#11 działa w ten sam sposób: ładuje bibliotekę sterownika i loguje się, używając tokena IAM jako PIN-u.
-
-```bash
-export TOKEN="<your IAM token>"
-MODULE=/usr/local/lib/libovhcloud_pkcs11_driver.so
-
-# Wyświetl token udostępniany przez sterownik
-pkcs11-tool --module "$MODULE" --list-slots
-
-# Wygeneruj parę kluczy RSA 2048-bitowych w swoim klastrze
-pkcs11-tool --module "$MODULE" --login --pin "$TOKEN" \
-  --keypairgen --key-type rsa:2048 --label my-first-key --id 01
-
-# Podpisz plik kluczem prywatnym
-echo "Hello Cloud HSM" > data.txt
-pkcs11-tool --module "$MODULE" --login --pin "$TOKEN" \
-  --sign --mechanism SHA256-RSA-PKCS --id 01 \
-  --input-file data.txt --output-file data.sig
-
-# Zweryfikuj podpis
-pkcs11-tool --module "$MODULE" --login --pin "$TOKEN" \
-  --verify --mechanism SHA256-RSA-PKCS --id 01 \
-  --input-file data.txt --signature-file data.sig
-```
-
-Para kluczy znajduje się teraz w Twoim klastrze: można jej używać za pośrednictwem każdego endpointu klastra, a jej klucz prywatny nigdy nie opuszcza urządzenia HSM.
-
-Jeśli operacja zakończy się niepowodzeniem, ustaw `PKCS11_LOG_LEVEL=error` i uruchom ją ponownie: sterownik zapisze wówczas przyczynę każdego błędu w standardowym wyjściu błędów.
-
-:::tip
-Gdy tworzysz inne klucze za pomocą `pkcs11-tool`:
-
-- Zawsze nadawaj kluczowi identyfikator za pomocą `--id` i używaj `--id`, aby później go wskazać. Klucza utworzonego bez identyfikatora nie można odnaleźć za pomocą identyfikatora, który narzędzie następnie wyświetla.
-- Aby wygenerować klucz tajny (`--keygen`), dodaj `--sensitive`: bez tej opcji narzędzie żąda klucza, który nie jest wrażliwy, a Cloud HSM odrzuca takie żądanie z kodem `CKR_ATTRIBUTE_VALUE_INVALID`.
-- Rozmiar klucza AES podaje się w bajtach: `--key-type AES:32` generuje 256-bitowy klucz AES.
-
-```bash
-pkcs11-tool --module "$MODULE" --login --pin "$TOKEN" \
-  --keygen --key-type AES:32 --label my-aes-key --id 02 --sensitive
-```
 
 :::
 
@@ -179,6 +206,8 @@ pkcs11-tool --module "$MODULE" --login --pin "$TOKEN" \
 [Cloud HSM - Architektura i wysoka dostępność](/guides/manage-and-operate/cloud-hsm/architecture)
 
 [Instalacja i konfiguracja sterownika PKCS#11 dla Cloud HSM](/guides/manage-and-operate/cloud-hsm/pkcs11-driver)
+
+[Importowanie własnych kluczy do Cloud HSM (BYOK)](/guides/manage-and-operate/cloud-hsm/import-keys-byok)
 
 [Cloud HSM - Podział odpowiedzialności](/guides/manage-and-operate/cloud-hsm/raci)
 
