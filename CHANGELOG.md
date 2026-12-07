@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026.12.07
+
+### Documentation
+- EU: 1 guides across fr
+
 ## 2026.12.04
 
 ### Fixes
