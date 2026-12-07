@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026.12.07.1
+
+### Maintenance
+
+#### EU
+- **docs:** replace support-scope disclaimers in storage-and-backup (#1489)
+
+### Documentation
+- EU: 45 guides across de, en, es, fr, it, pl, pt
+
 ## 2026.12.07
 
 ### Fixes
