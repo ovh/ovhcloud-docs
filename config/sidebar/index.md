@@ -2328,12 +2328,12 @@
                 + [Sharing folders in OWA](web-cloud/email-and-collaborative-solutions/using-the-outlook-web-app-webmail/owa-directory-sharing)
                 + [Sharing calendars in OWA](web-cloud/email-and-collaborative-solutions/using-the-outlook-web-app-webmail/owa-calendar-sharing)
             + [Zimbra](web-cloud-email-collaborative-solutions-webmail-zimbra){landing=web-cloud/email-and-collaborative-solutions/zimbra/email-zimbra}
-                + [Zimbra webmail - Managing your contacts](web-cloud/email-and-collaborative-solutions/zimbra/zimbra-contacts)
-                + [Zimbra webmail - Managing your calendars and tasks](web-cloud/email-and-collaborative-solutions/zimbra/zimbra-calendar)
-                + [Zimbra webmail - Using the Briefcase](web-cloud/email-and-collaborative-solutions/zimbra/zimbra-briefcase)
-                + [Zimbra webmail - Creating filters](web-cloud/email-and-collaborative-solutions/zimbra/zimbra-filters)
-                + [Zimbra webmail - Delegating your email account](web-cloud/email-and-collaborative-solutions/zimbra/zimbra-delegation)
-                + [Zimbra webmail - Setting up an automatic reply](web-cloud/email-and-collaborative-solutions/zimbra/zimbra-automatic-replies)
+                + [Zimbra webmail - Managing your contacts](web-cloud/email-and-collaborative-solutions/zimbra/zimbra-contacts){label=Managing your contacts}
+                + [Zimbra webmail - Managing your calendars and tasks](web-cloud/email-and-collaborative-solutions/zimbra/zimbra-calendar){label=Managing your calendars and tasks}
+                + [Zimbra webmail - Using the Briefcase](web-cloud/email-and-collaborative-solutions/zimbra/zimbra-briefcase){label=Using the Briefcase}
+                + [Zimbra webmail - Creating filters](web-cloud/email-and-collaborative-solutions/zimbra/zimbra-filters){label=Creating filters}
+                + [Zimbra webmail - Delegating your email account](web-cloud/email-and-collaborative-solutions/zimbra/zimbra-delegation){label=Delegating your email account}
+                + [Zimbra webmail - Setting up an automatic reply](web-cloud/email-and-collaborative-solutions/zimbra/zimbra-automatic-replies){label=Setting up an automatic reply}
             + [Using your email account via the RoundCube webmail interface](web-cloud/email-and-collaborative-solutions/mx-plan/email-roundcube){label=Webmail Roundcube}
         + [Migrating](web-cloud-email-collaborative-solutions-migration)
             + [Migrate your email accounts to another OVHcloud email offer](web-cloud/email-and-collaborative-solutions/migrating/migration-platform)
@@ -2443,12 +2443,12 @@
             + [Getting started](web-cloud-email-collaborative-solutions-zimbra-getting-started)
                 + [Getting started on Zimbra](web-cloud/email-and-collaborative-solutions/zimbra/getting-started-zimbra)
                 + [Using Zimbra webmail](web-cloud-email-collaborative-solutions-zimbra-getting-started-webmail){landing=web-cloud/email-and-collaborative-solutions/zimbra/email-zimbra}{canonical=false}
-                    + [Zimbra webmail - Managing your contacts](web-cloud/email-and-collaborative-solutions/zimbra/zimbra-contacts)
-                    + [Zimbra webmail - Managing your calendars and tasks](web-cloud/email-and-collaborative-solutions/zimbra/zimbra-calendar)
-                    + [Zimbra webmail - Using the Briefcase](web-cloud/email-and-collaborative-solutions/zimbra/zimbra-briefcase)
-                    + [Zimbra webmail - Creating filters](web-cloud/email-and-collaborative-solutions/zimbra/zimbra-filters)
-                    + [Zimbra webmail - Delegating your email account](web-cloud/email-and-collaborative-solutions/zimbra/zimbra-delegation)
-                    + [Zimbra webmail - Setting up an automatic reply](web-cloud/email-and-collaborative-solutions/zimbra/zimbra-automatic-replies)
+                    + [Zimbra webmail - Managing your contacts](web-cloud/email-and-collaborative-solutions/zimbra/zimbra-contacts){label=Managing your contacts}
+                    + [Zimbra webmail - Managing your calendars and tasks](web-cloud/email-and-collaborative-solutions/zimbra/zimbra-calendar){label=Managing your calendars and tasks}
+                    + [Zimbra webmail - Using the Briefcase](web-cloud/email-and-collaborative-solutions/zimbra/zimbra-briefcase){label=Using the Briefcase}
+                    + [Zimbra webmail - Creating filters](web-cloud/email-and-collaborative-solutions/zimbra/zimbra-filters){label=Creating filters}
+                    + [Zimbra webmail - Delegating your email account](web-cloud/email-and-collaborative-solutions/zimbra/zimbra-delegation){label=Delegating your email account}
+                    + [Zimbra webmail - Setting up an automatic reply](web-cloud/email-and-collaborative-solutions/zimbra/zimbra-automatic-replies){label=Setting up an automatic reply}
                 + [FAQ Zimbra OVHcloud](web-cloud/email-and-collaborative-solutions/zimbra/faq-zimbra)
                 + [Configure Zimbra account on email client](web-cloud/email-and-collaborative-solutions/zimbra/mail-apps)
                 + [How to configure a Zimbra email account on the Zimbra mobile application](web-cloud/email-and-collaborative-solutions/zimbra/mail-app-zimbra-for-android-ios)
