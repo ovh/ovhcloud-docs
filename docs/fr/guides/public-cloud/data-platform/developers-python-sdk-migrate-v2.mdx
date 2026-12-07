@@ -1,0 +1,128 @@
+---
+title: Migrer de forepaas vers ovh_dataplatform
+description: Passer le code de vos actions Custom et Custom PySpark du package forepaas au package ovh_dataplatform du SDK Custom Actions
+lastUpdated: 2026-12-07
+---
+
+## Objectif
+
+Le SDK Custom Actions est le package `ovh_dataplatform`. Il remplace le package `forepaas`, qui reste installé à côté : les actions existantes continuent de fonctionner sans aucune modification, et les deux packages peuvent être utilisés dans la même action.
+
+Ce guide explique comment :
+
+- connaître les versions des packages fournies par chaque runtime ;
+- modifier les imports d'un code existant ;
+- adapter le code qui gère les règles de qualité ;
+- lire le lineage d'une table avec les nouvelles fonctions de lineage.
+
+## Prérequis
+
+- Une [action Custom](/guides/public-cloud/data-platform/dpe-actions-custom) ou une [action Custom PySpark](/guides/public-cloud/data-platform/dpe-actions-custom-pyspark) qui importe `forepaas`.
+
+## Ce qui change et ce qui ne change pas
+
+Les connecteurs sont les mêmes objets dans les deux packages. Un connecteur renvoyé par `connect()` a les mêmes méthodes (`list`, `select`, `query`, `drop_table`, `put`, `get_content`, `list_filename`, `delete`, `exists`, `extract_dataframe`...) et les mêmes chaînes de connexion : seules les lignes d'import changent. Les bibliothèques du runtime sont aussi les mêmes : pandas, numpy et pyarrow gardent leurs versions.
+
+| Runtime | `ovh_dataplatform` | `forepaas` |
+|---|---|---|
+| Action Custom (Python 3.11) | 0.5.2 | 2.3.0 |
+| Action Custom PySpark | 0.5.0 | 2.2.0 |
+
+## Modifier les imports
+
+| `forepaas` | `ovh_dataplatform` |
+|---|---|
+| `from forepaas.dwh import connect` | `from ovh_dataplatform.lakehouse import connect` |
+| `from forepaas.dwh.connect import connect` | `from ovh_dataplatform.lakehouse import connect` |
+| `from forepaas.dwh import bulk_insert` | `from ovh_dataplatform.connector import bulk_insert` |
+| `from forepaas.dwh import update_metas` | `from ovh_dataplatform.lakehouse.dm import update_metas` |
+| `from forepaas.dwh.lineage import ...` | `from ovh_dataplatform.lakehouse.lineage import ...` |
+| `from forepaas.core.settings import PARAMS, CONFIG` | `from ovh_dataplatform.core.settings import PARAMS, CONFIG` |
+
+Dans le module de lineage, `emit_lineage` est renommé `emit_event`.
+
+Une ligne qui importait plusieurs noms depuis `forepaas.dwh` devient plusieurs lignes, car `connect` et `bulk_insert` viennent désormais de deux modules :
+
+```python
+# Avant
+from forepaas.dwh import connect, bulk_insert
+
+# Après
+from ovh_dataplatform.lakehouse import connect
+from ovh_dataplatform.connector import bulk_insert
+```
+
+Le reste du code ne change pas. Par exemple, cette action lit une table et en écrit une copie avec `ovh_dataplatform` :
+
+```python
+from ovh_dataplatform.lakehouse import connect
+from ovh_dataplatform.connector import bulk_insert
+
+
+def my_custom(event):
+    connector = connect("dwh/sales/")
+    df = connector.select("orders")
+    bulk_insert(connector, "orders_copy", df)
+```
+
+:::info
+`ovh_dataplatform` n'a pas d'équivalent de `LogicalObject` (`forepaas.dwh.logical`) ni de la fonction `aggregate` de `forepaas.actions.aggregate`. Le code qui les utilise conserve ses imports `forepaas` : consultez [Connecteur Dataset du Lakehouse Manager](/guides/public-cloud/data-platform/developers-python-sdk-connect-dataset) et [Redéfinir une action Load](/guides/public-cloud/data-platform/developers-python-sdk-load-override).
+:::
+
+## Adapter le code qui gère les règles de qualité
+
+Avec `forepaas`, les règles de qualité se géraient avec les méthodes d'un objet `Database`. Avec `ovh_dataplatform`, ce sont des fonctions du module `ovh_dataplatform.lakehouse.quality_rule` :
+
+| `forepaas` (méthode de `Database()`) | `ovh_dataplatform.lakehouse.quality_rule` |
+|---|---|
+| `quality_rules_create(table, rule)` | `create_quality_rule(table, rule)` |
+| `quality_rule_validate(table, rule)` | `validate_quality_rule(table, rule)` |
+| `table_quality_rules_list(table)` | `list_table_quality_rules(table)` |
+| `quality_rule_get(rule_id)` | `get_quality_rule(rule_id)` |
+| `quality_rule_patch(rule_id, changes)` | `update_quality_rule(rule_id, changes)` |
+| `quality_rule_delete(rule_id)` | `delete_quality_rule(rule_id)` |
+| `table_quality_report_send(table, report)` | `store_quality_report(table, report)` |
+| `table_quality_report_get(table, execution_id)` | `get_table_quality_report(table, execution_id=...)` |
+| `quality_rule_report(rule_id)` | `list_quality_rule_reports(rule_id)` |
+| `table_quality_status(table)` | `get_table_quality_status(table)` |
+
+Deux autres changements concernent le code qui lit les réponses :
+
+- Les réponses utilisent des noms de champs en camelCase. Lisez `rule["id"]` au lieu de `rule["_id"]`, et `rule["displayName"]` au lieu de `rule["display_name"]`. Les corps de requête gardent les noms de champs que vous envoyez déjà.
+- Les erreurs sont des exceptions du module `ovh_dataplatform.errors` au lieu de `DwhRequestException` : `BadRequestError` pour une règle invalide, `ConflictError` pour un nom de règle en double ou une `version` périmée, `NotFoundError` pour une règle qui n'existe pas.
+
+```python
+from ovh_dataplatform.errors import ConflictError
+from ovh_dataplatform.lakehouse import quality_rule as qr
+
+rule = qr.get_quality_rule(rule_id)
+try:
+    qr.update_quality_rule(rule_id, {"active": False, "version": rule["version"]})
+except ConflictError:
+    print("The rule changed since it was read")
+```
+
+Le [guide des règles de qualité](/guides/public-cloud/data-platform/developers-python-sdk-data-quality) détaille chaque fonction.
+
+## Lire le lineage d'une table
+
+Le module de lineage de `ovh_dataplatform` permet aussi de lire le lineage. `get_table_lineage` renvoie le graphe de lineage d'une table, sous forme de nœuds (`nodes`) et d'arêtes (`edges`) :
+
+```python
+from ovh_dataplatform.lakehouse.lineage import get_table_lineage
+
+
+def my_custom(event):
+    graph = get_table_lineage("orders")
+    print(len(graph["nodes"]), len(graph["edges"]))
+```
+
+Pour émettre du lineage depuis votre code, consultez [Suivre le lineage des données](/guides/public-cloud/data-platform/developers-python-sdk-lineage).
+
+## Aller plus loin
+
+[[fragment:professional-services]]
+
+Si vous avez besoin d'une assistance concernant vos services OVHcloud, créez une demande depuis notre [centre d'aide](/links/support-contact).
+
+Rejoignez notre [communauté d'utilisateurs](/links/community).

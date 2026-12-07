@@ -2027,6 +2027,7 @@
                     + [Connect to a bucket](public-cloud/data-platform/developers-python-sdk-connect-bucket){label=Connect to a bucket}
                     + [PySpark support](public-cloud/data-platform/developers-python-sdk-connect-spark){label=PySpark Support}
                     + [SDK reference: connect and bulk_insert](public-cloud/data-platform/developers-python-sdk-reference)
+                    + [Migrate from forepaas to ovh_dataplatform](public-cloud/data-platform/developers-python-sdk-migrate-v2)
                 + [Advanced](public-cloud-data-platform-advanced)
                     + [Use environment variables](public-cloud/data-platform/developers-python-sdk-use-environment-variables){label=Use environment variables}
                     + [Use segmentation in a Custom action](public-cloud/data-platform/developers-python-sdk-segmentation){label=Use segmentation in a Custom action}
@@ -2034,6 +2035,7 @@
                     + [Use custom Python modules via Git](public-cloud/data-platform/developers-python-sdk-git){label=Use custom Python modules via Git}
                     + [Track data lineage](public-cloud/data-platform/developers-python-sdk-lineage){label=Track data lineage}
                     + [Manage rules and send quality reports](public-cloud/data-platform/developers-python-sdk-data-quality){label=Manage rules and send quality reports}
+            + [Connect an AI assistant with the MCP server](public-cloud/data-platform/developers-mcp-server)
             + [Front App and API SDKs](public-cloud/data-platform/developers-front-sdks)
         + [Manage your platform](public-cloud-data-platform-manage-your-platform){landing=public-cloud/data-platform/landing-page-manage}
             + [Navigate the platform](public-cloud/data-platform/manage-navigation)

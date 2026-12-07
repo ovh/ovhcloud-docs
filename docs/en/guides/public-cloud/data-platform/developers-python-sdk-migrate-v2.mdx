@@ -1,0 +1,128 @@
+---
+title: Migrate from forepaas to ovh_dataplatform
+description: Move the code of your Custom actions and PySpark actions from the forepaas package to the ovh_dataplatform package of the Custom Actions SDK
+lastUpdated: 2026-12-07
+---
+
+## Objective
+
+The Custom Actions SDK is the `ovh_dataplatform` package. It replaces the `forepaas` package, which stays installed next to it: existing actions keep working without any change, and both packages can be used in the same action.
+
+This guide shows how to:
+
+- know which package versions each runtime provides;
+- change the imports of existing code;
+- adapt the code that manages quality rules;
+- read the lineage of a table with the new lineage functions.
+
+## Requirements
+
+- A [Custom action](/guides/public-cloud/data-platform/dpe-actions-custom) or a [Custom PySpark action](/guides/public-cloud/data-platform/dpe-actions-custom-pyspark) that imports `forepaas`.
+
+## What changes and what does not
+
+The connectors are the same objects in both packages. A connector returned by `connect()` has the same methods (`list`, `select`, `query`, `drop_table`, `put`, `get_content`, `list_filename`, `delete`, `exists`, `extract_dataframe`...) and the same connection strings, so only the import lines change. The libraries of the runtime are also the same: pandas, numpy and pyarrow keep their versions.
+
+| Runtime | `ovh_dataplatform` | `forepaas` |
+|---|---|---|
+| Custom action (Python 3.11) | 0.5.2 | 2.3.0 |
+| Custom PySpark action | 0.5.0 | 2.2.0 |
+
+## Change the imports
+
+| `forepaas` | `ovh_dataplatform` |
+|---|---|
+| `from forepaas.dwh import connect` | `from ovh_dataplatform.lakehouse import connect` |
+| `from forepaas.dwh.connect import connect` | `from ovh_dataplatform.lakehouse import connect` |
+| `from forepaas.dwh import bulk_insert` | `from ovh_dataplatform.connector import bulk_insert` |
+| `from forepaas.dwh import update_metas` | `from ovh_dataplatform.lakehouse.dm import update_metas` |
+| `from forepaas.dwh.lineage import ...` | `from ovh_dataplatform.lakehouse.lineage import ...` |
+| `from forepaas.core.settings import PARAMS, CONFIG` | `from ovh_dataplatform.core.settings import PARAMS, CONFIG` |
+
+In the lineage module, `emit_lineage` is renamed `emit_event`.
+
+A line that imported several names from `forepaas.dwh` becomes several lines, because `connect` and `bulk_insert` now come from two modules:
+
+```python
+# Before
+from forepaas.dwh import connect, bulk_insert
+
+# After
+from ovh_dataplatform.lakehouse import connect
+from ovh_dataplatform.connector import bulk_insert
+```
+
+The rest of the code is unchanged. For example, this action reads a table and writes a copy of it with `ovh_dataplatform`:
+
+```python
+from ovh_dataplatform.lakehouse import connect
+from ovh_dataplatform.connector import bulk_insert
+
+
+def my_custom(event):
+    connector = connect("dwh/sales/")
+    df = connector.select("orders")
+    bulk_insert(connector, "orders_copy", df)
+```
+
+:::info
+`ovh_dataplatform` has no equivalent of `LogicalObject` (`forepaas.dwh.logical`) or of the `aggregate` function of `forepaas.actions.aggregate`. Code that uses them keeps its `forepaas` imports, see [Connect to a dataset](/guides/public-cloud/data-platform/developers-python-sdk-connect-dataset) and [Override a Load action](/guides/public-cloud/data-platform/developers-python-sdk-load-override).
+:::
+
+## Adapt the code that manages quality rules
+
+With `forepaas`, the quality rules were managed through the methods of a `Database` object. With `ovh_dataplatform`, they are functions of the `ovh_dataplatform.lakehouse.quality_rule` module:
+
+| `forepaas` (`Database()` method) | `ovh_dataplatform.lakehouse.quality_rule` |
+|---|---|
+| `quality_rules_create(table, rule)` | `create_quality_rule(table, rule)` |
+| `quality_rule_validate(table, rule)` | `validate_quality_rule(table, rule)` |
+| `table_quality_rules_list(table)` | `list_table_quality_rules(table)` |
+| `quality_rule_get(rule_id)` | `get_quality_rule(rule_id)` |
+| `quality_rule_patch(rule_id, changes)` | `update_quality_rule(rule_id, changes)` |
+| `quality_rule_delete(rule_id)` | `delete_quality_rule(rule_id)` |
+| `table_quality_report_send(table, report)` | `store_quality_report(table, report)` |
+| `table_quality_report_get(table, execution_id)` | `get_table_quality_report(table, execution_id=...)` |
+| `quality_rule_report(rule_id)` | `list_quality_rule_reports(rule_id)` |
+| `table_quality_status(table)` | `get_table_quality_status(table)` |
+
+Two other changes affect the code that reads the responses:
+
+- Responses use camelCase field names. Read `rule["id"]` instead of `rule["_id"]`, and `rule["displayName"]` instead of `rule["display_name"]`. Request bodies keep the field names you already send.
+- Errors are exceptions of the `ovh_dataplatform.errors` module instead of `DwhRequestException`: `BadRequestError` for an invalid rule, `ConflictError` for a duplicate rule name or a stale `version`, `NotFoundError` for a rule that does not exist.
+
+```python
+from ovh_dataplatform.errors import ConflictError
+from ovh_dataplatform.lakehouse import quality_rule as qr
+
+rule = qr.get_quality_rule(rule_id)
+try:
+    qr.update_quality_rule(rule_id, {"active": False, "version": rule["version"]})
+except ConflictError:
+    print("The rule changed since it was read")
+```
+
+The [quality rules guide](/guides/public-cloud/data-platform/developers-python-sdk-data-quality) covers every function.
+
+## Read the lineage of a table
+
+The lineage module of `ovh_dataplatform` also reads lineage. `get_table_lineage` returns the lineage graph of a table, as `nodes` and `edges`:
+
+```python
+from ovh_dataplatform.lakehouse.lineage import get_table_lineage
+
+
+def my_custom(event):
+    graph = get_table_lineage("orders")
+    print(len(graph["nodes"]), len(graph["edges"]))
+```
+
+To emit lineage from your code, see [Track data lineage](/guides/public-cloud/data-platform/developers-python-sdk-lineage).
+
+## Go further
+
+[[fragment:professional-services|en]]
+
+If you need support with your OVHcloud services, create a request in our [Help Centre](/links/support-contact).
+
+Join our [community of users](/links/community).
