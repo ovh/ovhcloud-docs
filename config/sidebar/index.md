@@ -2992,46 +2992,46 @@
         + [Fine-tune Anti-DDoS protection with the new profiling feature](bare-metal-cloud/dedicated-servers/anti-ddos-vac-profiling)
     + [OVHcloud Connect](products/network-ovhcloud-connect){landing=network/ovhcloud-connect/overview}
         + [Key Concepts](network-ovhcloud-connect-concepts)
-            + [Introduction](network/ovhcloud-connect/introduction)
-            + [Glossary](network/ovhcloud-connect/glossary)
-            + [Providers](network/ovhcloud-connect/providers)
-            + [PoPs and Regions](network/ovhcloud-connect/pops-regions)
-            + [Multi-AZ regions](network/ovhcloud-connect/multi-az)
-            + [Automate with API, CLI, and Terraform](network/ovhcloud-connect/automation)
-            + [Architectures](network/ovhcloud-connect/architecture-rules)
-            + [Service Level Agreements (SLAs)](network/ovhcloud-connect/slas)
-            + [Prerequisites & Limitations](network/ovhcloud-connect/limits)
-            + [Pricing & Billing](network/ovhcloud-connect/pricing-billing)
+            + [Introduction to OVHcloud Connect](network/ovhcloud-connect/introduction){label=Introduction}
+            + [OVHcloud Connect glossary](network/ovhcloud-connect/glossary){label=Glossary}
+            + [OVHcloud Connect providers](network/ovhcloud-connect/providers){label=Providers}
+            + [OVHcloud Connect PoPs and regions](network/ovhcloud-connect/pops-regions){label=PoPs and Regions}
+            + [OVHcloud Connect in Multi-AZ regions](network/ovhcloud-connect/multi-az){label=Multi-AZ regions}
+            + [Automate OVHcloud Connect with the API, CLI and Terraform](network/ovhcloud-connect/automation){label=Automate with API, CLI, and Terraform}
+            + [OVHcloud Connect architecture rules](network/ovhcloud-connect/architecture-rules){label=Architecture rules}
+            + [OVHcloud Connect Service Level Agreements (SLAs)](network/ovhcloud-connect/slas){label=Service Level Agreements (SLAs)}
+            + [OVHcloud Connect prerequisites and limitations](network/ovhcloud-connect/limits){label=Prerequisites & Limitations}
+            + [OVHcloud Connect pricing and billing](network/ovhcloud-connect/pricing-billing){label=Pricing & Billing}
         + [Getting started](network-ovhcloud-connect-getting-started)
-            + [Quick Start: Direct](network/ovhcloud-connect/quick-start-direct)
-            + [Quick Start: Provider](network/ovhcloud-connect/quick-start-provider)
-            + [Quick Start: Provider with Google Cloud](network/ovhcloud-connect/quick-start-google-cloud)
-            + [Quick Start: Edge](network/ovhcloud-connect/quick-start-edge)
+            + [Quick Start: OVHcloud Connect Direct](network/ovhcloud-connect/quick-start-direct){label=Quick Start: Direct}
+            + [Quick Start: OVHcloud Connect Provider](network/ovhcloud-connect/quick-start-provider){label=Quick Start: Provider}
+            + [Quick Start: OVHcloud Connect Provider with Google Cloud](network/ovhcloud-connect/quick-start-google-cloud){label=Quick Start: Provider with Google Cloud}
+            + [Quick Start: OVHcloud Connect Edge](network/ovhcloud-connect/quick-start-edge){label=Quick Start: Edge}
         + [Configuration](network-ovhcloud-connect-configuration)
             + [Order / Cancel](network-ovhcloud-connect-configuration-order-cancel)
                 + [Order OVHcloud Connect Direct](network/ovhcloud-connect/order-direct)
                 + [Order OVHcloud Connect Provider](network/ovhcloud-connect/order-provider)
                 + [Cancel OVHcloud Connect Direct](network/ovhcloud-connect/cancel-direct)
                 + [Cancel OVHcloud Connect Provider](network/ovhcloud-connect/cancel-provider)
-            + [Associate a vRack](network/ovhcloud-connect/associate-vrack)
-            + [Configure L2](network/ovhcloud-connect/configure-l2)
-            + [Configure L3 PoP](network/ovhcloud-connect/configure-l3-pop)
-            + [Configure L3 AZ](network/ovhcloud-connect/configure-l3-az)
-            + [Monitor a service](network/ovhcloud-connect/monitor)
-            + [Manage an incident](network/ovhcloud-connect/manage-incident)
-            + [Manage a cross-connect](network/ovhcloud-connect/cross-connect-loa)
-            + [Set up logs forwarding](network/ovhcloud-connect/logs-forwarding)
+            + [Associate a vRack with OVHcloud Connect](network/ovhcloud-connect/associate-vrack){label=Associate a vRack}
+            + [Configure OVHcloud Connect Layer 2](network/ovhcloud-connect/configure-l2){label=Configure L2}
+            + [Configure OVHcloud Connect Layer 3 in a PoP](network/ovhcloud-connect/configure-l3-pop){label=Configure L3 PoP}
+            + [Configure OVHcloud Connect Layer 3 in an AZ](network/ovhcloud-connect/configure-l3-az){label=Configure L3 AZ}
+            + [Monitor an OVHcloud Connect service](network/ovhcloud-connect/monitor){label=Monitor a service}
+            + [Manage an OVHcloud Connect incident](network/ovhcloud-connect/manage-incident){label=Manage an incident}
+            + [Manage an OVHcloud Connect cross-connect](network/ovhcloud-connect/cross-connect-loa){label=Manage a cross-connect}
+            + [Set up logs forwarding for OVHcloud Connect](network/ovhcloud-connect/logs-forwarding){label=Set up logs forwarding}
         + [Architectures](network-ovhcloud-connect-architectures)
             + [Direct / Provider](network-ovhcloud-connect-architectures-direct-provider)
-                + [Layer 2 extension](network/ovhcloud-connect/arch-l2)
-                + [Single connection](network/ovhcloud-connect/arch-l3-1-connection)
-                + [Redundant connection in one PoP](network/ovhcloud-connect/arch-l3-2-connections-1-pop)
-                + [High availability (2 PoPs)](network/ovhcloud-connect/arch-l3-2-connections-2-pops)
-                + [Maximum resilience (2 PoPs, 2 AZs)](network/ovhcloud-connect/arch-l3-4-connections-2-pops)
+                + [OVHcloud Connect architecture: Layer 2 extension](network/ovhcloud-connect/arch-l2){label=Layer 2 extension}
+                + [OVHcloud Connect architecture: single connection](network/ovhcloud-connect/arch-l3-1-connection){label=Single connection}
+                + [OVHcloud Connect architecture: redundant connection in one PoP](network/ovhcloud-connect/arch-l3-2-connections-1-pop){label=Redundant connection in one PoP}
+                + [OVHcloud Connect architecture: high availability (2 PoPs)](network/ovhcloud-connect/arch-l3-2-connections-2-pops){label=High availability (2 PoPs)}
+                + [OVHcloud Connect architecture: maximum resilience (2 PoPs, 2 AZs)](network/ovhcloud-connect/arch-l3-4-connections-2-pops){label=Maximum resilience (2 PoPs, 2 AZs)}
             + [Edge](network-ovhcloud-connect-architectures-edge)
-                + [Single link](network/ovhcloud-connect/arch-edge-single-link)
-        + [Troubleshooting](network/ovhcloud-connect/troubleshooting)
-        + [Frequently Asked Questions](network/ovhcloud-connect/faq)
+                + [OVHcloud Connect Edge architecture: single link](network/ovhcloud-connect/arch-edge-single-link){label=Single link}
+        + [OVHcloud Connect troubleshooting](network/ovhcloud-connect/troubleshooting){label=Troubleshooting}
+        + [OVHcloud Connect FAQ](network/ovhcloud-connect/faq){label=Frequently Asked Questions}
     + [SecNumCloud](network-secnumcloud-connectivity){landing=network/landing-page-secnumcloud-connectivity}
         + [Concepts overview](hosted-private-cloud/powered-by-vmware/snc-connectivity-concepts-overview)
         + [SPN Concept](hosted-private-cloud/powered-by-vmware/snc-connectivity-concepts-spn)
@@ -3147,7 +3147,7 @@
                 + [Managed Hosting for WordPress - Retrieving and analysing your logs](web-cloud/managed-hosting/wordpress-logs)
                 + [Managed Kubernetes Service Audit Logs Forwarding](public-cloud/containers-orchestration/managed-kubernetes/forwarding-audit-logs)
                 + [Pushing logs from OVHcloud KMS to Logs Data Platform](manage-and-operate/kms/logs)
-                + [OVHcloud Connect - Set up logs forwarding](network/ovhcloud-connect/logs-forwarding)
+                + [Set up logs forwarding for OVHcloud Connect](network/ovhcloud-connect/logs-forwarding)
                 + [OVHcloud Dedicated Servers Logs Forwarding](bare-metal-cloud/dedicated-servers/dedicated-servers-logs-to-customers)
             + [IAM](observability-logs-data-platform-iam)
                 + [IAM Presentation & FAQ](manage-and-operate/observability/logs-data-platform/iam-presentation-faq)
