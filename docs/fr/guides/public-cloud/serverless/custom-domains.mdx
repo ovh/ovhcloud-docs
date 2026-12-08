@@ -1,0 +1,198 @@
+---
+title: "Serverless - Ajouter un domaine personnalisé"
+description: "Servez un conteneur ou une fonction Serverless sur votre propre nom de domaine : ajout du domaine, création des enregistrements DNS et retrait"
+lastUpdated: 2026-12-08
+---
+
+import { Tab, Tabs } from '@rspress/core/theme';
+import Api from '@components/Api';
+
+## Objectif
+
+Chaque service répond sur une URL HTTPS attribuée par la plateforme. Ce guide explique comment le faire répondre aussi sur votre propre nom de domaine.
+
+[[fragment:serverless-alpha]]
+
+**Dans ce guide, vous apprendrez à :**
+
+- ajouter un domaine personnalisé à un service ;
+- créer les enregistrements DNS demandés par la plateforme ;
+- retirer un domaine personnalisé.
+
+## Prérequis
+
+- Un [projet Public Cloud](/guides/public-cloud/cross-functional/create-a-public-cloud-project).
+- Un service Serverless dont l'endpoint HTTPS est actif, par exemple celui créé dans le guide « [Serverless - Déployer votre premier conteneur](/guides/public-cloud/serverless/deploy-first-container) ».
+- Un nom de domaine dont vous pouvez modifier la zone DNS, chez OVHcloud ou chez un autre fournisseur.
+
+[[cpnav:publiccloud-serverless-console]]
+
+## En pratique
+
+Quand une étape peut aussi être réalisée avec l'API OVHcloud, elle est présentée dans deux onglets. Les onglets API utilisent les routes d'un conteneur : pour une fonction, remplacez `/serverless/container` par `/serverless/function`. Une mise à jour (`PUT`) remplace toute la spécification : elle envoie le `targetSpec` complet, avec le `checksum` de votre dernière lecture du service. Les corps donnés en exemple sont ceux d'un service qui ne déclare qu'une image : ajoutez-y les autres champs que votre service déclare. Les identifiants nécessaires, l'enveloppe d'un service, ses tâches et le checksum sont expliqués dans le guide « [Serverless - Premiers pas avec l'API](/guides/public-cloud/serverless/api-getting-started) ».
+
+### Ajouter le domaine <a name="add"></a>
+
+<Tabs>
+  <Tab label="Console OVHcloud">
+    1. Ouvrez le service, puis l'onglet <code className="action">Domaines</code>.
+    2. Saisissez le nom de domaine complet dans le champ de l'onglet, par exemple `api.example.com` : lettres minuscules, chiffres et tirets, 253 caractères au maximum.
+    3. Cliquez sur <code className="action">Ajouter un domaine</code>. Le domaine est ajouté immédiatement, sans autre confirmation.
+  </Tab>
+  <Tab label="API OVHcloud">
+    Les domaines personnalisés se déclarent dans `targetSpec.customDomains`, une liste de noms de domaine. Envoyez une mise à jour avec la liste complète :
+
+    <Api version="v2" section="/publicCloud" method="PUT" route={"/publicCloud/project/\{projectId\}/serverless/container/\{serviceId\}"} regions={['eu']} />
+
+    ```json
+    {
+      "checksum": "<checksum de votre dernière lecture>",
+      "targetSpec": {
+        "name": "my-api-k3x9q",
+        "template": {
+          "container": {
+            "image": "<image reference>"
+          }
+        },
+        "customDomains": ["api.example.com"]
+      }
+    }
+    ```
+
+    `currentState.domains` liste alors chaque domaine avec l'état de sa vérification et de son certificat.
+  </Tab>
+</Tabs>
+
+Un domaine personnalisé s'applique immédiatement : il ne crée aucune révision. Un domaine est utilisé par un seul service : le déclarer sur un second service est refusé avec `CustomDomainAlreadyUsed`. Un service a 5 domaines personnalisés au maximum par défaut : cette limite est un quota du projet.
+
+La plateforme vérifie le nom au moment où le domaine est déclaré :
+
+- il compte 253 caractères au maximum ;
+- il s'écrit en minuscules uniquement : un nom qui contient une majuscule est refusé, il n'est pas converti ;
+- c'est un nom d'hôte seul, avec au moins un point, sans schéma ni chemin ;
+- chaque label, la partie comprise entre deux points, est composé des lettres `a` à `z`, de chiffres et de tirets, sans tiret au début ni à la fin ;
+- un nom internationalisé se donne sous sa forme `xn--` ;
+- ce n'est ni un domaine de la plateforme ni l'un de ses sous-domaines ;
+- il n'est pas déjà déclaré : un domaine déjà déclaré est refusé.
+
+Chaque label doit aussi compter 63 caractères au maximum, ce qui est la limite du DNS. L'API ne le vérifie pas : un nom dont un label est plus long est accepté, mais il ne peut jamais être résolu.
+
+### Créer les enregistrements DNS <a name="dns"></a>
+
+Pour chaque domaine personnalisé, la plateforme demande deux enregistrements DNS :
+
+| Enregistrement | Nom | Pointe vers | Rôle |
+|---|---|---|---|
+| `A` | Le domaine lui-même, par exemple `api.example.com` | L'adresse d'entrée de la plateforme | Dirige le domaine vers votre service |
+| `CNAME` | `_acme-challenge.<domaine>`, par exemple `_acme-challenge.api.example.com` | Un nom que la plateforme fournit pour ce domaine | Permet à la plateforme d'émettre et de renouveler le certificat TLS du domaine |
+
+Recopiez les deux valeurs telles que la plateforme les donne.
+
+<Tabs>
+  <Tab label="Console OVHcloud">
+    Une fois le domaine ajouté, la console liste les enregistrements DNS à créer, chacun avec un bouton de copie.
+
+    1. Copiez chaque enregistrement depuis l'onglet <code className="action">Domaines</code>.
+    2. Créez-les dans la zone DNS de votre domaine. Pour un domaine géré chez OVHcloud, consultez le guide « [Éditer une zone DNS OVHcloud](/guides/web-cloud/domains/dns-zone-edit) ».
+    3. Attendez la propagation de la modification DNS, puis appelez votre service sur le domaine personnalisé :
+
+    ```bash
+    curl https://api.example.com/
+    ```
+  </Tab>
+  <Tab label="API OVHcloud">
+    Lisez le service :
+
+    <Api version="v2" section="/publicCloud" method="GET" route={"/publicCloud/project/\{projectId\}/serverless/container/\{serviceId\}"} regions={['eu']} />
+
+    Dans `currentState.domains`, chaque domaine porte `requiredRecords`, les deux enregistrements DNS à créer : l'enregistrement `A` qui dirige le domaine vers votre service (`purpose` `ROUTING`), et l'enregistrement `CNAME` qui permet à la plateforme d'émettre et de renouveler le certificat TLS du domaine (`purpose` `ACME_DELEGATION`). Chaque enregistrement a un `type`, un `name` et une `value`.
+
+    1. Créez chaque enregistrement dans la zone DNS de votre domaine, en recopiant sa `value` telle quelle. Pour un domaine géré chez OVHcloud, consultez le guide « [Éditer une zone DNS OVHcloud](/guides/web-cloud/domains/dns-zone-edit) ».
+    2. Attendez la propagation de la modification DNS. Relisez le service pour suivre le domaine : `verificationStatus` vaut d'abord `PENDING`, puis `VERIFIED` ou `FAILED`, et `tlsStatus` vaut d'abord `PROVISIONING`, puis `ACTIVE` ou `FAILED`.
+    3. Appelez votre service sur le domaine personnalisé :
+
+    ```bash
+    curl https://api.example.com/
+    ```
+  </Tab>
+</Tabs>
+
+Le certificat est géré par la plateforme : vous n'avez rien à importer ni à renouveler.
+
+:::info
+Le service continue de répondre sur son URL HTTPS d'origine. Un domaine personnalisé est une adresse supplémentaire, pas un remplacement.
+
+:::
+
+### Si l'endpoint HTTPS est retiré <a name="endpoint"></a>
+
+<Tabs>
+  <Tab label="Console OVHcloud">
+    Les domaines personnalisés dépendent de l'endpoint HTTPS du service. Si vous retirez l'endpoint depuis l'onglet <code className="action">Déclencheurs</code>, les domaines personnalisés cessent de répondre, et l'onglet <code className="action">Domaines</code> l'indique. Ils répondent de nouveau dès que l'endpoint est rajouté.
+  </Tab>
+  <Tab label="API OVHcloud">
+    Les domaines personnalisés dépendent de l'endpoint HTTPS du service, qui correspond à `targetSpec.endpoint.enabled`. Quand une mise à jour le passe à `false`, l'URL du service et ses domaines personnalisés répondent `404` :
+
+    <Api version="v2" section="/publicCloud" method="PUT" route={"/publicCloud/project/\{projectId\}/serverless/container/\{serviceId\}"} regions={['eu']} />
+
+    ```json
+    {
+      "checksum": "<checksum de votre dernière lecture>",
+      "targetSpec": {
+        "name": "my-api-k3x9q",
+        "template": {
+          "container": {
+            "image": "<image reference>"
+          }
+        },
+        "customDomains": ["api.example.com"],
+        "endpoint": {
+          "enabled": false
+        }
+      }
+    }
+    ```
+
+    Les domaines et leurs certificats sont conservés : ils répondent de nouveau dès qu'une mise à jour repasse `enabled` à `true`. Modifier l'endpoint ne crée aucune révision.
+  </Tab>
+</Tabs>
+
+### Retirer un domaine personnalisé <a name="remove"></a>
+
+<Tabs>
+  <Tab label="Console OVHcloud">
+    1. Dans l'onglet <code className="action">Domaines</code>, cliquez sur <code className="action">Retirer</code> sur le domaine.
+    2. Confirmez avec <code className="action">Retirer le domaine</code> : le service cesse de répondre sur ce domaine.
+    3. Supprimez de votre zone DNS les enregistrements que vous aviez créés pour lui.
+  </Tab>
+  <Tab label="API OVHcloud">
+    Envoyez une mise à jour dont la liste `customDomains` ne contient plus ce domaine, ici une liste vide :
+
+    <Api version="v2" section="/publicCloud" method="PUT" route={"/publicCloud/project/\{projectId\}/serverless/container/\{serviceId\}"} regions={['eu']} />
+
+    ```json
+    {
+      "checksum": "<checksum de votre dernière lecture>",
+      "targetSpec": {
+        "name": "my-api-k3x9q",
+        "template": {
+          "container": {
+            "image": "<image reference>"
+          }
+        },
+        "customDomains": []
+      }
+    }
+    ```
+
+    Le service cesse de répondre sur ce domaine. Supprimez ensuite de votre zone DNS les enregistrements que vous aviez créés pour lui.
+  </Tab>
+</Tabs>
+
+## Aller plus loin <a name="go-further"></a>
+
+[Serverless - Concepts clés](/guides/public-cloud/serverless/key-concepts)
+
+[Serverless - Limites connues](/guides/public-cloud/serverless/known-limits)
+
+Échangez avec notre [communauté d'utilisateurs](/links/community).
