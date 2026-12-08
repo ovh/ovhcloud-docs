@@ -26,7 +26,7 @@
 - **docs:** replace support-scope disclaimers in storage-and-backup (#1489)
 
 ### Documentation
-- EU: 45 guides across de, en, es, fr, it, pl, pt
+- EU: 171 guides across de, en, es, fr, it, pl, pt
 - US: 122 guides across en
 
 ## 2026.12.07
