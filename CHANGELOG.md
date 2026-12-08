@@ -20,6 +20,9 @@
 - **us:** restore the Control Panel steps in the VPS cancellation guide
 - **us:** clean up Console Access blocks and meta descriptions in the VPS guides
 
+#### All regions
+- **deps:** refresh @ts-morph/common to 0.29.1 in the lockfile
+
 ### Maintenance
 
 #### EU
