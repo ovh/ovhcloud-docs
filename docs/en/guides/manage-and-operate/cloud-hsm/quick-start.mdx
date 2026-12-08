@@ -20,7 +20,7 @@ To understand how clusters, partitions and endpoints work before you start, read
 - An OVHcloud account registered for the Cloud HSM beta.
 - Access to the OVHcloud Console and to the OVHcloud API v2. See [First steps with the OVHcloud APIs](/guides/manage-and-operate/api/first-steps).
 - A machine running Linux on amd64 (x86_64) or arm64 (aarch64), with glibc 2.28 or later (for example RHEL 8, Debian 10, Ubuntu 20.04 or later). A Linux container or virtual machine is also suitable.
-- Outbound connections allowed from this machine to the Internet on TCP port **5697**.
+- Outbound connections allowed from this machine to the Internet on TCP port 5697.
 - On this machine, `openssl` and `pkcs11-tool`, from the OpenSC project, version 0.22 or later. For example: `sudo apt install opensc` (Debian, Ubuntu) or `sudo dnf install opensc` (RHEL).
 
 [[cpnav:security-cloud-hsm-console]]
@@ -97,15 +97,17 @@ openssl s_client -connect <endpoint>:5697 -alpn h2 -verify_return_error -brief <
 Your application authenticates to Cloud HSM with an OVHcloud IAM token. Use one of the following:
 
 - a **Personal Access Token (PAT)** of an IAM local user: see [How to configure a Personal Access Token (PAT)](/guides/manage-and-operate/iam/configure-personal-access-token-pat);
-- an **OAuth2 access token** obtained with a **service account**: see [How to use service accounts to connect to OVHcloud APIs](/guides/account-and-service-management/account-information/authenticate-api-with-service-account). This token expires: for a long-running application, see the "[Step 3: Giving your application an IAM token](/guides/manage-and-operate/cloud-hsm/pkcs11-driver#step-3-giving-your-application-an-iam-token)" section of the driver guide.
+- an **OAuth2 access token** obtained with a **service account**: see [How to use service accounts to connect to OVHcloud APIs](/guides/account-and-service-management/account-information/authenticate-api-with-service-account). This token expires: for a long-running application, see the "[Step 3: Giving your application an IAM token](/guides/manage-and-operate/cloud-hsm/pkcs11-driver#step-3-giving-your-application-an-iam-token)" section of the "Installing and configuring the Cloud HSM PKCS#11 driver" guide.
 
-The administrator of the OVHcloud account holds every right on its clusters. Any other identity needs an IAM policy on your cluster. To run steps 6 and 7 of this guide, the identity needs the actions `cloudHSM:pkcs11:read`, `cloudHSM:pkcs11:create`, `cloudHSM:pkcs11:sign`, `cloudHSM:pkcs11:verify` and `cloudHSM:pkcs11:delete`. See the "[Step 2: Authorising your application in OVHcloud IAM](/guides/manage-and-operate/cloud-hsm/pkcs11-driver#step-2-authorising-your-application-in-ovhcloud-iam)" section of the driver guide for an example policy.
+The administrator of the OVHcloud account holds every right on its clusters. Any other identity needs an IAM policy on your cluster. To run steps 6 and 7 of this guide, the identity needs the actions `cloudHSM:pkcs11:read`, `cloudHSM:pkcs11:create`, `cloudHSM:pkcs11:sign`, `cloudHSM:pkcs11:verify` and `cloudHSM:pkcs11:delete`. See the "[Step 2: Authorising your application in OVHcloud IAM](/guides/manage-and-operate/cloud-hsm/pkcs11-driver#step-2-authorising-your-application-in-ovhcloud-iam)" section of the "Installing and configuring the Cloud HSM PKCS#11 driver" guide for an example policy.
 
 ### Step 5: Installing and configuring the PKCS#11 driver
 
 During the beta, the OVHcloud PKCS#11 driver is provided directly to the participants. Copy the library that matches the architecture of your machine, for example to `/usr/local/lib/libovhcloud_pkcs11_driver.so`.
 
-For a first test, configure the driver with environment variables, using the values retrieved in step 2:
+For a first test, configure the driver with environment variables. This configuration uses a single endpoint, without failover: use it for testing only. For any other use, configure the driver with a configuration file that lists every endpoint of your cluster: see the "[Step 4: Configuring the driver](/guides/manage-and-operate/cloud-hsm/pkcs11-driver#step-4-configuring-the-driver)" section of the "Installing and configuring the Cloud HSM PKCS#11 driver" guide.
+
+Use the values retrieved in step 2:
 
 ```bash
 export PKCS11_HSMGW_ENDPOINT="<endpoint>:5697"
@@ -115,8 +117,6 @@ read -rs PKCS11_HSMGW_TOKEN && export PKCS11_HSMGW_TOKEN
 ```
 
 With `PKCS11_HSMGW_TOKEN` set, the driver logs in with this token when your application logs in without a PIN. Your token therefore never appears on a command line, in the list of processes or in your shell history.
-
-This configuration uses a single endpoint, without failover: use it for testing only. For any other use, configure the driver with a configuration file that lists every endpoint of your cluster: see the "[Step 4: Configuring the driver](/guides/manage-and-operate/cloud-hsm/pkcs11-driver#step-4-configuring-the-driver)" section of the driver guide.
 
 ### Step 6: Running your first operations
 
@@ -171,11 +171,18 @@ pkcs11-tool --module "$MODULE" --login --delete-object --type privkey --id 01
 pkcs11-tool --module "$MODULE" --login --delete-object --type pubkey --id 01
 ```
 
-The deletion is immediate on the endpoint that served the request. The other endpoints of your cluster can still serve the key for about 30 seconds.
+The deletion is immediate on the endpoint that served the request. The other endpoints of your cluster can still serve the key for about 30 seconds.
 
 ### Step 8: Restricting access by IP address
 
-This step is optional. By default, your cluster accepts connections from any IP address, and every request must still carry a valid IAM token. To accept connections only from your own networks, define an IP allowlist with the following API call:
+This step is optional. By default, your cluster accepts connections from any IP address, and every request must still carry a valid IAM token.
+
+:::warning
+Allow the public address from which your machines reach the Internet. If they go through a NAT gateway, this is the address of the gateway. Otherwise, your application will be refused as soon as the allowlist applies.
+
+:::
+
+To accept connections only from your own networks, define an IP allowlist with the following API call:
 
 <Api version="v2" section="/cloudHSM" method="PUT" route={"/cloudHSM/resource/{cloudHSMId}"} />
 
@@ -193,13 +200,8 @@ This step is optional. By default, your cluster accepts connections from any IP 
 
 - The list holds up to 100 ranges, and replaces the previous one entirely: to add a range, send the current ranges along with the new one.
 - Pass the `checksum` returned by your last `GET`. If the cluster was changed in the meantime, the request is refused with an HTTP 412 error: retrieve the cluster again and retry.
-- The cluster must have the status `READY`. The new list applies within 30 seconds, including to open connections.
+- The cluster must have the status `READY`. The new list applies within 30 seconds, including to open connections.
 - An empty list (`"ipAllowlist": []`) allows any address again.
-
-:::warning
-Allow the public address from which your machines reach the Internet. If they go through a NAT gateway, this is the address of the gateway. Otherwise, your application will be refused as soon as the allowlist applies.
-
-:::
 
 ## Go further
 
