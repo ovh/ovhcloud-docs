@@ -2027,7 +2027,6 @@
                     + [Connect to a bucket](public-cloud/data-platform/developers-python-sdk-connect-bucket){label=Connect to a bucket}
                     + [PySpark support](public-cloud/data-platform/developers-python-sdk-connect-spark){label=PySpark Support}
                     + [SDK reference: connect and bulk_insert](public-cloud/data-platform/developers-python-sdk-reference)
-                    + [Migrate from forepaas to ovh_dataplatform in Data Platform](public-cloud/data-platform/developers-python-sdk-migrate-v2){label=Migrate from forepaas to ovh_dataplatform}
                 + [Advanced](public-cloud-data-platform-advanced)
                     + [Use environment variables](public-cloud/data-platform/developers-python-sdk-use-environment-variables){label=Use environment variables}
                     + [Use segmentation in a Custom action](public-cloud/data-platform/developers-python-sdk-segmentation){label=Use segmentation in a Custom action}
