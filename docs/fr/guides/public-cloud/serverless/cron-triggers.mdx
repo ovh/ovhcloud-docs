@@ -1,0 +1,244 @@
+---
+title: "Serverless - Planifier un service avec un déclencheur cron"
+description: "Exécutez un conteneur ou une fonction Serverless selon une planification avec un déclencheur cron : syntaxe, fuseau horaire, requête envoyée, tentatives et historique"
+lastUpdated: 2026-12-08
+---
+
+import { Tab, Tabs } from '@rspress/core/theme';
+import Api from '@components/Api';
+
+## Objectif
+
+Un déclencheur cron envoie une requête à votre service selon une planification. Ce guide explique comment en créer un, comment écrire sa planification et comment lire ses exécutions.
+
+[[fragment:serverless-alpha]]
+
+**Dans ce guide, vous apprendrez à :**
+
+- ajouter un déclencheur cron à un service ;
+- écrire une planification et choisir son fuseau horaire ;
+- régler la requête envoyée à chaque exécution ;
+- mettre un déclencheur en pause et le reprendre ;
+- lancer le déclencheur à la demande et lire son historique.
+
+## Prérequis
+
+- Un [projet Public Cloud](/guides/public-cloud/cross-functional/create-a-public-cloud-project).
+- Un service Serverless, par exemple celui créé dans le guide « [Serverless - Déployer votre premier conteneur](/guides/public-cloud/serverless/deploy-first-container) ».
+
+[[cpnav:publiccloud-serverless-console]]
+
+## En pratique
+
+Quand une étape peut aussi être réalisée avec l'API OVHcloud, elle est présentée dans deux onglets. Les onglets API utilisent les routes d'un conteneur : pour une fonction, remplacez `/serverless/container` par `/serverless/function`. Les identifiants nécessaires, l'enveloppe d'un service et ses tâches sont expliqués dans le guide « [Serverless - Premiers pas avec l'API](/guides/public-cloud/serverless/api-getting-started) ».
+
+### Ajouter un déclencheur cron <a name="add"></a>
+
+<Tabs>
+  <Tab label="Console OVHcloud">
+    1. Ouvrez le service, puis l'onglet <code className="action">Déclencheurs</code>.
+    2. Dans **Ajouter un déclencheur**, sélectionnez <code className="action">Planifié (cron)</code>.
+    3. Saisissez un **nom** pour le déclencheur : lettres minuscules, chiffres et tirets, 63 caractères au maximum, unique dans le service.
+    4. Saisissez la **planification** (voir ci-dessous). La console la restitue en toutes lettres, par exemple « At 04:05 », pour vous permettre de la vérifier.
+    5. Choisissez un **fuseau horaire** si la planification doit suivre une heure locale. Sans fuseau, la planification est lue en UTC.
+    6. Ajustez la requête si nécessaire (reportez-vous à la section « [Régler la requête](#request) »), puis ajoutez le déclencheur.
+  </Tab>
+  <Tab label="API OVHcloud">
+    Créez le déclencheur sur le service :
+
+    <Api version="v2" section="/publicCloud" method="POST" route={"/publicCloud/project/\{projectId\}/serverless/container/\{serviceId\}/trigger"} regions={['eu']} />
+
+    ```json
+    {
+      "targetSpec": {
+        "name": "nightly-report",
+        "sourceType": "CRON",
+        "schedule": "5 4 * * *",
+        "timezone": "Europe/Paris",
+        "http": {
+          "method": "POST",
+          "path": "/reports/nightly"
+        }
+      }
+    }
+    ```
+
+    - `name` : lettres minuscules, chiffres et tirets, 63 caractères au plus, unique dans le service.
+    - `sourceType` vaut `CRON`, et ne peut pas être modifié par la suite.
+    - `schedule` est l'expression cron (reportez-vous à la section « [Écrire la planification](#schedule) »). Ce champ est obligatoire pour un déclencheur cron.
+    - `timezone` est facultatif : un nom de fuseau horaire IANA, comme `Europe/Paris`. Sans lui, la planification est lue en UTC.
+    - `http` est facultatif : sans lui, la requête est un `POST` sur `/`. Quand il est présent, `method` et `path` y sont obligatoires, et il accepte aussi un `body` et des `headers` (reportez-vous à la section « [Régler la requête](#request) »).
+    - `retryPolicy` est facultatif : `maxRetries` et `backoffSeconds` (reportez-vous à la section « [Tentatives](#retries) »).
+    - `overlapPolicy` est facultatif : `SKIP` ou `ALLOW` (reportez-vous à la section « [Exécutions qui se chevauchent](#overlap) »).
+    - `paused` est facultatif : `true` empêche le déclencheur de s'exécuter (reportez-vous à la section « [Mettre un déclencheur en pause](#pause) »).
+
+    La réponse contient le déclencheur : notez son `id`, qui est le `triggerId` des routes suivantes. Lisez-le jusqu'à ce que son `resourceStatus` vaille `READY` : `currentState.status` indique alors s'il est `ACTIVE`, `PAUSED` ou `FAILED`.
+
+    <Api version="v2" section="/publicCloud" method="GET" route={"/publicCloud/project/\{projectId\}/serverless/container/\{serviceId\}/trigger/\{triggerId\}"} regions={['eu']} />
+
+    Pour modifier un déclencheur par la suite, envoyez tout son `targetSpec`, sans `sourceType`, avec le `checksum` de votre dernière lecture du déclencheur :
+
+    <Api version="v2" section="/publicCloud" method="PUT" route={"/publicCloud/project/\{projectId\}/serverless/container/\{serviceId\}/trigger/\{triggerId\}"} regions={['eu']} />
+  </Tab>
+</Tabs>
+
+Un déclencheur s'applique immédiatement : il ne crée aucune révision. Vous pouvez aussi ajouter des déclencheurs cron dans la section **Déclencheurs** à la création du service. Un service a 10 déclencheurs au maximum : un déclencheur de plus est refusé.
+
+:::info
+Un déclencheur cron fonctionne même quand l'endpoint HTTPS du service est retiré : la plateforme joint le service par une route interne. Vous pouvez donc exécuter une tâche planifiée qui n'est pas exposée sur Internet.
+
+:::
+
+### Écrire la planification <a name="schedule"></a>
+
+Une planification est une expression cron de 5 champs :
+
+| Champ | Valeurs |
+|---|---|
+| Minute | 0 à 59 |
+| Heure | 0 à 23 |
+| Jour du mois | 1 à 31 |
+| Mois | 1 à 12, ou `JAN` à `DEC` |
+| Jour de la semaine | 0 à 6 où 0 correspond au dimanche, ou `SUN` à `SAT` |
+
+Chaque champ accepte `*` (toute valeur), une liste (`1,15`), un intervalle (`1-5`, ou `MON-FRI` avec les noms de jours) et un pas (`*/10`). Les noms de mois et de jours ne sont pas sensibles à la casse : `JAN`, `Mon` et `mon` sont tous acceptés. Le caractère `?` est accepté lui aussi. Une expression de 6 champs est aussi acceptée, avec les secondes en premier.
+
+| Planification | Exécution |
+|---|---|
+| `0 */6 * * *` | Toutes les 6 heures, à l'heure pile |
+| `5 4 * * *` | Tous les jours à 04:05 |
+| `0 9 * * 1-5` | À 09:00 du lundi au vendredi |
+| `0 9 * * MON-FRI` | La même planification, écrite avec les noms de jours |
+| `*/15 9-17 * * 1-5` | Toutes les 15 minutes de 09:00 à 17:45, du lundi au vendredi |
+| `*/15 * * * *` | Toutes les 15 minutes |
+| `0 */10 * * * *` | Toutes les 10 minutes à la seconde 0, écrite avec 6 champs |
+| `@daily` | Tous les jours à minuit |
+| `@every 30m` | Toutes les 30 minutes, à compter du moment où le déclencheur est armé |
+
+Les descripteurs `@yearly`, `@annually`, `@monthly`, `@weekly`, `@daily`, `@midnight`, `@hourly` et `@every <durée>` sont acceptés, en minuscules uniquement : un descripteur écrit en majuscules ou en casse mixte, comme `@DAILY`, est refusé. Une durée utilise les unités `h`, `m` et `s`, seules ou combinées (`@every 90s`, `@every 1h30m`), en minuscules uniquement elles aussi : `@every 5M` est refusé.
+
+Non pris en charge : `L`, `W`, `#`, un champ année (une expression a 5 ou 6 champs), la valeur `7` pour le dimanche et un préfixe `TZ=` ou `CRON_TZ=` (utilisez le champ fuseau horaire). Une valeur hors des bornes de son champ, comme `61` dans le champ minute, est refusée. Une expression qui ne correspond à aucune date, comme `0 0 31 2 *`, est refusée.
+
+Quand une planification est refusée, l'erreur indique ce qui ne va pas dans l'expression.
+
+:::warning
+Chaque exécution est une requête envoyée à votre service. La console vous avertit quand une planification s'exécute toutes les minutes ou plus souvent.
+
+:::
+
+### Choisir un fuseau horaire <a name="timezone"></a>
+
+Le fuseau horaire est un nom IANA, comme `Europe/Paris`. Il se donne dans son propre champ, pas dans la planification, et un nom que la plateforme ne connaît pas est refusé. Sans fuseau horaire, la planification est lue en UTC.
+
+Avec un fuseau horaire, une exécution se déclenche à l'heure locale de ce fuseau et suit ses changements d'heure :
+
+- au passage à l'heure d'été, une exécution prévue pendant l'heure qui n'existe pas est sautée ce jour-là ;
+- au passage à l'heure d'hiver, une exécution prévue pendant l'heure qui se répète a lieu deux fois.
+
+Pour éviter ces deux cas, laissez le fuseau horaire vide et écrivez la planification en UTC.
+
+### Régler la requête <a name="request"></a>
+
+À chaque exécution, la plateforme envoie une requête HTTP à votre service. Par défaut, il s'agit d'un `POST` sur `/`. Vous pouvez régler :
+
+- la **méthode** : `GET`, `POST`, `PUT`, `PATCH` ou `DELETE` ;
+- le **chemin**, commençant par `/`, 256 caractères au maximum. L'API accepte une chaîne de requête (`/run?mode=full`) ; le formulaire de la console la refuse, réglez donc un tel chemin avec l'API ;
+- un **corps** facultatif, en JSON ou en texte, 64 KiB au maximum ;
+- jusqu'à 20 **en-têtes**. Certains noms sont fixés par la plateforme et refusés. Un en-tête qui porte un identifiant d'accès, comme `Authorization`, est refusé lui aussi, car les en-têtes sont stockés en clair : transmettez un identifiant d'accès par un secret du service.
+
+La requête envoyée selon la planification porte aussi des en-têtes ajoutés par la plateforme : les en-têtes CloudEvents `ce-id`, `ce-source`, `ce-specversion`, `ce-time` et `ce-type`, l'en-tête `x-ovhcloud-trigger-origin` et un en-tête de signature, `x-ovhcloud-signature`.
+
+Vous ne pouvez pas encore vérifier la signature portée par `x-ovhcloud-signature` : la méthode de vérification sera publiée ultérieurement.
+
+Votre service traite cette requête comme n'importe quelle autre : il répond avec un statut `2xx` ou `3xx` quand le traitement a réussi.
+
+### Tentatives <a name="retries"></a>
+
+Une exécution dont la requête n'a pas atteint votre service, ou n'en a reçu aucune réponse, est retentée : par défaut, la plateforme fait 4 tentatives au total, espacées de 10 secondes. Vous pouvez régler le nombre de nouvelles tentatives de 0 à 5 et l'attente entre elles de 1 à 60 secondes.
+
+Une erreur renvoyée par votre application (un statut `4xx` ou `5xx`) n'est pas retentée, pas plus qu'une exécution lancée à la demande depuis la console ou l'API.
+
+Faites en sorte que le traitement d'une requête planifiée puisse être répété sans risque, puisqu'une exécution peut être tentée plusieurs fois.
+
+### Exécutions qui se chevauchent <a name="overlap"></a>
+
+Par défaut, une exécution planifiée n'est pas envoyée tant que l'exécution précédente du même déclencheur est encore en cours : elle est enregistrée comme **Ignorée**. Pour laisser les exécutions d'un déclencheur se chevaucher, changez sa politique de chevauchement : dans l'API, `overlapPolicy` prend `SKIP`, la valeur par défaut, ou `ALLOW`. Dans la console, le formulaire d'un déclencheur porte le même choix sous **Exécutions qui se chevauchent** : **Ignorer si l'exécution précédente est encore en cours**, ou **Autoriser le chevauchement des exécutions**.
+
+### Mettre un déclencheur en pause <a name="pause"></a>
+
+Un déclencheur en pause conserve sa planification et ses réglages, et n'envoie aucune requête : son statut est `PAUSED`. Il s'exécute de nouveau selon sa planification dès qu'il est repris. La mise en pause d'un déclencheur s'applique immédiatement et ne crée aucune révision.
+
+La console n'a pas encore de commande pour mettre un déclencheur en pause. Avec l'API OVHcloud, envoyez une mise à jour du déclencheur avec `paused` à `true`, puis à `false` pour le reprendre :
+
+<Api version="v2" section="/publicCloud" method="PUT" route={"/publicCloud/project/\{projectId\}/serverless/container/\{serviceId\}/trigger/\{triggerId\}"} regions={['eu']} />
+
+```json
+{
+  "checksum": "<checksum de votre dernière lecture>",
+  "targetSpec": {
+    "name": "nightly-report",
+    "schedule": "5 4 * * *",
+    "timezone": "Europe/Paris",
+    "http": {
+      "method": "POST",
+      "path": "/reports/nightly"
+    },
+    "paused": true
+  }
+}
+```
+
+Le `currentState.status` du déclencheur vaut alors `PAUSED`.
+
+### Lancer à la demande et lire l'historique <a name="runs"></a>
+
+<Tabs>
+  <Tab label="Console OVHcloud">
+    Dans l'onglet <code className="action">Déclencheurs</code>, chaque déclencheur est une ligne de la carte **Déclencheurs actifs**. Le bouton de lecture de la ligne, nommé **Exécuter** suivi du nom du déclencheur et de **maintenant**, envoie la requête immédiatement, hors planification. C'est le moyen le plus rapide de tester un nouveau déclencheur.
+  </Tab>
+  <Tab label="API OVHcloud">
+    Lancez le déclencheur une fois, hors planification :
+
+    <Api version="v2" section="/publicCloud" method="POST" route={"/publicCloud/project/\{projectId\}/serverless/container/\{serviceId\}/trigger/\{triggerId\}/run"} regions={['eu']} />
+
+    L'appel ne prend aucun corps. Sa réponse contient soit ce que le service a répondu (`status`, `headers` et `body`), soit, quand son `mode` vaut `DISPATCHER`, le `deliveryId` d'une exécution dont le résultat est enregistré dans l'historique.
+
+    Les exécutions les plus récentes se lisent dans `currentState.recentRuns` du déclencheur, de la plus récente à la plus ancienne, chacune avec son `status` : `SUCCEEDED`, `FAILED`, `TIMED_OUT`, `SKIPPED`, `MISSED` ou `RUNNING`, les résultats du tableau ci-dessous.
+
+    <Api version="v2" section="/publicCloud" method="GET" route={"/publicCloud/project/\{projectId\}/serverless/container/\{serviceId\}/trigger/\{triggerId\}"} regions={['eu']} />
+  </Tab>
+</Tabs>
+
+Dans la console, le détail de la ligne liste les dernières exécutions du déclencheur avec leur résultat :
+
+| Résultat | Signification |
+|---|---|
+| **Réussie** | Le service a répondu avec un statut `2xx` ou `3xx` |
+| **En échec** | Le service a répondu par une erreur, ou n'a pas pu être joint et les tentatives sont épuisées |
+| **Délai dépassé** | Le service n'a pas répondu dans son délai d'expiration des requêtes |
+| **Ignorée** | L'exécution n'a pas été envoyée, parce que la précédente était encore en cours ou que le service est désactivé |
+| **Manquée** | La plateforme n'a pas pu envoyer l'exécution à son heure. Une exécution manquée n'est pas envoyée plus tard |
+| **En cours d'exécution** | L'exécution est en cours |
+
+Pour analyser une exécution en échec, lisez les logs du service au moment de l'exécution : consultez le guide « [Serverless - Lire les logs et les métriques](/guides/public-cloud/serverless/logs-metrics) ».
+
+### Supprimer un déclencheur cron <a name="delete"></a>
+
+<Tabs>
+  <Tab label="Console OVHcloud">
+    Sur la ligne du déclencheur, cliquez sur le bouton de suppression (l'icône de corbeille), puis confirmez avec <code className="action">Supprimer le déclencheur</code>. Le service cesse de s'exécuter selon cette planification.
+  </Tab>
+  <Tab label="API OVHcloud">
+    <Api version="v2" section="/publicCloud" method="DELETE" route={"/publicCloud/project/\{projectId\}/serverless/container/\{serviceId\}/trigger/\{triggerId\}"} regions={['eu']} />
+
+    Le déclencheur affiche `DELETING` jusqu'à ce qu'il soit retiré, et le service cesse de s'exécuter selon cette planification.
+  </Tab>
+</Tabs>
+
+## Aller plus loin <a name="go-further"></a>
+
+[Serverless - Concepts clés](/guides/public-cloud/serverless/key-concepts)
+
+[Serverless - Limites connues](/guides/public-cloud/serverless/known-limits)
+
+Échangez avec notre [communauté d'utilisateurs](/links/community).
