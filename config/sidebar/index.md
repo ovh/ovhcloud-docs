@@ -849,7 +849,7 @@
                 + [How to prevent your emails from being marked as spam](bare-metal-cloud/dedicated-servers/mail-sending-optimization)
         + [Reserved Capacity](products/public-cloud-compute-reserved-capacity)
             + [Getting started](public-cloud-compute-reserved-capacity-getting-started)
-                + [Create and manage a Compute Reserved Capacity](public-cloud/compute/compute-reserved-capacity)
+                + [Create and manage a Reserved Capacity](public-cloud/compute/compute-reserved-capacity)
         + [Snapshot](products/public-cloud-compute-snapshot)
             + [Configuration](public-cloud-compute-snapshot-configuration)
                 + [Backing up an instance](public-cloud/compute/save-an-instance)
