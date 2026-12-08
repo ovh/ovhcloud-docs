@@ -1,5 +1,37 @@
 # Changelog
 
+## 2026.12.07.1
+
+### Features
+
+#### US
+- **us:** make the VPS secondary DNS guide API-only
+- **us:** align the dedicated server guides and rewrite the rest for the Console
+- **us:** move the dedicated server guides to the OVHcloud Console
+- **us:** move the VPS guides to the OVHcloud Console
+
+### Fixes
+
+#### US
+- **us:** correct two API routes and the OLA mode names
+- **us:** finish the dedicated server leftovers and keep the PR to Bare Metal Cloud
+- **us:** correct the remaining dedicated server guide defects
+- **us:** settle the dedicated server US and WW differences
+- **us:** restore the Control Panel steps in the VPS cancellation guide
+- **us:** clean up Console Access blocks and meta descriptions in the VPS guides
+
+#### All regions
+- **deps:** refresh @ts-morph/common to 0.29.1 in the lockfile
+
+### Maintenance
+
+#### EU
+- **docs:** replace support-scope disclaimers in storage-and-backup (#1489)
+
+### Documentation
+- EU: 173 guides across de, en, es, fr, it, pl, pt
+- US: 122 guides across en
+
 ## 2026.12.07
 
 ### Fixes
