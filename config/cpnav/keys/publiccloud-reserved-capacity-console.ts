@@ -2,16 +2,15 @@ import type { CpNavKey } from '../types';
 
 // Console (v8) destination for Reserved Capacity (Compute > Reserved Capacity in the project sidebar).
 // Like the other Public Cloud Console keys it lands on the project list, and the crumbs name the
-// entry in the project sidebar. Labels read from the Manager v8 sandbox on 2026-11-13 (EN UI only):
-// "Compute" and "Reserved Capacity" — kept identical in every locale, as "Compute" / "Instances"
-// are in publiccloud-instances-console.
-// TODO: confirm the per-locale "Reserved Capacity" label once the Console translations ship.
+// entry in the project sidebar: the Compute group (pci-sidebar.group.compute._self) and Reserved
+// Capacity (pci-sidebar.group.compute.reservedCapacity), the same in every locale, as "Compute" /
+// "Instances" are in publiccloud-instances-console.
 export const publiccloudReservedCapacityConsole: CpNavKey = {
   universe: 'public-cloud',
   console: true,
   locations: [
     {
-      route: '/beta/#/public-cloud/project',
+      route: '/#/public-cloud/project',
       text: {
         en: {
           product: 'Projects',
