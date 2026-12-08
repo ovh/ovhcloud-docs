@@ -7,6 +7,7 @@ import {
   useEffect,
   useState,
 } from 'react';
+import { underNumber } from './markdown';
 import { shadePath, toZones, zoneStyle } from './zones';
 import './UiSteps.css';
 
@@ -83,7 +84,15 @@ export function UiStep({
   children,
 }: UiStepProps) {
   // `.md` export: the text says the step; a frame is nothing to read.
-  if (process.env.__SSR_MD__) return <>{children}</>;
+  if (process.env.__SSR_MD__) {
+    return (
+      <>
+        {Children.map(children, (child) =>
+          typeof child === 'string' ? underNumber(child) : child,
+        )}
+      </>
+    );
+  }
 
   const boxes = toZones(zones);
   const shade = shadePath(boxes);
@@ -126,8 +135,8 @@ export function UiStep({
  * from a tour captured with the tools repo's `scripts/visuals`, whose `place`
  * command prints this block.
  *
- * Until the page runs its scripts, in print and in the `.md` export, every
- * step is on the page, one after the other.
+ * Until the page runs its scripts, and in print, every step is on the page,
+ * one after the other. The `.md` export numbers the steps' texts.
  *
  * Usage:
  *   <UiSteps>
@@ -147,7 +156,20 @@ export function UiSteps({ children }: { children: ReactNode }) {
   // MDX hands over blank strings between the steps: keep the elements.
   const steps = Children.toArray(children).filter(isValidElement);
 
-  if (process.env.__SSR_MD__) return <>{steps}</>;
+  // `.md` export: one numbered paragraph per step.
+  if (process.env.__SSR_MD__) {
+    return (
+      <>
+        {steps.map((step, i) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: fixed, ordered steps
+          <p key={i}>
+            {`${i + 1}. `}
+            {step}
+          </p>
+        ))}
+      </>
+    );
+  }
 
   const t = STRINGS[(lang as Lang) in STRINGS ? (lang as Lang) : 'en'];
   const total = steps.length;
