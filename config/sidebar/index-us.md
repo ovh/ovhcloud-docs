@@ -731,7 +731,7 @@
             + [How to create a Public Cloud instance and connect to it](public-cloud/compute/getting-started)
             + [Managing your Public Cloud instances](public-cloud/compute/first-steps-with-public-cloud-instance)
             + [How to start a Public Cloud instance on a bootable volume](public-cloud/compute/start-instance-on-attached-volume)
-            + [Shelve or pause an instance](public-cloud/compute/suspend-or-pause-an-instance)
+            + [Manage instance states (stop, shelve, pause)](public-cloud/compute/suspend-or-pause-an-instance)
             + [Activate a Windows License for an Instance in Private Mode](public-cloud/compute/activate-windows-license-private-mode)
         + [Configuration](public-cloud-compute-configuration)
             + [Project management](public-cloud-compute-configuration-project-management)
