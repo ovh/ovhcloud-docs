@@ -1,7 +1,7 @@
 ---
 title: Getting started with Cloud HSM
 description: Get an OVHcloud Cloud HSM cluster, retrieve its endpoints, authenticate with IAM and run a cryptographic operation via the PKCS#11 driver
-lastUpdated: 2026-12-03
+lastUpdated: 2026-12-08
 ---
 
 import { Tab, Tabs } from '@rspress/core/theme';
@@ -14,6 +14,14 @@ import Api from '@components/Api';
 **This guide shows you how to get a Cloud HSM cluster, give your application access to it, and run a first cryptographic operation through the OVHcloud PKCS#11 driver.**
 
 To understand how clusters, partitions and endpoints work before you start, read [Cloud HSM - Architecture and high availability](/guides/manage-and-operate/cloud-hsm/architecture).
+
+## Requirements
+
+- An OVHcloud account registered for the Cloud HSM beta.
+- Access to the OVHcloud Console and to the OVHcloud API v2. See [First steps with the OVHcloud APIs](/guides/manage-and-operate/api/first-steps).
+- A machine running Linux on amd64 (x86_64) or arm64 (aarch64), with glibc 2.28 or later (for example RHEL 8, Debian 10, Ubuntu 20.04 or later). A Linux container or virtual machine is also suitable.
+- Outbound connections allowed from this machine to the Internet on TCP port 5697.
+- On this machine, `openssl` and `pkcs11-tool`, from the OpenSC project, version 0.22 or later. For example: `sudo apt install opensc` (Debian, Ubuntu) or `sudo dnf install opensc` (RHEL).
 
 [[cpnav:security-cloud-hsm-console]]
 
@@ -35,7 +43,7 @@ Your application needs two pieces of information about your cluster:
 <Tabs>
 <Tab label="OVHcloud Console">
 
-In the list of your Cloud HSM clusters, click your cluster. The **ID** of the cluster is displayed in **Cluster details**. The **Resource map** shows the cluster and its partitions, with the endpoint of each partition. Copy the ID and the endpoints you need.
+The **ID** of the cluster is displayed in **Cluster details**. The **Resource map** shows the cluster and its partitions, with the endpoint of each partition. Copy the ID and the endpoints.
 
 </Tab>
 <Tab label="OVHcloud API">
@@ -72,9 +80,109 @@ The response contains the ID of the cluster (`id`), its IAM URN (`iam.urn`) and,
 
 This example shows a cluster in a 3-AZ region: each partition gives its availability zone in `az`. In a 1-AZ region, each partition gives its region in `region` instead, and has no `az`. In this case, the backup partition has no endpoint (`endpoint` is empty): only the two partitions of the region can be reached.
 
-### Step 3: Restricting access by IP address
+### Step 3: Testing the connection to your cluster
 
-This step is optional. By default, your cluster accepts connections from any IP address, and every request must still carry a valid IAM token. To accept connections only from your own networks, define an IP allowlist with the following API call:
+Before installing the driver, check that your machine can reach an endpoint of your cluster:
+
+```bash
+openssl s_client -connect <endpoint>:5697 -verify_hostname <endpoint> -alpn h2 -verify_return_error -brief </dev/null
+```
+
+- If the output shows `CONNECTION ESTABLISHED` and `Verification: OK`, the endpoint is reachable and its certificate is valid. Go to the next step.
+- If the command waits and then fails with a timeout, a firewall blocks outbound traffic on port 5697: open it, then try again.
+- If the certificate verification fails, check that you used the host name of the endpoint, as shown in the details of your cluster, and not an IP address.
+
+### Step 4: Getting an IAM token for your application
+
+Your application authenticates to Cloud HSM with an OVHcloud IAM token. Use one of the following:
+
+- a **Personal Access Token (PAT)** of an IAM local user: see [How to configure a Personal Access Token (PAT)](/guides/manage-and-operate/iam/configure-personal-access-token-pat);
+- an **OAuth2 access token** obtained with a **service account**: see [How to use service accounts to connect to OVHcloud APIs](/guides/account-and-service-management/account-information/authenticate-api-with-service-account). This token expires: for a long-running application, see the "[Step 3: Giving your application an IAM token](/guides/manage-and-operate/cloud-hsm/pkcs11-driver#step-3-giving-your-application-an-iam-token)" section of the "Installing and configuring the Cloud HSM PKCS#11 driver" guide.
+
+The administrator of the OVHcloud account holds every right on its clusters. Any other identity needs an IAM policy on your cluster. To run steps 6 and 7 of this guide, the identity needs the actions `cloudHSM:pkcs11:read`, `cloudHSM:pkcs11:create`, `cloudHSM:pkcs11:sign`, `cloudHSM:pkcs11:verify` and `cloudHSM:pkcs11:delete`. See the "[Step 2: Authorising your application in OVHcloud IAM](/guides/manage-and-operate/cloud-hsm/pkcs11-driver#step-2-authorising-your-application-in-ovhcloud-iam)" section of the "Installing and configuring the Cloud HSM PKCS#11 driver" guide for an example policy.
+
+### Step 5: Installing and configuring the PKCS#11 driver
+
+During the beta, the OVHcloud PKCS#11 driver is provided directly to the participants. Copy the library that matches the architecture of your machine, for example to `/usr/local/lib/libovhcloud_pkcs11_driver.so`.
+
+For a first test, configure the driver with environment variables. This configuration uses a single endpoint, without failover: use it for testing only. For any other use, configure the driver with a configuration file that lists every endpoint of your cluster: see the "[Step 4: Configuring the driver](/guides/manage-and-operate/cloud-hsm/pkcs11-driver#step-4-configuring-the-driver)" section of the "Installing and configuring the Cloud HSM PKCS#11 driver" guide.
+
+Use the values retrieved in step 2:
+
+```bash
+export PKCS11_HSMGW_ENDPOINT="<endpoint>:5697"
+export PKCS11_HSMGW_CLUSTER_ID="<cluster ID>"
+# Paste your IAM token, then press Enter (the token is not displayed)
+read -rs PKCS11_HSMGW_TOKEN && export PKCS11_HSMGW_TOKEN
+```
+
+With `PKCS11_HSMGW_TOKEN` set, the driver logs in with this token when your application logs in without a PIN. Your token therefore never appears on a command line, in the list of processes or in your shell history.
+
+### Step 6: Running your first operations
+
+The example below uses `pkcs11-tool` to illustrate the PKCS#11 calls. Any PKCS#11 application works the same way: it loads the driver library and logs in (`C_Login`).
+
+```bash
+MODULE=/usr/local/lib/libovhcloud_pkcs11_driver.so
+
+# Display the token exposed by the driver
+pkcs11-tool --module "$MODULE" --list-slots
+
+# Generate an RSA 2048-bit key pair in your cluster
+pkcs11-tool --module "$MODULE" --login \
+  --keypairgen --key-type rsa:2048 --label my-first-key --id 01
+
+# Sign a file with the private key
+echo "Hello Cloud HSM" > data.txt
+pkcs11-tool --module "$MODULE" --login \
+  --sign --mechanism SHA256-RSA-PKCS --id 01 \
+  --input-file data.txt --output-file data.sig
+
+# Verify the signature
+pkcs11-tool --module "$MODULE" --login \
+  --verify --mechanism SHA256-RSA-PKCS --id 01 \
+  --input-file data.txt --signature-file data.sig
+```
+
+`--login` without `--pin` makes `pkcs11-tool` log in with the token set in `PKCS11_HSMGW_TOKEN`. The key pair now lives in your cluster: it can be used through every endpoint of the cluster, and its private key never leaves the HSM.
+
+If an operation fails, set `PKCS11_LOG_LEVEL=error` and run it again: the driver then writes the cause of each error to the standard error output.
+
+:::tip
+When you create other keys with `pkcs11-tool`:
+
+- Always give the key an identifier with `--id`, and use `--id` to select it afterwards. A key created without one cannot be found by the identifier the tool then displays.
+- To generate a secret key (`--keygen`), add `--sensitive`: without it, the tool asks for a non-sensitive key, which Cloud HSM refuses with `CKR_ATTRIBUTE_VALUE_INVALID`.
+- The size of an AES key is given in bytes: `--key-type AES:32` generates an AES 256-bit key.
+
+```bash
+pkcs11-tool --module "$MODULE" --login \
+  --keygen --key-type AES:32 --label my-aes-key --id 02 --sensitive
+```
+
+:::
+
+### Step 7: Deleting the test key
+
+Keys are stored in your cluster until you delete them. Once your test is over, delete the two halves of the test key pair:
+
+```bash
+pkcs11-tool --module "$MODULE" --login --delete-object --type privkey --id 01
+pkcs11-tool --module "$MODULE" --login --delete-object --type pubkey --id 01
+```
+
+The deletion is immediate on the endpoint that served the request. The other endpoints of your cluster can still serve the key for about 30 seconds.
+
+### Step 8: Restricting access by IP address
+
+This step is optional. By default, your cluster accepts connections from any IP address, and every request must still carry a valid IAM token.
+
+:::warning
+Allow the public address from which your machines reach the Internet. If they go through a NAT gateway, this is the address of the gateway. Otherwise, your application will be refused as soon as the allowlist applies.
+
+:::
+
+To accept connections only from your own networks, define an IP allowlist with the following API call:
 
 <Api version="v2" section="/cloudHSM" method="PUT" route={"/cloudHSM/resource/{cloudHSMId}"} />
 
@@ -90,95 +198,18 @@ This step is optional. By default, your cluster accepts connections from any IP 
 }
 ```
 
-- The list replaces the previous one entirely: to add a range, send the current ranges along with the new one.
+- The list holds up to 100 ranges, and replaces the previous one entirely: to add a range, send the current ranges along with the new one.
 - Pass the `checksum` returned by your last `GET`. If the cluster was changed in the meantime, the request is refused with an HTTP 412 error: retrieve the cluster again and retry.
 - The cluster must have the status `READY`. The new list applies within 30 seconds, including to open connections.
 - An empty list (`"ipAllowlist": []`) allows any address again.
-
-:::warning
-Allow the public address from which your machines reach the Internet. If they go through a NAT gateway, this is the address of the gateway. Otherwise, your application will be refused as soon as the allowlist applies.
-
-:::
-
-### Step 4: Getting an IAM token for your application
-
-Your application authenticates to Cloud HSM with an OVHcloud IAM token, passed to the PKCS#11 driver as the **PIN**. Use one of the following:
-
-- a **Personal Access Token (PAT)** of an IAM local user: see [How to configure a Personal Access Token (PAT)](/guides/manage-and-operate/iam/configure-personal-access-token-pat);
-- an **OAuth2 access token** obtained with a **service account**: see [How to use service accounts to connect to OVHcloud APIs](/guides/account-and-service-management/account-information/authenticate-api-with-service-account).
-
-The token grants the rights of the identity it belongs to. The administrator of the OVHcloud account holds every right on its clusters. For any other identity, attach an IAM policy that grants the Cloud HSM actions it needs on your cluster: see the "[Authorisation with OVHcloud IAM](/guides/manage-and-operate/cloud-hsm/pkcs11-driver#authorisation-with-ovhcloud-iam)" section of the "Installing and configuring the Cloud HSM PKCS#11 driver" guide for example policies.
-
-:::tip
-Give each application its own identity, with only the actions it needs. For example, an application that only signs needs `cloudHSM:pkcs11:read` and `cloudHSM:pkcs11:sign`. Every identity needs `cloudHSM:pkcs11:read`, which the driver uses to log in. To run the example of step 6, the identity also needs `cloudHSM:pkcs11:create` and `cloudHSM:pkcs11:verify`.
-
-:::
-
-### Step 5: Installing and configuring the PKCS#11 driver
-
-During the beta, the OVHcloud PKCS#11 driver is provided directly to the participants, as a precompiled library for Linux on amd64 and arm64, with glibc 2.28 or later. Copy the file that matches your architecture to the machine that runs your application, for example as `/usr/local/lib/libovhcloud_pkcs11_driver.so`.
-
-For a first test, configure the driver with the following environment variables, using the values retrieved in the previous steps. This configuration uses a single endpoint, without failover: use it for testing only.
-
-```bash
-export PKCS11_HSMGW_ENDPOINT="<endpoint>:5697"
-export PKCS11_HSMGW_CLUSTER_ID="<cluster ID>"
-```
-
-The IAM token is passed as the PIN when your application logs in to the PKCS#11 token (`C_Login`).
-
-For any other use, configure the driver with a configuration file that lists every endpoint of your cluster, so that the driver can fail over: see the "[Configuration with a YAML file](/guides/manage-and-operate/cloud-hsm/pkcs11-driver#configuration-with-a-yaml-file-recommended)" section of the "Installing and configuring the Cloud HSM PKCS#11 driver" guide.
-
-### Step 6: Running your first operations
-
-The example below uses `pkcs11-tool`, from the OpenSC project, to illustrate the PKCS#11 calls. Any PKCS#11 application works the same way: it loads the driver library and logs in with the IAM token as the PIN.
-
-```bash
-export TOKEN="<your IAM token>"
-MODULE=/usr/local/lib/libovhcloud_pkcs11_driver.so
-
-# Display the token exposed by the driver
-pkcs11-tool --module "$MODULE" --list-slots
-
-# Generate an RSA 2048-bit key pair in your cluster
-pkcs11-tool --module "$MODULE" --login --pin "$TOKEN" \
-  --keypairgen --key-type rsa:2048 --label my-first-key --id 01
-
-# Sign a file with the private key
-echo "Hello Cloud HSM" > data.txt
-pkcs11-tool --module "$MODULE" --login --pin "$TOKEN" \
-  --sign --mechanism SHA256-RSA-PKCS --id 01 \
-  --input-file data.txt --output-file data.sig
-
-# Verify the signature
-pkcs11-tool --module "$MODULE" --login --pin "$TOKEN" \
-  --verify --mechanism SHA256-RSA-PKCS --id 01 \
-  --input-file data.txt --signature-file data.sig
-```
-
-The key pair now lives in your cluster: it can be used through every endpoint of the cluster, and its private key never leaves the HSM.
-
-If an operation fails, set `PKCS11_LOG_LEVEL=error` and run it again: the driver then writes the cause of each error to the standard error output.
-
-:::tip
-When you create other keys with `pkcs11-tool`:
-
-- Always give the key an identifier with `--id`, and use `--id` to select it afterwards. A key created without one cannot be found by the identifier the tool then displays.
-- To generate a secret key (`--keygen`), add `--sensitive`: without it, the tool asks for a non-sensitive key, which Cloud HSM refuses with `CKR_ATTRIBUTE_VALUE_INVALID`.
-- The size of an AES key is given in bytes: `--key-type AES:32` generates an AES 256-bit key.
-
-```bash
-pkcs11-tool --module "$MODULE" --login --pin "$TOKEN" \
-  --keygen --key-type AES:32 --label my-aes-key --id 02 --sensitive
-```
-
-:::
 
 ## Go further
 
 [Cloud HSM - Architecture and high availability](/guides/manage-and-operate/cloud-hsm/architecture)
 
 [Installing and configuring the Cloud HSM PKCS#11 driver](/guides/manage-and-operate/cloud-hsm/pkcs11-driver)
+
+[Importing your own keys into Cloud HSM (BYOK)](/guides/manage-and-operate/cloud-hsm/import-keys-byok)
 
 [Cloud HSM - Shared responsibilities](/guides/manage-and-operate/cloud-hsm/raci)
 

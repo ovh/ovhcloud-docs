@@ -1,7 +1,7 @@
 ---
 title: Cloud HSM - Architecture and high availability
-description: Understand how OVHcloud Cloud HSM works, from clusters, partitions and endpoints to access control, high availability, failover and service limits
-lastUpdated: 2026-12-03
+description: Find out how OVHcloud Cloud HSM works, from clusters, partitions and endpoints to security, access control, high availability and service limits
+lastUpdated: 2026-12-08
 ---
 
 [[fragment:cloud-hsm-beta]]
@@ -10,7 +10,7 @@ lastUpdated: 2026-12-03
 
 Cloud HSM is OVHcloud's managed key custody service. Your cryptographic keys are created and stored in partitions dedicated to you on HSM (Hardware Security Module) hardware, and your applications use them to encrypt, decrypt, sign and verify through the PKCS#11 standard. You never operate the HSM hardware yourself.
 
-**This guide explains how Cloud HSM is built, how your applications reach it, how access is controlled, and how the service behaves when part of the infrastructure becomes unavailable.**
+**This guide explains how Cloud HSM is built, how your keys are protected, how your applications reach the service, and how it behaves when part of the infrastructure becomes unavailable.**
 
 ## Instructions
 
@@ -19,11 +19,17 @@ Cloud HSM is OVHcloud's managed key custody service. Your cryptographic keys are
 | Term | Definition |
 | --- | --- |
 | **Cluster** | The unit you order and are billed for. A cluster is always made up of **three partitions**, located on three different physical HSMs. You choose the region of the cluster when you order it, and OVHcloud places the partitions according to a layout predefined for that region. |
-| **Partition** | A cryptographic space dedicated to you on a shared HSM. Your keys and your usage are never visible to other customers. All the partitions of a cluster hold the same keys and behave the same way. |
+| **Partition** | A cryptographic space dedicated to you on an HSM shared with other customers. Your keys and your usage are never visible to other customers. All the partitions of a cluster hold the same keys and behave the same way. |
 | **Endpoint** | The public address (`host:5697`) through which your applications reach a partition. Each endpoint is listed in the details of your cluster. |
 | **PKCS#11 driver** | The OVHcloud library that your applications load to use Cloud HSM. It translates the standard PKCS#11 calls into requests to the Cloud HSM endpoints. See [Installing and configuring the Cloud HSM PKCS#11 driver](/guides/manage-and-operate/cloud-hsm/pkcs11-driver). |
 
-Cloud HSM is currently built on **Thales Luna** HSMs, and every partition runs in **FIPS mode**. The model and vendor of each partition are shown in the details of your cluster.
+### Security of the HSMs
+
+Cloud HSM is currently built on **Thales Luna** HSMs, certified **FIPS 140-3 Level 3**. For the validated models and firmware, see the [Thales Luna FIPS documentation](https://thalesdocs.com/gphsm/luna/7/docs/pci/Content/compliance/fips.htm). The model and vendor of each partition are shown in the details of your cluster.
+
+- Every partition runs in **FIPS mode**: only the algorithms and key sizes approved by FIPS are available.
+- The isolation between the partitions of different customers on the same HSM is covered by the certification.
+- OVHcloud does not hold the PIN of your partitions. Requests on your keys go through the Cloud HSM service, which checks the rights of every request with OVHcloud IAM (see "[Authentication and authorisation with OVHcloud IAM](#authentication-and-authorisation-with-ovhcloud-iam)").
 
 ### Cluster topology by region
 
@@ -50,7 +56,7 @@ flowchart LR
     accTitle: Cloud HSM cluster in a 3-AZ region
     accDescr: An application loads the OVHcloud PKCS#11 driver, which connects to the endpoint of one of three partitions, one per availability zone. OVHcloud keeps the same keys on the three partitions.
     APP["Your application<br/>+ OVHcloud PKCS#11 driver"]
-    subgraph CLUSTER["Cloud HSM cluster (operated by OVHcloud)"]
+    subgraph CLUSTER["Cloud HSM cluster in a 3-AZ region (operated by OVHcloud)"]
         direction TB
         P1["Partition 1<br/>AZ a — endpoint 1"]
         P2["Partition 2<br/>AZ b — endpoint 2"]
@@ -62,6 +68,27 @@ flowchart LR
     P1 <-. "same keys" .-> P2 <-. "same keys" .-> P3
 ```
 
+```mermaid
+flowchart LR
+    accTitle: Cloud HSM cluster in a 1-AZ region
+    accDescr: An application loads the OVHcloud PKCS#11 driver, which connects to the endpoint of one of the two partitions of the region, both in the same availability zone. A third backup partition, in a remote region, holds the same keys but has no endpoint.
+    APP["Your application<br/>+ OVHcloud PKCS#11 driver"]
+    subgraph CLUSTER["Cloud HSM cluster in a 1-AZ region (operated by OVHcloud)"]
+        direction TB
+        subgraph LOCAL["Region of the cluster — single AZ"]
+            P1["Partition 1<br/>endpoint 1"]
+            P2["Partition 2<br/>endpoint 2"]
+        end
+        subgraph REMOTE["Remote region"]
+            P3["Backup partition<br/>no endpoint"]
+        end
+    end
+    APP -- "PKCS#11 over TLS<br/>IAM token" --> P1
+    APP -. "failover" .-> P2
+    P1 <-. "same keys" .-> P2
+    P2 <-. "same keys" .-> P3
+```
+
 ### How your applications access Cloud HSM
 
 Your applications load the OVHcloud PKCS#11 driver, which connects to one or more endpoints of your cluster over the public Internet, on port **5697**. Traffic is encrypted with TLS; the endpoints present a certificate issued by a public certification authority, so no custom CA bundle is needed on your side.
@@ -70,16 +97,13 @@ Private network access (VPC endpoint) is not available during the beta.
 
 #### Authentication and authorisation with OVHcloud IAM
 
-Every request carries an **OVHcloud IAM token**, which identifies the caller, and the **ID of the cluster** it targets. You can use either:
-
-- a [Personal Access Token (PAT)](/guides/manage-and-operate/iam/configure-personal-access-token-pat) of an OVHcloud IAM local user;
-- an OAuth2 access token obtained with an [OVHcloud service account](/guides/account-and-service-management/account-information/authenticate-api-with-service-account).
+Every request carries an **OVHcloud IAM token**, which identifies the caller, and the **ID of the cluster** it targets. The token is either a Personal Access Token (PAT) of an IAM local user, or an OAuth2 access token obtained with an OVHcloud service account.
 
 Before running any operation, Cloud HSM checks with OVHcloud IAM that the caller is authorised to perform it on the cluster. Each type of PKCS#11 operation maps to an IAM action (`cloudHSM:pkcs11:sign`, `cloudHSM:pkcs11:decrypt`, etc.), so you can grant each application only the operations it needs. If IAM cannot be reached to authorise a request, the request is refused.
 
-The administrator of the OVHcloud account holds every right on its clusters. To give access to other identities, create IAM policies: see the "[Authorisation with OVHcloud IAM](/guides/manage-and-operate/cloud-hsm/pkcs11-driver#authorisation-with-ovhcloud-iam)" section of the "Installing and configuring the Cloud HSM PKCS#11 driver" guide for the list of actions and example policies.
+The administrator of the OVHcloud account holds every right on its clusters. Other identities need an IAM policy: see the "[Step 2: Authorising your application in OVHcloud IAM](/guides/manage-and-operate/cloud-hsm/pkcs11-driver#step-2-authorising-your-application-in-ovhcloud-iam)" section of the "Installing and configuring the Cloud HSM PKCS#11 driver" guide.
 
-An identity authorised on a cluster can use any endpoint of that cluster: choosing an endpoint is a matter of locality and availability, not of access control.
+An identity authorised on a cluster can use any endpoint of that cluster: choosing an endpoint is a matter of locality, load and availability, not of access control.
 
 #### IP allowlist
 
@@ -87,16 +111,14 @@ You can restrict the source IP addresses allowed to reach your cluster with an I
 
 The allowlist checks the source address of the TCP connection as seen by Cloud HSM. If your applications reach the Internet through a NAT gateway, allow the public address of the gateway, not the private addresses of your machines.
 
-To set it up, see the "[Step 3: Restricting access by IP address](/guides/manage-and-operate/cloud-hsm/quick-start#step-3-restricting-access-by-ip-address)" section of the "Getting started with Cloud HSM" guide.
+To set it up, see the "[Step 8: Restricting access by IP address](/guides/manage-and-operate/cloud-hsm/quick-start#step-8-restricting-access-by-ip-address)" section of the "Getting started with Cloud HSM" guide.
 
 ### Key custody
 
 Keys created in Cloud HSM are generated and stored inside the HSMs, and private and secret key material is never revealed in plaintext: reading it through PKCS#11 returns `CKR_ATTRIBUTE_SENSITIVE`.
 
-- **Exporting a key**: a key can leave the HSM only **wrapped** (encrypted under another key), and only if it is extractable (`CKA_EXTRACTABLE` set to `CK_TRUE`). To make sure a key can never leave the HSM, create it with `CKA_EXTRACTABLE` set to `CK_FALSE`, or set it to `CK_FALSE` later: this change cannot be undone. The partitions do not export private keys.
-- **Importing a key**: import your existing secret and private keys **wrapped**, with `C_UnwrapKey`. Public keys can also be imported in plaintext.
-
-See the "[Wrapping and unwrapping keys](/guides/manage-and-operate/cloud-hsm/pkcs11-driver#wrapping-and-unwrapping-keys)" section of the "Installing and configuring the Cloud HSM PKCS#11 driver" guide for the supported mechanisms and their constraints.
+- **Exporting a key**: a secret key can leave the HSM only **wrapped** (encrypted under another key), and only if it is extractable (`CKA_EXTRACTABLE` set to `CK_TRUE`). To make sure a key can never leave the HSM, create it with `CKA_EXTRACTABLE` set to `CK_FALSE` (the default), or set the attribute to `CK_FALSE` later: this change cannot be undone. The partitions do not export private keys.
+- **Importing a key**: import your existing secret and private keys **wrapped**, with `C_UnwrapKey`. The partitions refuse secret and private keys in plaintext. Public keys can be imported in plaintext. See [Importing your own keys into Cloud HSM (BYOK)](/guides/manage-and-operate/cloud-hsm/import-keys-byok).
 
 OVHcloud does not offer key backup, export or recovery outside the service: the keys of a cluster live in its partitions only. Deleting a cluster deletes its keys.
 
@@ -110,14 +132,14 @@ OVHcloud replicates your keys between the partitions of your cluster. You do not
 2. It automatically re-sends the requests that change nothing: signature, verification, encryption, decryption, wrapping, search and attribute reads.
 3. A key creation, deletion or change that was in progress fails: your application must check whether it took effect before retrying it. Your keys remain valid.
 
-Configure every endpoint of your cluster in the driver, so that it can switch to the next one when an endpoint does not answer. See the "[Configuring several endpoints](/guides/manage-and-operate/cloud-hsm/pkcs11-driver#configuring-several-endpoints)" section of the "Installing and configuring the Cloud HSM PKCS#11 driver" guide.
+Configure every endpoint of your cluster in the driver, so that it can switch to the next one when an endpoint does not answer. See the "[Step 4: Configuring the driver](/guides/manage-and-operate/cloud-hsm/pkcs11-driver#step-4-configuring-the-driver)" section of the "Installing and configuring the Cloud HSM PKCS#11 driver" guide.
 
 :::warning
 **In a 1-AZ region**, both reachable partitions are in the same AZ. If that AZ becomes unavailable, your cluster has no reachable endpoint until the AZ is restored. Your keys are not lost: the backup partition in the remote region keeps a copy of them.
 
 :::
 
-Endpoints also close connections during normal operation: an idle connection is closed after 10 minutes, and every connection is renewed after about one hour. The driver reconnects transparently in these cases. If a firewall or a NAT gateway silently drops an idle connection, the next request waits for the driver timeout (`Timeout`, 30 seconds by default), then fails with `CKR_DEVICE_ERROR`, without being re-sent: set the idle timeout of these devices above 10 minutes.
+Endpoints also close idle connections after 10 minutes and renew every connection after about one hour; the driver reconnects transparently. If a firewall or a NAT gateway sits between your application and Cloud HSM, see the "[Connections and sessions](/guides/manage-and-operate/cloud-hsm/pkcs11-driver#connections-and-sessions)" section of the "Installing and configuring the Cloud HSM PKCS#11 driver" guide.
 
 ### Consistency of changes
 
@@ -131,9 +153,18 @@ Take this delay into account in your procedures, for example when you delete a k
 
 ### Capacity
 
-Cloud HSM sets no limit on the number of keys or the number of sessions. Requests are rate limited per cluster: each endpoint accepts up to **500 requests per second** for your cluster, with bursts of up to 1,000 requests. Beyond that, requests are refused: the PKCS#11 driver returns `CKR_FUNCTION_FAILED` and logs `rate limit exceeded`. Retry them after a short pause. The limit applies to each endpoint separately, and the driver sends its requests to the first available endpoint of its configuration.
+Cloud HSM sets no limit on the number of keys or the number of sessions.
 
-Each request is limited in size: an operation can process at most 1 MiB − 16 KiB (1,032,192 bytes) of data. For larger data, use envelope encryption: encrypt the data with a data key in your application, and encrypt only the data key with Cloud HSM.
+**Each endpoint** accepts up to **500 requests per second**, with bursts of up to **1,000 requests per second**. Requests beyond this rate are refused: the PKCS#11 driver returns `CKR_FUNCTION_FAILED` and logs `rate limit exceeded`. Retry them after a short pause. Most PKCS#11 operations send one request; the driver also sends read requests of its own, when your application logs in and the first time it uses a key.
+
+Since the limit applies to each endpoint, an application that spreads its requests over every endpoint of its cluster can reach up to about **1,500 requests per second in a 3-AZ region** (three endpoints) and **1,000 requests per second in a 1-AZ region** (two endpoints). See the "[Capacity](/guides/manage-and-operate/cloud-hsm/pkcs11-driver#capacity)" section of the "Installing and configuring the Cloud HSM PKCS#11 driver" guide to spread your requests.
+
+:::warning
+This combined capacity is not guaranteed. When a partition becomes unavailable, its traffic moves to the remaining endpoints, and the capacity of the cluster drops to that of these endpoints: about 1,000 requests per second in a 3-AZ region, 500 in a 1-AZ region. Size your applications for the capacity that remains when one endpoint is down.
+
+:::
+
+Each request is also limited in size: an operation can process at most 1 MiB − 16 KiB (1,032,192 bytes) of data. Signatures and verifications with a hash-and-sign mechanism are not limited: the driver hashes the data locally and sends only the hash. For larger data, use envelope encryption: encrypt the data with a data key in your application, and encrypt only the data key with Cloud HSM.
 
 ### Limits of the beta
 
@@ -141,7 +172,7 @@ During the beta, the following are not available:
 
 - Service Level Agreement (SLA);
 - private network access (VPC endpoint);
-- forwarding of Cloud HSM logs to [Logs Data Platform](/guides/manage-and-operate/observability/logs-data-platform/getting-started-quick-start).
+- logs of the use of your keys: you cannot yet see which identity used which key, nor forward these logs to [Logs Data Platform](/guides/manage-and-operate/observability/logs-data-platform/getting-started-quick-start).
 
 The PKCS#11 limits (unsupported functions and mechanisms) are listed in the "[Known limits](/guides/manage-and-operate/cloud-hsm/pkcs11-driver#known-limits)" section of the "Installing and configuring the Cloud HSM PKCS#11 driver" guide.
 
@@ -156,6 +187,8 @@ The detailed split of responsibilities is described in [Cloud HSM - Shared respo
 [Getting started with Cloud HSM](/guides/manage-and-operate/cloud-hsm/quick-start)
 
 [Installing and configuring the Cloud HSM PKCS#11 driver](/guides/manage-and-operate/cloud-hsm/pkcs11-driver)
+
+[Importing your own keys into Cloud HSM (BYOK)](/guides/manage-and-operate/cloud-hsm/import-keys-byok)
 
 [How to configure a Personal Access Token (PAT)](/guides/manage-and-operate/iam/configure-personal-access-token-pat)
 

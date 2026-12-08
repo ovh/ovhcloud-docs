@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026.12.08
+
+### Fixes
+
+#### EU
+- **voip:** correct the RTP port range in the VoIP FAQ (30000-40000) (#1500)
+
+### Documentation
+- EU: 316 guides across de, en, es, fr, it, pl, pt
+
 ## 2026.12.07.1
 
 ### Features
