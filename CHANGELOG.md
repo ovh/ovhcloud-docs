@@ -3,7 +3,7 @@
 ## 2026.12.08
 
 ### Documentation
-- EU: 7 guides across de, en, es, fr, it, pl, pt
+- EU: 280 guides across de, en, es, fr, it, pl, pt
 
 ## 2026.12.07.1
 
