@@ -1,1 +1,230 @@
-../../../../../en/guides/manage-and-operate/observability/logs-data-platform/nodejs.mdx
+---
+title: Logs Data Platform - Pierwsze kroki z Node.js
+description: Jak wysyłać logi z aplikacji Node.js do Logs Data Platform
+lastUpdated: 2026-02-09
+---
+
+## Wprowadzenie
+
+Ten przewodnik pozwala wysyłać logi z aplikacji **Node.js** do **Logs Data Platform** (LDP).
+Użyjemy loggera **Pino**, szybkiego i mało obciążającego loggera dla Node.js, w połączeniu z transportem **GELF** (Graylog Extended Log Format).
+Można również użyć loggera **Winston** z transportem GELF. Instrukcje znajdziesz na końcu tego przewodnika.
+
+## Wymagania początkowe
+
+- [Konto Logs Data Platform](/guides/manage-and-operate/observability/logs-data-platform/getting-started-quick-start).
+- Utworzony **strumień** i jego **token** (X-OVH-TOKEN).
+- Adres Twojego klastra LDP (np. `gra1.logs.ovh.com`) i port GELF (zazwyczaj `12202` dla TLS).
+- Node.js zainstalowany w Twoim środowisku (zalecana wersja >= 20).
+
+## Instrukcje logowania za pomocą Pino
+
+### Instalacja zależności
+
+Potrzebujemy dwóch pakietów:
+
+- `pino`: koduje logi do formatu JSON.
+- `@alex-michaud/pino-graylog-transport`: wysyła logi do punktu dostępowego LDP w formacie GELF.
+
+Zainstaluj je za pomocą npm:
+
+```bash
+npm install pino @alex-michaud/pino-graylog-transport
+```
+
+### Konfiguracja loggera
+
+Utwórz plik o nazwie `logger.js` (lub `index.js`) i skonfiguruj logger.
+
+Musisz:
+
+1.  Skonfigurować transport tak, aby wskazywał na Twój klaster LDP.
+2.  Dodać swój `X-OVH-TOKEN` do każdego komunikatu logu, aby LDP je akceptowało i odpowiednio kierowało. W formacie GELF pola niestandardowe zaczynają się zazwyczaj od podkreślenia `_`.
+
+```javascript
+import { pino } from 'pino'
+import { PinoGraylogTransport } from '@alex-michaud/pino-graylog-transport'
+
+// Zastąp te wartości swoją konfiguracją
+const LDP_CLUSTER = 'gra1.logs.ovh.com'; // Adres Twojego klastra
+const LDP_PORT = 12202;                  // Port GELF TLS
+const LDP_TOKEN = 'your-data-stream-write-token';   // X-OVH-TOKEN
+
+// Utwórz obietnicę (promise), aby poczekać na gotowość transportu
+let resolveReady, rejectReady;
+const isReady = new Promise((resolve, reject) => {
+    resolveReady = resolve;
+    rejectReady = reject;
+});
+
+const pinoGraylogTransportOptions = {
+    host: LDP_CLUSTER,
+    port: LDP_PORT,
+    protocol: 'tls',
+    staticMeta: { 'X-OVH-TOKEN': LDP_TOKEN, }, // Uwaga: bez podkreślenia - formater GELF dodaje je automatycznie
+    onReady: (success, err) => {
+        if (success) {
+            console.log('Graylog transport connected successfully');
+            resolveReady();
+            return;
+        }
+        console.error('Graylog transport failed to connect:', err);
+        rejectReady(err);
+    },
+}
+
+const pinoGraylogTransport = new PinoGraylogTransport(pinoGraylogTransportOptions);
+
+const logger = pino({ level: 'info' }, pinoGraylogTransport);
+
+(async () => {
+    try {
+        // Poczekaj, aż logger będzie gotowy
+        await isReady;
+        console.log('Logger is ready to send logs');
+
+        // Przykłady użycia
+        logger.info('Hello! This is a test log from Node.js');
+        logger.warn({ user_id: 42 }, 'User performed a restricted action');
+        logger.error(new Error('Something went wrong'), 'An error occurred');
+
+        await pinoGraylogTransport.flush();
+
+        console.log('Logger has terminated');
+    } catch (err) {
+        console.error('Logger error:', err);
+        process.exit(1);
+    }
+})();
+```
+
+:::info
+
+- **Uwaga**: ze względów bezpieczeństwa zalecamy przechowywanie tokenu i adresu klastra w zmiennych środowiskowych zamiast umieszczania ich bezpośrednio w kodzie.
+
+- **Uwaga**: w pliku `package.json` ustaw `"type": "module"`, aby używać składni modułów ES.
+
+:::
+
+
+### Uruchomienie i weryfikacja
+
+Uruchom aplikację:
+
+```bash
+node logger.js
+```
+
+Następnie przejdź do interfejsu **Graylog** (dostępnego z poziomu Panelu klienta OVHcloud) i ustaw względny zakres czasu wyszukiwania (np. "Last 5 minutes"). Twoje komunikaty powinny pojawić się w strumieniu.
+
+## Sprawdź również
+
+- [Dokumentacja Pino](https://getpino.io/)
+- [Dokumentacja @alex-michaud/pino-graylog-transport](https://www.npmjs.com/package/@alex-michaud/pino-graylog-transport)
+- [Graylog Extended Log Format (GELF)](https://go2docs.graylog.org/5-0/getting_in_log_data/gelf.html)
+
+
+## Instrukcje logowania za pomocą Winston
+
+### Instalacja zależności
+
+Potrzebujemy dwóch pakietów:
+
+- `winston`: wszechstronna biblioteka logowania dla Node.js.
+- `winston-log2gelf`: transport dla Winston służący do wysyłania logów w formacie GELF.
+
+Zainstaluj je za pomocą npm:
+
+```bash
+npm install winston winston-log2gelf
+```
+
+### Konfiguracja loggera
+
+Utwórz plik o nazwie `logger.js` (lub `index.js`) i skonfiguruj logger.
+
+Musisz:
+
+1.  Skonfigurować transport tak, aby wskazywał na Twój klaster LDP.
+2.  Dodać swój `X-OVH-TOKEN` do każdego komunikatu logu, aby LDP je akceptowało i odpowiednio kierowało. W formacie GELF pola niestandardowe zaczynają się zazwyczaj od podkreślenia `_`.
+3.  Ustawić odpowiedni poziom logowania.
+
+```javascript
+import { createLogger } from 'winston';
+import Log2gelf from 'winston-log2gelf';
+
+// Zastąp te wartości swoją konfiguracją
+const LDP_CLUSTER = 'gra1.logs.ovh.com'; // Adres Twojego klastra
+const LDP_PORT = 12202;                  // Port GELF TLS
+const LDP_TOKEN = 'your-data-stream-write-token';   // X-OVH-TOKEN
+
+const gelfTransport = new Log2gelf({
+    level: "info",
+    host: LDP_CLUSTER,
+    port: LDP_PORT,
+    protocol: "tls",
+});
+
+const logger = createLogger({
+    exitOnError: false,
+    level: 'info',
+    transports: [
+        gelfTransport
+    ],
+    defaultMeta: { 'X-OVH-TOKEN': LDP_TOKEN },
+});
+
+// Nasłuchuj błędów
+logger.on('error', (error) => {
+    console.error('Logger error event:', error);
+});
+
+(async () => {
+    try {
+        console.log('Sending logs...');
+
+        // Przykłady użycia
+        logger.info('Hello! This is a test log from Node.js with Winston');
+        logger.warn('User performed a restricted action', { user_id: 42 });
+        logger.error('An error occurred', new Error('Something went wrong'));
+
+        // Poczekaj na wysłanie logów - Log2gelf potrzebuje czasu na ich przetworzenie
+        await new Promise(resolve => setTimeout(resolve, 1000));
+
+        console.log('All logs sent successfully');
+        process.exit(0);
+    } catch (err) {
+        console.error('Logger error:', err);
+        process.exit(1);
+    }
+})();
+```
+
+:::info
+
+**Uwaga**: ze względów bezpieczeństwa zalecamy przechowywanie tokenu i adresu klastra w zmiennych środowiskowych zamiast umieszczania ich bezpośrednio w kodzie.
+
+:::
+
+
+### Uruchomienie i weryfikacja
+
+Uruchom aplikację:
+
+```bash
+node logger.js
+```
+
+Następnie przejdź do interfejsu **Graylog** (dostępnego z poziomu Panelu klienta OVHcloud) i ustaw względny zakres czasu wyszukiwania (np. "Last 5 minutes"). Twoje komunikaty powinny pojawić się w strumieniu.
+
+- [Dokumentacja Winston](https://www.npmjs.com/package/winston)
+- [Dokumentacja Winston-log2gelf](https://www.npmjs.com/package/winston-log2gelf)
+- [Graylog Extended Log Format (GELF)](https://go2docs.graylog.org/5-0/getting_in_log_data/gelf.html)
+
+## Sprawdź również
+
+- Pierwsze kroki: [Szybki start](/guides/manage-and-operate/observability/logs-data-platform/getting-started-quick-start)
+- Dokumentacja: [Przewodniki](/guides/manage-and-operate/observability/logs-data-platform/landing-page-logs-data-platform)
+- Utwórz konto: [Wypróbuj!](/links/manage-operate/ldp)
+
+Dołącz do [grona naszych użytkowników](/links/community).
