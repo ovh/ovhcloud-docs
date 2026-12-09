@@ -356,6 +356,11 @@ export default defineConfig({
 
   llms: true,
 
+  // Rspress (2.1+) writes a sitemap.xml and a <link rel="sitemap"> by
+  // default. scripts/combine-builds.ts already writes the per-locale sitemaps
+  // with hreflang alternates, the sitemap index and robots.txt.
+  sitemap: false,
+
   search: false,
 
   markdown: {
@@ -389,6 +394,10 @@ export default defineConfig({
     ],
     link: {
       checkDeadLinks: true,
+      // On by default since Rspress 2.1. Off until the dead-anchor backlog
+      // across ~9,500 guides is known: try it on one locale first
+      // (LOCALE=en), or it fails every build at once.
+      checkAnchors: false,
     },
     shiki: {
       langs: [
