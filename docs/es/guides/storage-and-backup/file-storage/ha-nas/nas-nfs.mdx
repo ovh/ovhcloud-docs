@@ -1,7 +1,7 @@
 ---
 title: Montaje de un NAS-HA mediante NFS compartido
 description: Cómo conectarse a un NAS-HA utilizando un recurso compartido por NFS
-lastUpdated: 2026-11-03
+lastUpdated: 2026-12-01
 ---
 
 ## Objetivo 
@@ -10,13 +10,7 @@ El servicio NAS-HA de OVHcloud le permite gestionar un almacenamiento de archivo
 
 **Esta guía explica cómo acceder al NAS-HA a través de NFS en los sistemas operativos más habituales.**
 
-:::warning
-OVHcloud le ofrece una serie de servicios cuya configuración y gestión es responsabilidad suya. Por lo tanto, es su responsabilidad asegurarse de que estos funcionan correctamente.
-
-Esta guía le ayudará a realizar las tareas más habituales. No obstante, si tiene dificultades o dudas con respecto a la administración, el uso o la instalación de servicios en un servidor, le recomendamos que contacte con un [proveedor especializado](https://partner.ovhcloud.com/es-es/directory/) o con [nuestra comunidad](/links/community).
-
-:::
-
+[[fragment:support-scope]]
 
 ## Requisitos
 
@@ -213,7 +207,7 @@ La partición NAS-HA está ahora montada en datastores.
 
 ### NFSv3/NFSv4
 
-El NAS-HA soporta los protocolos NFSv3 y NFSv4. En este tutorial explicamos cómo se utilizan.
+El NAS-HA admite los protocolos NFSv3 y NFSv4. En este tutorial explicamos cómo se utilizan.
 
 **Qué ocurre si no se especifica la versión durante el pedido NFS?**
 
@@ -284,6 +278,35 @@ Puede utilizar este comando para comprobar la versión de su montaje actual:
 ubuntu@server:~$ nfsstat -m
 ```
 
+**¿Se puede imponer una versión de NFS en el lado del NAS-HA?**
+
+No. El NAS-HA acepta todas las versiones de NFS indicadas anteriormente, y la versión utilizada la negocia el cliente. Para garantizar que un cliente nunca utilice una versión más antigua, defina explícitamente la versión en las opciones de montaje del cliente, como se indica anteriormente (así como en el archivo `/etc/fstab` para los montajes persistentes).
+
+En FreeBSD, utilice la opción `nfsv4` para forzar NFSv4:
+
+```bash
+root@server:~# mount -t nfs -o nfsv4 IP_HA-NAS:/NFS_PATH /MOUNTING_FOLDER
+```
+
+Para ver la lista completa de opciones, consulte la página de manual [nfs(5)](https://www.man7.org/linux/man-pages/man5/nfs.5.html) en Linux y la página de manual [mount_nfs(8)](https://man.freebsd.org/cgi/man.cgi?query=mount_nfs&sektion=8) en FreeBSD (en inglés).
+
+### Bloqueo de archivos y delegaciones
+
+- **NFSv4**: se admiten los bloqueos de rangos de bytes (*byte-range locks*). Para conocer sus limitaciones con las bases de datos y los datastores VMware, consulte la sección "[Forzar el uso de NFSv3 en algunos casos](#nfsv3)" más abajo.
+- **NFSv3**: se admiten los bloqueos mediante el protocolo NLM (*Network Lock Manager*).
+- **Delegaciones NFSv4**: las delegaciones no están activadas. Por lo tanto, los clientes no conservan archivos en caché local bajo delegación, y cada cliente ve las modificaciones realizadas por los demás según las reglas habituales de caché de atributos NFS (consulte la opción `actimeo` más abajo).
+
+### Comportamiento durante una conmutación por error (*failover*)
+
+El NAS-HA se basa en un clúster activo/pasivo. En caso de fallo del nodo principal, o durante una operación de mantenimiento programada, el servicio conmuta al nodo secundario. Esta conmutación está diseñada para ser lo más transparente posible, pero el servidor NFS deja de estar disponible durante varios segundos.
+
+La forma en que sus aplicaciones perciben esta interrupción depende de sus opciones de montaje:
+
+- Con la opción `hard` (recomendada, véase más abajo), el cliente vuelve a enviar sus solicitudes hasta que el NAS-HA responde de nuevo. Las aplicaciones quedan en pausa durante la conmutación y después se reanudan sin errores.
+- Con la opción `soft`, las solicitudes que no obtienen respuesta a tiempo se devuelven a la aplicación como errores de entrada/salida.
+
+Las aplicaciones sensibles a la latencia o que aplican sus propios tiempos de espera pueden, aun así, notificar errores durante la conmutación. Si aloja máquinas virtuales VMware, consulte también la sección "[Forzar el uso de NFSv3 en algunos casos](#nfsv3)" más abajo.
+
 ## Consejos para optimizar el rendimiento o la estabilidad de su conexión NFS
 
 En la mayoría de los casos, las opciones de montaje por defecto configuradas en los clientes Linux son suficientes para obtener un rendimiento aceptable. Sin embargo, en determinadas situaciones, puede ser útil activar o desactivar determinadas opciones para obtener un mejor rendimiento global.
@@ -314,7 +337,18 @@ XX.XX.XX.XX:/zpool-XXXXXX/DIR on /mnt type nfs4 (rw,relatime,vers=4.2,rsize=1310
 - `nfsvers`: evite utilizar la versión 4.0 de NFS si es posible. En su lugar, utilice las versiones 3, 4.1 o 4.2 (siempre que sea posible, utilice la misma versión de NFS para todos los clientes conectados a un mismo recurso compartido NFS).
 - `nordirplus`: en algunos entornos con muchos directorios, donde sólo la información de un pequeño subconjunto de entradas de directorio es utilizada por un cliente NFSv3, READDIRPLUS puede hacer que el rendimiento sea más lento. La opción nordirplus permite desactivar esta funcionalidad
 
-### Forzar el uso de NFSv3 en algunos casos
+### Escrituras síncronas y asíncronas <a name="sync"></a>
+
+El servidor NFS del NAS-HA no impone ningún modo de escritura: sigue el comportamiento solicitado por el cliente.
+
+- Si el cliente envía una escritura en modo síncrono (recurso compartido montado con la opción `sync`), el NAS-HA solo la confirma una vez que los datos se han escrito en un almacenamiento estable.
+- Si el cliente envía una escritura en modo asíncrono (recurso compartido montado con la opción `async`, por ejemplo), el NAS-HA puede conservar los datos en un búfer de memoria antes de escribirlos en el disco.
+
+Este comportamiento corresponde al valor por defecto (*standard*) del parámetro ZFS *sync* de la partición. Puede modificar este parámetro para forzar siempre las escrituras síncronas (*always*) o para tratarlas siempre de forma asíncrona (*disabled*), independientemente de las opciones de montaje del cliente. Con *disabled*, algunos datos confirmados como escritos pueden perderse en caso de incidente. Para más información sobre cada valor y el procedimiento de modificación, consulte la sección "[Sync](/guides/storage-and-backup/file-storage/ha-nas/nas-zfs-settings#sync)" de nuestra guía "Configurar los parámetros ZFS de una partición".
+
+Para comprobar el modo que utiliza su cliente Linux, busque la opción `sync` en el resultado del comando `mount -l`: si no aparece, el cliente escribe en modo asíncrono (`async`, comportamiento por defecto).
+
+### Forzar el uso de NFSv3 en algunos casos <a name="nfsv3"></a>
 
 - Dado que NFSv3 no tiene estado, el rendimiento con NFSv3 puede ser significativamente mejor para determinadas cargas de trabajo, especialmente para las cargas de trabajo que hacen muchas llamadas de tipo OPEN, CLOSE, SETATTR y GETATTR.
 - Si aloja una base de datos en su recurso compartido NFS, tenga en cuenta que, en caso de desconexiones de red, el mecanismo de bloqueo específico del protocolo NFS v4.x puede provocar la interrupción de la aplicación (consulte esta rfc para más detalles: [https://datatracker.ietf.org/doc/rfc3530/](https://datatracker.ietf.org/doc/rfc3530/)).

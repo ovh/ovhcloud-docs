@@ -4,6 +4,7 @@
     + [Account Information](products/account-and-service-management-account-information){landing=account-and-service-management/account-information/overview}
         + [Getting started](account-and-service-management-account-information-getting-started)
             + [Creating an OVHcloud account](account-and-service-management/account-information/ovhcloud-account-creation)
+            + [Best practices for setting up your OVHcloud account](account-and-service-management/managing-billing-payments-and-services/best-practices)
             + [Logging in to the OVHcloud Console](account-and-service-management/account-information/ovhcloud-account-login)
             + [Setting and managing an account password](account-and-service-management/account-information/manage-ovh-password)
             + [Securing my OVHcloud account and managing my personal information](account-and-service-management/account-information/all-about-username)
@@ -48,7 +49,6 @@
             + [How to renew OVHcloud domain names](web-cloud/domains/autorenew-domain-name)
             + [Renewing your services via the OVHcloud API](account-and-service-management/managing-billing-payments-and-services/renewing-service-via-api)
         + [Managing services](account-and-service-management-managing-billing-payments-and-services-managing-services)
-            + [Best practices for managing your OVHcloud services and account](account-and-service-management/managing-billing-payments-and-services/best-practices)
             + [How to obtain the carbon footprint of your OVHcloud services](account-and-service-management/managing-billing-payments-and-services/carbon-footprint)
             + [Managing commitments in the OVHcloud Console](account-and-service-management/managing-billing-payments-and-services/manage-commitments)
         + [Invoices, billing and payments](products/account-and-service-management-managing-billing-payments-and-services-invoices-billing-and-payments)
@@ -338,7 +338,7 @@
                 + [How to configure IPv6 on a VPS](bare-metal-cloud/virtual-private-servers/configure-ipv6)
                 + [How to configure reverse DNS for your server (PTR record)](bare-metal-cloud/virtual-private-servers/configuring-reverse-dns)
                 + [How to configure IP aliasing](bare-metal-cloud/virtual-private-servers/configuring-ip-aliasing)
-                + [Configuring OVHcloud Secondary DNS on a VPS](bare-metal-cloud/virtual-private-servers/adding-secondary-dns-on-vps)
+                + [How to configure OVHcloud Secondary DNS on a VPS with the OVHcloud API](bare-metal-cloud/virtual-private-servers/adding-secondary-dns-on-vps)
             + [Advanced usage](bare-metal-cloud-virtual-private-servers-configuration-advanced-usage)
                 + [How to deploy cPanel on a VPS](bare-metal-cloud/virtual-private-servers/cpanel)
                 + [Automated Backup - Kernel panic (cPanel)](bare-metal-cloud/virtual-private-servers/cpanel-snapshot)
@@ -642,8 +642,8 @@
             + [How to access the NetBox API with a token](hosted-private-cloud/opcp/netbox-api-access)
             + [How to use Terraform](hosted-private-cloud/opcp/use-terraform)
             + [How to manage the OPCP configuration with opcp-cli](hosted-private-cloud/opcp/how-to-manage-configuration)
+            + [Backups on OPCP](hosted-private-cloud/opcp/backup-overview)
             + [How to update the backup S3 buckets](hosted-private-cloud/opcp/how-to-update-backup-s3-buckets)
-            + [How to back up the OPCP controller data](hosted-private-cloud/opcp/how-to-create-a-backup)
             + [How to upgrade OPCP](hosted-private-cloud/opcp/how-to-upgrade-opcp)
             + [How to reset OPCP](hosted-private-cloud/opcp/how-to-reset-opcp)
             + [How to restore OPCP from a backup](hosted-private-cloud/opcp/how-to-restore-backup)
@@ -660,6 +660,13 @@
             + [Compute and Block Storage](hosted-private-cloud-hosted-private-cloud-opcp-cloud-store-compute-block-storage)
                 + [Deploying and scaling Compute and Block Storage on OPCP](hosted-private-cloud/opcp/compute-block-storage-admin-console){label=Deploying and scaling Compute and Block Storage}
                 + [Using Compute and Block Storage on OPCP](hosted-private-cloud/opcp/compute-block-storage-cloud-console){label=Using Compute and Block Storage}
+            + [Object Storage](hosted-private-cloud-hosted-private-cloud-opcp-cloud-store-object-storage)
+                + [Deploying Object Storage on OPCP](hosted-private-cloud/opcp/object-storage-admin-console){label=Deploying Object Storage}
+                + [Using Object Storage on OPCP](hosted-private-cloud/opcp/object-storage-cloud-console){label=Using Object Storage}
+            + [Observability](hosted-private-cloud-hosted-private-cloud-opcp-cloud-store-observability)
+                + [Deploying the Observability service on OPCP](hosted-private-cloud/opcp/observability-admin-console){label=Deploying the Observability service}
+                + [Using the Observability service on OPCP](hosted-private-cloud/opcp/observability-cloud-console){label=Using the Observability service}
+                + [Sending and reading data with the OPCP Observability gateway](hosted-private-cloud/opcp/observability-gateway){label=Sending and reading data with the Observability gateway}
         + [Additional resources](hosted-private-cloud-hosted-private-cloud-opcp-additional-resources)
             + [OPCP Core compatibility matrix](hosted-private-cloud/opcp/opcp-compatibility-matrix)
             + [Object Storage features and specifications on OPCP](hosted-private-cloud/opcp/s3-opcp-limitations)
@@ -1230,6 +1237,27 @@
             + [Additional resources](public-cloud-containers-orchestration-managed-rancher-service-additional-resources)
                 + [Managed Rancher Service supported versions and lifecycle policy](public-cloud/containers-orchestration/managed-rancher-service/lifecycle-policy)
                 + [Orchestration product reversibility policy](account-and-service-management/reversibility/reversibility-orchestration)
+    + [Serverless](products/public-cloud-serverless){landing=public-cloud/serverless/landing-page-serverless}
+        + [Key concepts](public-cloud-serverless-key-concepts)
+            + [Serverless - Key concepts](public-cloud/serverless/key-concepts)
+            + [Serverless - Known limits](public-cloud/serverless/known-limits)
+            + [Serverless - FAQ](public-cloud/serverless/serverless-faq)
+        + [Getting started](public-cloud-serverless-getting-started)
+            + [Serverless - Choose between a function and a container](public-cloud/serverless/choose-function-or-container)
+            + [Serverless - Deploy your first container](public-cloud/serverless/deploy-first-container)
+            + [Serverless - Deploy your first function](public-cloud/serverless/deploy-first-function)
+            + [Serverless - Write a function for each runtime](public-cloud/serverless/function-runtimes-handlers)
+            + [Serverless - Prepare a container image](public-cloud/serverless/prepare-container-image)
+            + [Serverless - Deploy a container from a Git repository](public-cloud/serverless/deploy-from-git-repository)
+            + [Serverless - Update, pause and delete a service](public-cloud/serverless/update-delete-service)
+            + [Serverless - Getting started with the API](public-cloud/serverless/api-getting-started)
+        + [Configuration](public-cloud-serverless-configuration)
+            + [Serverless - Manage revisions and traffic](public-cloud/serverless/revisions-traffic)
+            + [Serverless - Configure scaling and resources](public-cloud/serverless/scaling-resources)
+            + [Serverless - Manage variables and secrets](public-cloud/serverless/variables-secrets)
+            + [Serverless - Schedule a service with a cron trigger](public-cloud/serverless/cron-triggers)
+            + [Serverless - Add a custom domain](public-cloud/serverless/custom-domains)
+            + [Serverless - Read logs and metrics](public-cloud/serverless/logs-metrics)
     + [Databases](products/public-cloud-databases){landing=public-cloud/databases/overview}
         + [PostgreSQL](products/public-cloud-databases-postgresql){landing=public-cloud/databases/postgresql/overview}
             + [Key concepts](public-cloud-databases-postgresql-key-concepts)
@@ -1522,14 +1550,17 @@
         + [Lakehouse](products/public-cloud-data-analytics-lakehouse){landing=public-cloud/data-analytics/lakehouse/overview}
             + [Key concepts](public-cloud-data-analytics-lakehouse-key-concepts)
                 + [Lakehouse - Key concepts](public-cloud/data-analytics/lakehouse/lakehouse-concepts)
+                + [Lakehouse - Quotas and limits](public-cloud/data-analytics/lakehouse/lakehouse-quotas)
             + [Getting started](public-cloud-data-analytics-lakehouse-getting-started)
                 + [Lakehouse - Getting started](public-cloud/data-analytics/lakehouse/lakehouse-getting-started)
             + [Configuration](public-cloud-data-analytics-lakehouse-configuration)
                 + [Lakehouse - Managing access to your data](public-cloud/data-analytics/lakehouse/lakehouse-manage-access)
                 + [Lakehouse - Using a dedicated Compute Pool](public-cloud/data-analytics/lakehouse/lakehouse-compute-pools)
                 + [Lakehouse - Restricting network access](public-cloud/data-analytics/lakehouse/lakehouse-network-access)
+                + [Lakehouse - Managing table maintenance](public-cloud/data-analytics/lakehouse/lakehouse-table-maintenance)
             + [Tutorials](public-cloud-data-analytics-lakehouse-tutorials)
                 + [Lakehouse - Connecting your own tools](public-cloud/data-analytics/lakehouse/lakehouse-connect-tools)
+                + [Lakehouse - Using Iceberg format version 3](public-cloud/data-analytics/lakehouse/lakehouse-iceberg-v3)
         + [OpenSearch](products/public-cloud-data-analytics-opensearch){landing=public-cloud/data-analytics/analytics/landing-page-opensearch}
             + [Key concepts](public-cloud-data-analytics-opensearch-key-concepts)
                 + [Lifecycle policy for Analytics](public-cloud/data-analytics/analytics/lifecycle-policy)
@@ -2304,8 +2335,9 @@
         + [Drive](web-cloud/ovhai-workspace/drive){label=Drive}
         + [Visio](web-cloud/ovhai-workspace/visio){label=Visio}
         + [Contacts](web-cloud/ovhai-workspace/contacts){label=Contacts}
-    + [Email and Collaborative Solutions](products/web-cloud-email-collaborative-solutions)
+    + [Email and Collaborative Solutions](products/web-cloud-email-collaborative-solutions){landing=web-cloud/email-and-collaborative-solutions/landing-page-email-offers}
         + [Common email features](web-cloud-email-collaborative-solutions-common-email-features)
+            + [Changing the password of an email account](web-cloud/email-and-collaborative-solutions/common-email-features/email-change-password)
             + [Managing the security policy of an email service](web-cloud/email-and-collaborative-solutions/common-email-features/security-policy)
             + [Using email aliases and redirections](web-cloud/email-and-collaborative-solutions/common-email-features/feature-redirections)
             + [Deleting an email account](web-cloud/email-and-collaborative-solutions/common-email-features/delete-email-account)
@@ -2316,7 +2348,13 @@
                 + [Creating automatic replies in OWA](web-cloud/email-and-collaborative-solutions/using-the-outlook-web-app-webmail/owa-automatic-replies)
                 + [Sharing folders in OWA](web-cloud/email-and-collaborative-solutions/using-the-outlook-web-app-webmail/owa-directory-sharing)
                 + [Sharing calendars in OWA](web-cloud/email-and-collaborative-solutions/using-the-outlook-web-app-webmail/owa-calendar-sharing)
-            + [Using Zimbra webmail](web-cloud/email-and-collaborative-solutions/mx-plan/email-zimbra){label=Webmail Zimbra}
+            + [Zimbra](web-cloud-email-collaborative-solutions-webmail-zimbra){landing=web-cloud/email-and-collaborative-solutions/zimbra/email-zimbra}
+                + [Zimbra webmail - Managing your contacts](web-cloud/email-and-collaborative-solutions/zimbra/zimbra-contacts){label=Managing your contacts}
+                + [Zimbra webmail - Managing your calendars and tasks](web-cloud/email-and-collaborative-solutions/zimbra/zimbra-calendar){label=Managing your calendars and tasks}
+                + [Zimbra webmail - Using the Briefcase](web-cloud/email-and-collaborative-solutions/zimbra/zimbra-briefcase){label=Using the Briefcase}
+                + [Zimbra webmail - Creating filters](web-cloud/email-and-collaborative-solutions/zimbra/zimbra-filters){label=Creating filters}
+                + [Zimbra webmail - Delegating your email account](web-cloud/email-and-collaborative-solutions/zimbra/zimbra-delegation){label=Delegating your email account}
+                + [Zimbra webmail - Setting up an automatic reply](web-cloud/email-and-collaborative-solutions/zimbra/zimbra-automatic-replies){label=Setting up an automatic reply}
             + [Using your email account via the RoundCube webmail interface](web-cloud/email-and-collaborative-solutions/mx-plan/email-roundcube){label=Webmail Roundcube}
         + [Migrating](web-cloud-email-collaborative-solutions-migration)
             + [Migrate your email accounts to another OVHcloud email offer](web-cloud/email-and-collaborative-solutions/migrating/migration-platform)
@@ -2336,11 +2374,10 @@
             + [Getting started](web-cloud-email-collaborative-solutions-mx-plan-getting-started)
                 + [Getting started with the MX Plan solution](web-cloud/email-and-collaborative-solutions/mx-plan/email-generalities)
                 + [Creating an email address with an MX Plan solution](web-cloud/email-and-collaborative-solutions/mx-plan/email-creation)
-                + [Changing your password for an MX Plan email account](web-cloud/email-and-collaborative-solutions/mx-plan/email-change-password)
                 + [Using your email account via the RoundCube webmail interface](web-cloud/email-and-collaborative-solutions/mx-plan/email-roundcube)
                 + [FAQ](web-cloud/email-and-collaborative-solutions/mx-plan/faq-emails)
-                + [Using Zimbra webmail](web-cloud/email-and-collaborative-solutions/mx-plan/email-zimbra)
-                + [FAQ Zimbra OVHcloud](web-cloud/email-and-collaborative-solutions/mx-plan/faq-zimbra)
+                + [Using Zimbra webmail](web-cloud/email-and-collaborative-solutions/zimbra/email-zimbra)
+                + [FAQ Zimbra OVHcloud](web-cloud/email-and-collaborative-solutions/zimbra/faq-zimbra)
             + [Email account features](web-cloud-email-collaborative-solutions-mx-plan-email-address-features)
                 + [Creating an autoresponder for your email addresses](web-cloud/email-and-collaborative-solutions/mx-plan/feature-auto-responses)
                 + [Managing and using mailing lists](web-cloud/email-and-collaborative-solutions/mx-plan/feature-mailing-list)
@@ -2426,8 +2463,14 @@
         + [Zimbra](products/web-cloud-email-collaborative-solutions-zimbra){landing=web-cloud/email-and-collaborative-solutions/zimbra/landing-page-zimbra}
             + [Getting started](web-cloud-email-collaborative-solutions-zimbra-getting-started)
                 + [Getting started on Zimbra](web-cloud/email-and-collaborative-solutions/zimbra/getting-started-zimbra)
-                + [Using Zimbra webmail](web-cloud/email-and-collaborative-solutions/mx-plan/email-zimbra)
-                + [FAQ Zimbra OVHcloud](web-cloud/email-and-collaborative-solutions/mx-plan/faq-zimbra)
+                + [Using Zimbra webmail](web-cloud-email-collaborative-solutions-zimbra-getting-started-webmail){landing=web-cloud/email-and-collaborative-solutions/zimbra/email-zimbra}{canonical=false}
+                    + [Zimbra webmail - Managing your contacts](web-cloud/email-and-collaborative-solutions/zimbra/zimbra-contacts){label=Managing your contacts}
+                    + [Zimbra webmail - Managing your calendars and tasks](web-cloud/email-and-collaborative-solutions/zimbra/zimbra-calendar){label=Managing your calendars and tasks}
+                    + [Zimbra webmail - Using the Briefcase](web-cloud/email-and-collaborative-solutions/zimbra/zimbra-briefcase){label=Using the Briefcase}
+                    + [Zimbra webmail - Creating filters](web-cloud/email-and-collaborative-solutions/zimbra/zimbra-filters){label=Creating filters}
+                    + [Zimbra webmail - Delegating your email account](web-cloud/email-and-collaborative-solutions/zimbra/zimbra-delegation){label=Delegating your email account}
+                    + [Zimbra webmail - Setting up an automatic reply](web-cloud/email-and-collaborative-solutions/zimbra/zimbra-automatic-replies){label=Setting up an automatic reply}
+                + [FAQ Zimbra OVHcloud](web-cloud/email-and-collaborative-solutions/zimbra/faq-zimbra)
                 + [Configure Zimbra account on email client](web-cloud/email-and-collaborative-solutions/zimbra/mail-apps)
                 + [How to configure a Zimbra email account on the Zimbra mobile application](web-cloud/email-and-collaborative-solutions/zimbra/mail-app-zimbra-for-android-ios)
                 + [Synchronize a Zimbra CalDAV calendar in an application](web-cloud/email-and-collaborative-solutions/zimbra/zimbra-calendar-sync)
@@ -2446,6 +2489,7 @@
         + [Internet access](products/web-cloud-internet-internet-access){landing=web-cloud/internet/internet-access/landing-page-internet-access}
             + [Key concepts](web-cloud-internet-internet-access-key-concepts)
                 + [La desserte interne](web-cloud/internet/internet-access/la-desserte-interne)
+                + [Comprendre le cycle de vie d'une commande FTTH](web-cloud/internet/internet-access/cycle-de-vie-des-commandes-ftth)
                 + [Comprendre le cycle de vie des commandes FTTE et FTTO](web-cloud/internet/internet-access/cycle-de-vie-des-commandes-ftte-ftto)
             + [Getting started](web-cloud-internet-internet-access-getting-started)
                 + [FAQ](web-cloud/internet/internet-access/faq)
@@ -3214,5 +3258,11 @@
         + [OKMS Architecture overview](manage-and-operate/kms/architecture-overview)
         + [OKMS - Shared responsibilities](manage-and-operate/kms/raci)
         + [How to use Kubernetes External Secret Operator with Secret Manager](manage-and-operate/secret-manager/external-secret-operator)
+    + [Cloud HSM](manage-operate-cloud-hsm)
+        + [Cloud HSM - Architecture and high availability](manage-and-operate/cloud-hsm/architecture)
+        + [Getting started with Cloud HSM](manage-and-operate/cloud-hsm/quick-start)
+        + [Installing and configuring the Cloud HSM PKCS#11 driver](manage-and-operate/cloud-hsm/pkcs11-driver)
+        + [Importing your own keys into Cloud HSM (BYOK)](manage-and-operate/cloud-hsm/import-keys-byok)
+        + [Cloud HSM - Shared responsibilities](manage-and-operate/cloud-hsm/raci)
     + [Cost Center](manage-operate-cost-center)
         + [Exporting billing data to a bucket](manage-and-operate/cost-center/export-billing-data-to-bucket)

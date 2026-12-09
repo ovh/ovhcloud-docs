@@ -1,0 +1,212 @@
+---
+title: Instalar y configurar el controlador PKCS#11 de Cloud HSM
+description: Descubra cómo configurar el controlador PKCS#11 de Cloud HSM con OVHcloud IAM y la conmutación por error, y qué debe prever en sus aplicaciones
+lastUpdated: 2026-12-08
+---
+
+[[fragment:cloud-hsm-beta]]
+
+## Objetivo
+
+Sus aplicaciones utilizan Cloud HSM a través del **controlador PKCS#11 de OVHcloud**, una biblioteca que implementa el estándar PKCS#11 v2.40 (Cryptoki). Cualquier aplicación compatible con PKCS#11 puede cargarla, y el controlador traduce sus llamadas en peticiones a los endpoints de su clúster Cloud HSM.
+
+**Esta guía explica el funcionamiento del controlador, los pasos para ponerlo en marcha, los aspectos que debe prever en sus aplicaciones y sus límites.**
+
+La referencia completa del controlador (cada parámetro de configuración, función, mecanismo y atributo, así como sus problemas conocidos) figura en el README que se proporciona con él.
+
+## Requisitos
+
+- Disponer de un clúster Cloud HSM con el estado `READY`, de su ID y de los endpoints de sus particiones. Consulte la guía "[Primeros pasos con Cloud HSM](/guides/manage-and-operate/cloud-hsm/quick-start)".
+- Disponer de una máquina con Linux en amd64 o arm64, con glibc 2.28 o una versión posterior (por ejemplo, RHEL 8, Debian 10, Ubuntu 20.04 o una versión posterior). Un contenedor o una máquina virtual Linux también son válidos.
+- Autorizar las conexiones salientes de esta máquina hacia los endpoints de su clúster en el puerto TCP **5697**. Si su clúster dispone de una lista de direcciones IP autorizadas, la dirección pública de la máquina debe figurar en ella.
+- Disponer del derecho a crear políticas IAM en su cuenta de OVHcloud, o de una persona que lo tenga.
+
+## Procedimiento
+
+### Funcionamiento del controlador
+
+- **Slots**: la configuración del controlador declara uno o varios slots. Cada slot es un token PKCS#11, denominado `OVHcloud Cloud HSM <número del slot>`, vinculado a su clúster y a una lista de sus endpoints.
+- **Autenticación**: el PIN del token es un **token de OVHcloud IAM**. El controlador lo envía con cada petición, y Cloud HSM comprueba con OVHcloud IAM que su identidad está autorizada a realizar la petición en su clúster.
+- **Conmutación por error**: Cloud HSM no tiene un punto de entrada único. El controlador se conecta al primer endpoint disponible de su lista, y pasa al siguiente cuando un endpoint no responde.
+- **Sesiones**: cada sesión PKCS#11 utiliza su propia conexión TLS, y sus peticiones se ejecutan una tras otra. Abra varias sesiones para ejecutar operaciones en paralelo.
+- **Resúmenes** (SHA-2, SHA-1, MD5): el controlador los calcula localmente, sin petición a Cloud HSM.
+
+La puesta en marcha del controlador se realiza en cuatro pasos: instalar la biblioteca, autorizar su aplicación en OVHcloud IAM, proporcionarle un token IAM y configurar los endpoints de su clúster.
+
+### Paso 1: Instalar el controlador
+
+Durante la beta, el controlador y su README se proporcionan directamente a los participantes, en forma de biblioteca precompilada: `libovhcloud_pkcs11_driver-<version>-linux-x86_64.so` (amd64) o `libovhcloud_pkcs11_driver-<version>-linux-aarch64.so` (arm64).
+
+1. Copie la biblioteca correspondiente a la arquitectura de su máquina, por ejemplo en `/usr/local/lib/libovhcloud_pkcs11_driver.so`.
+2. Indique esta ruta a su aplicación PKCS#11. Según la aplicación, se trata de un parámetro `module`, `library` o `provider`, o de un argumento de la función que carga la biblioteca PKCS#11.
+
+El controlador no requiere ningún otro componente. El certificado de los endpoints está emitido por una autoridad de certificación pública: el almacén de certificados del sistema es suficiente para validarlo.
+
+### Paso 2: Autorizar su aplicación en OVHcloud IAM
+
+El administrador de la cuenta de OVHcloud dispone de todos los derechos sobre sus clústeres. Cualquier otra identidad (usuario local de IAM, grupo de usuarios o cuenta de servicio) necesita una política IAM que le conceda acciones en su clúster. Créela desde la [consola de OVHcloud](/guides/account-and-service-management/account-information/iam-policy-ui) o con la [API IAM](/guides/account-and-service-management/account-information/iam-policies-api).
+
+| Funciones PKCS#11 | Acciones IAM necesarias |
+| --- | --- |
+| `C_Login`, `C_FindObjects*`, `C_GetAttributeValue` | `cloudHSM:pkcs11:read` |
+| `C_GenerateKey`, `C_GenerateKeyPair`, `C_CreateObject` | `cloudHSM:pkcs11:create` |
+| `C_UnwrapKey` | `cloudHSM:pkcs11:create` y `cloudHSM:pkcs11:decrypt` |
+| `C_WrapKey` | `cloudHSM:pkcs11:read` y `cloudHSM:pkcs11:encrypt` |
+| `C_SetAttributeValue` | `cloudHSM:pkcs11:edit` |
+| `C_DestroyObject` | `cloudHSM:pkcs11:delete` |
+| `C_Encrypt*`, `C_Decrypt*` | `cloudHSM:pkcs11:encrypt`, `cloudHSM:pkcs11:decrypt`, respectivamente |
+| `C_Sign*`, `C_Verify*` | `cloudHSM:pkcs11:sign`, `cloudHSM:pkcs11:verify`, respectivamente |
+
+**Cualquier identidad necesita `cloudHSM:pkcs11:read`**: el controlador verifica el token mediante una búsqueda durante `C_Login`, y lee los atributos de una clave la primera vez que la utiliza. Consultar el clúster con la API (`GET /cloudHSM/resource`) requiere `cloudHSM:apiovh:resource/get`, y modificar su lista de direcciones IP autorizadas requiere `cloudHSM:apiovh:resource/edit`.
+
+Conceda a cada identidad únicamente las acciones que necesita. Parta de una de estas tres políticas:
+
+| Política | Para | Acciones que debe autorizar |
+| --- | --- | --- |
+| Administrador completo | Un administrador que gestiona el clúster y todas sus claves | `cloudHSM:pkcs11:*`, `cloudHSM:apiovh:*` |
+| Solo lectura | Un auditor o una herramienta de supervisión que lista las claves y lee sus atributos, sin utilizarlas | `cloudHSM:pkcs11:read`, `cloudHSM:apiovh:resource/get` |
+| Usuario criptográfico | Una aplicación que utiliza las claves existentes, sin crearlas, modificarlas ni eliminarlas | `cloudHSM:pkcs11:read`, `cloudHSM:pkcs11:encrypt`, `cloudHSM:pkcs11:decrypt`, `cloudHSM:pkcs11:sign`, `cloudHSM:pkcs11:verify` |
+
+Por ejemplo, la política de usuario criptográfico para una cuenta de servicio:
+
+```json
+{
+  "name": "cloud-hsm-crypto-user",
+  "identities": ["urn:v1:eu:identity:credential:<account ID>/<client ID of the service account>"],
+  "resources": [{ "urn": "<cluster_urn>" }],
+  "permissions": {
+    "allow": [
+      { "action": "cloudHSM:pkcs11:read" },
+      { "action": "cloudHSM:pkcs11:encrypt" },
+      { "action": "cloudHSM:pkcs11:decrypt" },
+      { "action": "cloudHSM:pkcs11:sign" },
+      { "action": "cloudHSM:pkcs11:verify" }
+    ]
+  }
+}
+```
+
+- `<cluster_urn>` se devuelve en el campo `iam.urn` de `GET /cloudHSM/resource/{cloudHSMId}`, en la forma `urn:v1:eu:resource:cloudHSM:<cluster ID>`.
+- Para un usuario local de IAM, la identidad es `urn:v1:eu:identity:user:<account ID>/<user name>`; para un grupo de usuarios, `urn:v1:eu:identity:group:<account ID>/<group name>`.
+- Para una cuenta en Canadá, los URN empiezan por `urn:v1:ca:` en lugar de `urn:v1:eu:`.
+- Restrinja aún más una política cuando sea posible: una aplicación que solo firma necesita únicamente `cloudHSM:pkcs11:read` y `cloudHSM:pkcs11:sign`.
+
+### Paso 3: Proporcionar un token IAM a su aplicación
+
+Utilice uno de los siguientes tokens para la identidad autorizada en el paso 2:
+
+- un [token de acceso personal (PAT)](/guides/manage-and-operate/iam/configure-personal-access-token-pat) de un usuario local de IAM;
+- un token de acceso OAuth2 obtenido con una [cuenta de servicio](/guides/account-and-service-management/account-information/authenticate-api-with-service-account).
+
+Su aplicación transmite el token como PIN de `C_Login`. Si no puede transmitir un PIN (algunos usos de OpenSSL, Java SunPKCS11 o NSS), o para mantener el token fuera de las líneas de comandos, defina en su lugar el token en la configuración del controlador (parámetro `Pin` de un slot, o variable `PKCS11_HSMGW_TOKEN`): su aplicación inicia sesión entonces sin PIN. Un token transmitido a `C_Login` prevalece sobre el configurado.
+
+:::warning
+Un archivo de configuración que contiene un token debe protegerse como una contraseña: limite sus permisos a la cuenta que ejecuta su aplicación.
+
+:::
+
+**Anticípese a la caducidad del token.** Un token de acceso OAuth2 caduca al cabo de poco tiempo, y un PAT puede tener una fecha de caducidad. Una vez caducado el token, cada petición devuelve `CKR_PIN_INCORRECT`. Una aplicación que se ejecuta durante mucho tiempo debe obtener un nuevo token antes de que caduque el actual y volver a llamar a `C_Login` con él, sin `C_Logout`: sus sesiones y los handles de sus claves siguen siendo válidos. Un token definido en la configuración solo se lee una vez, al iniciarse el controlador: para sustituirlo, es necesario reiniciar la aplicación.
+
+### Paso 4: Configurar el controlador
+
+El controlador lee su configuración una sola vez, cuando su aplicación lo inicializa (`C_Initialize`), a partir de un archivo YAML cuya ruta se indica en la variable de entorno `PKCS_CONF_FILE`. Enumere **todos los endpoints** de su clúster, empezando por el más cercano a su aplicación:
+
+```yaml
+pkcs11:
+  LogLevel: error
+  Slots:
+    0:
+      Type: HSMGW
+      AuthMethod: token
+      ClusterId: "<cluster ID>"
+      # Pin: "<token IAM>"  # opcional: consulte el paso 3
+      # Timeout: 30s        # opcional
+      # RetryTimeout: 5s    # opcional
+      ServerUrl:
+        - "<endpoint-a>:5697"
+        - "<endpoint-b>:5697"
+        - "<endpoint-c>:5697"
+```
+
+```bash
+export PKCS_CONF_FILE=/etc/cloud-hsm/pkcs11.yaml
+```
+
+- Indique los endpoints con los nombres de host mostrados en los detalles de su clúster, y no con direcciones IP: los nombres de host sirven para validar el certificado.
+- El parámetro `Timeout` (`30s` por defecto) limita el tiempo de conexión a cada endpoint y la duración de cada petición. Configúrelo por encima de su operación más lenta, por ejemplo la generación de un par de claves RSA de 4096 bits.
+- Si la configuración falta o no es válida, `C_Initialize` falla con `CKR_ARGUMENTS_BAD` y escribe el motivo en la salida de error estándar.
+
+Para una prueba rápida, el controlador también puede configurarse con variables de entorno, como en la guía "[Primeros pasos con Cloud HSM](/guides/manage-and-operate/cloud-hsm/quick-start)": este método configura un único endpoint, sin conmutación por error.
+
+Para comprobar la configuración, ejecute las primeras operaciones de la sección "[Paso 6: Realizar sus primeras operaciones](/guides/manage-and-operate/cloud-hsm/quick-start#paso-6-realizar-sus-primeras-operaciones)" de la guía "Primeros pasos con Cloud HSM". Con `LogLevel: error` (o `PKCS11_LOG_LEVEL=error`), el controlador escribe la causa de cada error en la salida de error estándar, con el identificador de la petición (`req_id`) que debe comunicar cuando notifique un problema.
+
+### Aspectos que debe prever en sus aplicaciones
+
+#### Conmutación por error y modificaciones interrumpidas
+
+Cuando falla la conexión a un endpoint, el controlador ignora ese endpoint durante unos segundos (`RetryTimeout`, `5s` por defecto) y se vuelve a conectar al siguiente, sin cerrar sus sesiones. Las peticiones que no modifican nada (firma, verificación, cifrado, descifrado, encapsulado, búsqueda, lectura de atributos) se reenvían automáticamente, hasta 3 veces.
+
+Una creación, una importación, una eliminación de clave o una modificación de atributo interrumpidas de esta manera fallan con `CKR_DEVICE_ERROR`, ya que es posible que Cloud HSM ya las haya realizado. Su aplicación no puede saber si se ha creado una clave:
+
+:::warning
+Asigne a cada clave un `CKA_ID` de su elección al crearla, y busque ese `CKA_ID` antes de volver a lanzar una creación interrumpida. Una clave creada sin `CKA_ID` no puede localizarse con el identificador que devuelve a continuación.
+
+:::
+
+#### Errores que deben reintentarse
+
+| Error | Causa | Qué hacer |
+| --- | --- | --- |
+| `CKR_DEVICE_ERROR` | Endpoint inaccesible, tiempo de espera agotado, conexión perdida. | Vuelva a lanzar la operación con un intervalo creciente, después de comprobar que una creación interrumpida no se ha completado. |
+| `CKR_FUNCTION_FAILED` | Identidad no autorizada, dirección IP ausente de la lista de direcciones IP autorizadas, IAM inaccesible o límite de velocidad superado. | Consulte los logs. Vuelva a lanzar la operación únicamente tras un rechazo por limitación de velocidad (`rate limit exceeded`), después de una breve pausa. |
+| `CKR_PIN_INCORRECT` | Token no válido o caducado. | Obtenga un nuevo token y vuelva a llamar a `C_Login`. |
+| `CKR_SESSION_HANDLE_INVALID` | La sesión ya no existe. | Abra una nueva sesión, inicie sesión y vuelva a localizar sus claves. |
+| Otros errores (`CKR_KEY_FUNCTION_NOT_PERMITTED`, `CKR_MECHANISM_INVALID`, etc.) | Se rechaza la propia petición. | No vuelva a lanzarla: corrija la petición. |
+
+#### Capacidad
+
+Cada endpoint acepta hasta 500 peticiones por segundo, con picos de hasta 1000 (consulte la sección "[Capacidad](/guides/manage-and-operate/cloud-hsm/architecture#capacidad)" de la guía "Cloud HSM - Arquitectura y alta disponibilidad"). Un slot envía todas sus sesiones al primer endpoint disponible de su lista: por lo tanto, solo utiliza un endpoint a la vez. Para utilizar varios endpoints, declare varios slots, cada uno con los endpoints enumerados en un orden diferente, y haga que su aplicación abra sus sesiones en esos slots por turnos; o ejecute varias instancias de su aplicación, cada una con su propio orden. Dimensione su aplicación para la capacidad restante cuando un endpoint no esté disponible.
+
+#### Conexiones y sesiones
+
+- Los endpoints cierran las conexiones inactivas al cabo de 10 minutos. Si un cortafuegos, una pasarela NAT o un balanceador de carga situado entre su aplicación y Cloud HSM descarta silenciosamente las conexiones inactivas antes, la siguiente petición falla una vez transcurrido `Timeout`: configure el tiempo de inactividad de estos equipos por encima de 10 minutos.
+- Cuando se cierra la última sesión abierta de un slot, el controlador desconecta el slot y todos los handles de claves dejan de ser válidos: después de abrir una nueva sesión, inicie sesión y vuelva a localizar sus claves.
+- Antes de que su proceso realice un `fork()`, llame a `C_Finalize` o cierre todas las sesiones. El proceso hijo debe llamar él mismo a `C_Initialize`.
+
+#### Coherencia entre endpoints
+
+Una nueva clave puede utilizarse inmediatamente a través de todos los endpoints. Una clave eliminada o modificada puede conservar su estado anterior en los demás endpoints durante unos 30 segundos. Consulte la sección "[Coherencia de las modificaciones](/guides/manage-and-operate/cloud-hsm/architecture#coherencia-de-las-modificaciones)" de la guía "Cloud HSM - Arquitectura y alta disponibilidad".
+
+### Lo que admite el controlador
+
+| Claves | Tamaños | Operaciones |
+| --- | --- | --- |
+| AES | 128, 192, 256 bits | Cifrado y descifrado (CBC, CBC con relleno, GCM), encapsulado y desencapsulado (AES-KWP, GCM) |
+| Secreta genérica | De 8 a 4096 bits | HMAC con SHA-1, SHA-224, SHA-256, SHA-384, SHA-512 |
+| RSA | De 2048 a 4096 bits, exponente 65537 | Firma y verificación (PKCS#1 v1.5, PSS), cifrado, descifrado, encapsulado y desencapsulado (OAEP) |
+| EC | Curvas P-256, P-384, P-521 | Firma y verificación ECDSA |
+
+- **Cada clave se almacena en su clúster** (objeto token). Las claves secretas y privadas son siempre sensibles: su valor nunca se devuelve.
+- **Las claves no son extraíbles por defecto**: para encapsular una clave más adelante, créela con `CKA_EXTRACTABLE = CK_TRUE`. Después, este atributo solo puede pasar de `CK_TRUE` a `CK_FALSE`. Las claves privadas nunca pueden encapsularse.
+- **Especifique los usos de una clave de cifrado de claves**: sin usos explícitos, una clave AES recibe el cifrado y el descifrado, no el encapsulado ni el desencapsulado.
+- **Importar claves**: las claves públicas pueden importarse en claro con `C_CreateObject`. Las claves secretas y privadas solo pueden importarse encapsuladas: consulte la guía "[Importar sus propias claves en Cloud HSM (BYOK)](/guides/manage-and-operate/cloud-hsm/import-keys-byok)".
+- **Modificar una clave**: solo pueden modificarse su etiqueta, su `CKA_ID`, sus usos y `CKA_EXTRACTABLE`.
+
+### Limitaciones conocidas
+
+- **Funciones no compatibles**: generación de números aleatorios (`C_GenerateRandom`), derivación de claves (`C_DeriveKey`), gestión del PIN (`C_InitToken`, `C_InitPIN`, `C_SetPIN`: los tokens se gestionan en OVHcloud IAM), `C_CopyObject`, firma con recuperación.
+- **Operaciones no compatibles**: HMAC con una clave AES (utilice una clave secreta genérica), cifrado RSA en PKCS#1 v1.5 (utilice OAEP), acuerdo de claves (ECDH).
+- **AES-GCM**: el HSM genera el IV y lo escribe en su búfer `pIv` de 16 bytes. Mantenga este búfer asignado hasta el final de la operación.
+- **Tamaño de una operación**: como máximo 1 MiB − 16 KiB (1.032.192 bytes) de datos por operación. Las operaciones en varias partes no se transmiten en flujo: el controlador almacena los datos en un búfer de memoria y los envía durante `C_*Final`, excepto en las variantes SHA-256, SHA-384 y SHA-512 de los mecanismos que calculan el hash y luego firman (`CKM_SHA*_RSA_PKCS`, `CKM_SHA*_RSA_PKCS_PSS`, `CKM_ECDSA_SHA*`), que aceptan cualquier tamaño. Para datos más voluminosos, utilice el cifrado de sobre.
+- **Listar todos los objetos es lento** en una partición que contiene muchas claves: cuesta una petición por objeto. Busque las claves por `CKA_ID` o por etiqueta.
+- **`CKA_ALLOWED_MECHANISMS`** no está disponible.
+
+## Más información
+
+[Cloud HSM - Arquitectura y alta disponibilidad](/guides/manage-and-operate/cloud-hsm/architecture)
+
+[Primeros pasos con Cloud HSM](/guides/manage-and-operate/cloud-hsm/quick-start)
+
+[Importar sus propias claves en Cloud HSM (BYOK)](/guides/manage-and-operate/cloud-hsm/import-keys-byok)
+
+Interactúe con nuestra [comunidad de usuarios](/links/community).
