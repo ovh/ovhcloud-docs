@@ -231,6 +231,7 @@
             + [Deployments](bare-metal-cloud-dedicated-servers-configuration-deployments)
                 + [Deploying an application from the catalogue on a Dedicated Server](bare-metal-cloud/dedicated-servers/application-catalog)
                 + [OVHcloud API & OS Installation](bare-metal-cloud/dedicated-servers/api-os-installation)
+                + [End of Plesk and cPanel support for dedicated servers - Ensure continuity of your services](bare-metal-cloud/dedicated-servers/eos-cpanel-plesk)
                 + [Bring Your Own Image (BYOI) / Bring Your Own Linux (BYOLinux), a comparison sheet](bare-metal-cloud/dedicated-servers/bring-your-own-image-versus-bring-your-own-linux)
                 + [Bring Your Own Image (BYOI)](bare-metal-cloud/dedicated-servers/bring-your-own-image)
                 + [Bring Your Own Linux (BYOLinux)](bare-metal-cloud/dedicated-servers/bring-your-own-linux)
