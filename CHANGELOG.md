@@ -2,8 +2,13 @@
 
 ## 2026.12.09
 
+### Maintenance
+
+#### EU
+- **docs:** replace Support Scope disclaimers (2) (#1508)
+
 ### Documentation
-- EU: 218 guides across de, en, es, fr, it, pl, pt
+- EU: 285 guides across de, en, es, fr, it, pl, pt
 
 ## 2026.12.08
 
