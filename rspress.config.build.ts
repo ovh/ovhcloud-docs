@@ -189,24 +189,9 @@ export default defineConfig({
               },
             ]
           : []),
-        {
-          // Trailing-slash normalization (runs before paint, no flash).
-          // Rspress cleanUrls emits flat files (foo.html), so the static
-          // server returns 404.html for `/<locale>/.../foo/`; the SPA router
-          // then renders the real content but leaves the slash in the URL,
-          // producing a visible "404 flash". Strip the slash synchronously in
-          // <head> and replace() to the canonical no-slash URL before React
-          // mounts. Excludes `/` and bare locale roots (`/fr/`, `/en/`, …).
-          tag: 'script',
-          head: true,
-          append: false,
-          children: [
-            '(function(){var p=location.pathname;',
-            'if(/^\\/(fr|en|de|es|it|pl|pt)\\/.+\\/$/.test(p)){',
-            'location.replace(p.replace(/\\/+$/,"")+location.search+location.hash);',
-            '}})();',
-          ].join(''),
-        },
+        // No trailing-slash script here: a slash URL can only load the 404
+        // page, so scripts/combine-builds.ts injects it into each 404.html
+        // alone (config/trailing-slash-script.ts).
         // Cookie policy for a region the CMP does not cover yet (see
         // config/regions.ts `cookieScript`).
         ...(regionConfig.cookieScript
