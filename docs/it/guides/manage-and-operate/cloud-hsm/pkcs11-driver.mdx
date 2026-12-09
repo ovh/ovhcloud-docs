@@ -1,7 +1,7 @@
 ---
 title: Installare e configurare il driver PKCS#11 di Cloud HSM
-description: Installa e configura il driver PKCS#11 OVHcloud per Cloud HSM, autorizza le tue applicazioni con IAM OVHcloud, configura il failover tra endpoint e consulta funzioni, meccanismi, attributi e limiti supportati
-lastUpdated: 2026-12-02
+description: Scopri come configurare il driver PKCS#11 di Cloud HSM con IAM OVHcloud e il failover tra endpoint, e cosa prevedere nelle tue applicazioni
+lastUpdated: 2026-12-08
 ---
 
 [[fragment:cloud-hsm-beta]]
@@ -10,39 +10,106 @@ lastUpdated: 2026-12-02
 
 Le tue applicazioni utilizzano Cloud HSM tramite il **driver PKCS#11 OVHcloud**, una libreria che implementa lo standard PKCS#11 v2.40 (Cryptoki). Qualsiasi applicazione compatibile con PKCS#11 può caricarla e il driver traduce le sue chiamate in richieste verso gli endpoint del tuo cluster Cloud HSM.
 
-**Questa guida spiega come installare e configurare il driver, come autorizzare le tue applicazioni con IAM OVHcloud e cosa supporta il driver.**
+**Questa guida spiega il funzionamento del driver, i passaggi per metterlo in opera, gli aspetti da prevedere nelle tue applicazioni e i suoi limiti.**
+
+Il riferimento completo del driver (ogni parametro di configurazione, funzione, meccanismo e attributo, oltre ai suoi problemi noti) si trova nel README fornito insieme al driver.
 
 ## Prerequisiti
 
-- Un cluster Cloud HSM con lo stato `READY`, il suo ID e gli endpoint delle sue partizioni. Consulta la guida "[Primi passi con Cloud HSM](/guides/manage-and-operate/cloud-hsm/quick-start)".
-- Un token IAM OVHcloud (token di accesso personale o token di accesso OAuth2 di un account di servizio) per un'identità autorizzata sul cluster.
-- Una macchina in grado di raggiungere gli endpoint del tuo cluster sulla porta TCP 5697, con Linux su amd64 o arm64 e glibc 2.28 o versione successiva. Queste sono le piattaforme per le quali il driver viene fornito durante la beta. È adatto anche un container o una macchina virtuale Linux.
+- Disporre di un cluster Cloud HSM con lo stato `READY`, del suo ID e degli endpoint delle sue partizioni. Consulta la guida "[Primi passi con Cloud HSM](/guides/manage-and-operate/cloud-hsm/quick-start)".
+- Disporre di una macchina Linux su amd64 o arm64, con glibc 2.28 o versione successiva (ad esempio RHEL 8, Debian 10, Ubuntu 20.04 o versione successiva). È adatto anche un container o una macchina virtuale Linux.
+- Autorizzare le connessioni in uscita da questa macchina verso gli endpoint del tuo cluster sulla porta TCP **5697**. Se il tuo cluster dispone di una lista di indirizzi IP autorizzati, l'indirizzo pubblico della macchina deve esservi incluso.
+- Disporre del diritto di creare policy IAM sul tuo account OVHcloud, o di una persona che lo detiene.
 
 ## Procedura
 
-### Installazione del driver
+### Funzionamento del driver
 
-Durante la beta, il driver viene fornito direttamente ai partecipanti, sotto forma di libreria precompilata per Linux su **amd64** (x86_64) e **arm64** (aarch64): `libovhcloud_pkcs11_driver-<version>-linux-x86_64.so` o `libovhcloud_pkcs11_driver-<version>-linux-aarch64.so`. Utilizza la versione corrispondente all'architettura della tua macchina. Richiede glibc 2.28 o versione successiva (ad esempio RHEL 8, Debian 10, Ubuntu 20.04 o versione successiva).
+- **Slot**: la configurazione del driver dichiara uno o più slot. Ogni slot è un token PKCS#11, denominato `OVHcloud Cloud HSM <numero dello slot>`, associato al tuo cluster e a un elenco dei suoi endpoint.
+- **Autenticazione**: il PIN del token è un **token IAM OVHcloud**. Il driver lo invia con ogni richiesta e Cloud HSM verifica presso IAM OVHcloud che la sua identità sia autorizzata a eseguire la richiesta sul tuo cluster.
+- **Failover**: Cloud HSM non dispone di un punto di accesso unico. Il driver si connette al primo endpoint disponibile del suo elenco e passa al successivo quando un endpoint non risponde.
+- **Sessioni**: ogni sessione PKCS#11 utilizza la propria connessione TLS e le sue richieste vengono eseguite una dopo l'altra. Apri più sessioni per eseguire operazioni in parallelo.
+- **Digest** (SHA-2, SHA-1, MD5): vengono calcolati localmente dal driver, senza richieste verso Cloud HSM.
 
-1. Copia la libreria sulla macchina che esegue la tua applicazione, ad esempio in `/usr/local/lib/libovhcloud_pkcs11_driver.so`.
+La messa in opera del driver avviene in quattro passaggi: installare la libreria, autorizzare la tua applicazione in IAM OVHcloud, fornirle un token IAM e configurare gli endpoint del tuo cluster.
+
+### Passaggio 1: Installare il driver
+
+Durante la beta, il driver e il suo README vengono forniti direttamente ai partecipanti, sotto forma di libreria precompilata: `libovhcloud_pkcs11_driver-<version>-linux-x86_64.so` (amd64) o `libovhcloud_pkcs11_driver-<version>-linux-aarch64.so` (arm64).
+
+1. Copia la libreria corrispondente all'architettura della tua macchina, ad esempio in `/usr/local/lib/libovhcloud_pkcs11_driver.so`.
 2. Indica questo percorso alla tua applicazione PKCS#11. A seconda dell'applicazione, si tratta di un parametro `module`, `library` o `provider`, oppure di un argomento della funzione che carica la libreria PKCS#11.
 
-Il driver non richiede nessun altro componente sulla macchina. Il certificato presentato dagli endpoint Cloud HSM è emesso da un'autorità di certificazione pubblica: l'archivio dei certificati di sistema è quindi sufficiente per convalidarlo.
+Il driver non richiede nessun altro componente. Il certificato degli endpoint è emesso da un'autorità di certificazione pubblica: l'archivio dei certificati di sistema è sufficiente per convalidarlo.
 
-### Configurazione del driver
+### Passaggio 2: Autorizzare la tua applicazione in IAM OVHcloud
 
-Il driver legge la propria configurazione una sola volta, quando la tua applicazione lo inizializza (`C_Initialize`), a partire da una di queste due fonti:
+L'amministratore dell'account OVHcloud dispone di tutti i diritti sui propri cluster. Qualsiasi altra identità (utente locale IAM, gruppo di utenti o account di servizio) ha bisogno di una policy IAM che le conceda delle azioni sul tuo cluster. Creala dalla [console OVHcloud](/guides/account-and-service-management/account-information/iam-policy-ui) o con l'[API IAM](/guides/account-and-service-management/account-information/iam-policies-api).
 
-- un **file YAML**, il cui percorso indichi nella variabile d'ambiente `PKCS_CONF_FILE`. È il metodo consigliato: ti permette di configurare tutti gli endpoint del tuo cluster, per il failover, oltre a più slot.
-- delle **variabili d'ambiente**, quando `PKCS_CONF_FILE` non è definita. Configurano un solo slot (slot 0) con un solo endpoint.
+| Funzioni PKCS#11 | Azioni IAM richieste |
+| --- | --- |
+| `C_Login`, `C_FindObjects*`, `C_GetAttributeValue` | `cloudHSM:pkcs11:read` |
+| `C_GenerateKey`, `C_GenerateKeyPair`, `C_CreateObject` | `cloudHSM:pkcs11:create` |
+| `C_UnwrapKey` | `cloudHSM:pkcs11:create` e `cloudHSM:pkcs11:decrypt` |
+| `C_WrapKey` | `cloudHSM:pkcs11:read` e `cloudHSM:pkcs11:encrypt` |
+| `C_SetAttributeValue` | `cloudHSM:pkcs11:edit` |
+| `C_DestroyObject` | `cloudHSM:pkcs11:delete` |
+| `C_Encrypt*`, `C_Decrypt*` | `cloudHSM:pkcs11:encrypt`, `cloudHSM:pkcs11:decrypt`, rispettivamente |
+| `C_Sign*`, `C_Verify*` | `cloudHSM:pkcs11:sign`, `cloudHSM:pkcs11:verify`, rispettivamente |
 
-Se la configurazione è assente o non valida, `C_Initialize` restituisce `CKR_ARGUMENTS_BAD` e scrive il motivo sullo standard error, indipendentemente dal livello di log.
+**Ogni identità ha bisogno di `cloudHSM:pkcs11:read`**: il driver verifica il token tramite una ricerca durante `C_Login` e legge gli attributi di una chiave la prima volta che la utilizza. Consultare il cluster con l'API (`GET /cloudHSM/resource`) richiede `cloudHSM:apiovh:resource/get` e modificare la sua lista di indirizzi IP autorizzati richiede `cloudHSM:apiovh:resource/edit`.
 
-Il driver espone ogni slot sotto forma di token denominato `OVHcloud Cloud HSM <slot number>`, ad esempio `OVHcloud Cloud HSM 0`.
+Concedi a ogni identità solo le azioni di cui ha bisogno. Parti da una di queste tre policy:
 
-#### Configurazione con un file YAML (consigliato)
+| Policy | Per | Azioni da autorizzare |
+| --- | --- | --- |
+| Amministratore completo | Un amministratore che gestisce il cluster e tutte le sue chiavi | `cloudHSM:pkcs11:*`, `cloudHSM:apiovh:*` |
+| Sola lettura | Un revisore o uno strumento di monitoraggio che elenca le chiavi e legge i loro attributi, senza utilizzarle | `cloudHSM:pkcs11:read`, `cloudHSM:apiovh:resource/get` |
+| Utente crittografico | Un'applicazione che utilizza le chiavi esistenti, senza crearne, modificarne né eliminarne | `cloudHSM:pkcs11:read`, `cloudHSM:pkcs11:encrypt`, `cloudHSM:pkcs11:decrypt`, `cloudHSM:pkcs11:sign`, `cloudHSM:pkcs11:verify` |
 
-Il file YAML dichiara uno o più **slot**. Ogni slot è un token PKCS#11 indipendente, con i propri endpoint, identificativi e stato di connessione.
+Ad esempio, la policy di utente crittografico per un account di servizio:
+
+```json
+{
+  "name": "cloud-hsm-crypto-user",
+  "identities": ["urn:v1:eu:identity:credential:<account ID>/<client ID of the service account>"],
+  "resources": [{ "urn": "<cluster_urn>" }],
+  "permissions": {
+    "allow": [
+      { "action": "cloudHSM:pkcs11:read" },
+      { "action": "cloudHSM:pkcs11:encrypt" },
+      { "action": "cloudHSM:pkcs11:decrypt" },
+      { "action": "cloudHSM:pkcs11:sign" },
+      { "action": "cloudHSM:pkcs11:verify" }
+    ]
+  }
+}
+```
+
+- `<cluster_urn>` viene restituito nel campo `iam.urn` di `GET /cloudHSM/resource/{cloudHSMId}`, nel formato `urn:v1:eu:resource:cloudHSM:<cluster ID>`.
+- Per un utente locale IAM, l'identità è `urn:v1:eu:identity:user:<account ID>/<user name>`; per un gruppo di utenti, `urn:v1:eu:identity:group:<account ID>/<group name>`.
+- Per un account in Canada, gli URN iniziano con `urn:v1:ca:` invece di `urn:v1:eu:`.
+- Restringi ulteriormente una policy quando possibile: un'applicazione che si limita a firmare ha bisogno solo di `cloudHSM:pkcs11:read` e `cloudHSM:pkcs11:sign`.
+
+### Passaggio 3: Fornire un token IAM alla tua applicazione
+
+Utilizza uno dei seguenti token per l'identità autorizzata nel passaggio 2:
+
+- un [token di accesso personale (PAT)](/guides/manage-and-operate/iam/configure-personal-access-token-pat) di un utente locale IAM;
+- un token di accesso OAuth2 ottenuto con un [account di servizio](/guides/account-and-service-management/account-information/authenticate-api-with-service-account).
+
+La tua applicazione trasmette il token come PIN di `C_Login`. Se non può trasmettere un PIN (alcuni utilizzi di OpenSSL, di Java SunPKCS11 o di NSS), oppure per tenere il token lontano dalle righe di comando, definisci invece il token nella configurazione del driver (parametro `Pin` di uno slot, o variabile `PKCS11_HSMGW_TOKEN`): la tua applicazione effettua allora l'accesso senza PIN. Un token trasmesso a `C_Login` prevale su quello configurato.
+
+:::warning
+Un file di configurazione che contiene un token deve essere protetto come una password: limita i suoi permessi all'account che esegue la tua applicazione.
+
+:::
+
+**Prevedi la scadenza del token.** Un token di accesso OAuth2 scade dopo un breve periodo e un PAT può avere una data di scadenza. Una volta scaduto il token, ogni richiesta restituisce `CKR_PIN_INCORRECT`. Un'applicazione che resta in esecuzione a lungo deve ottenere un nuovo token prima della scadenza del token attuale e chiamare di nuovo `C_Login` con il nuovo token, senza `C_Logout`: le sue sessioni e gli handle delle sue chiavi restano validi. Un token definito nella configurazione viene letto una sola volta, all'avvio del driver: per sostituirlo, devi riavviare l'applicazione.
+
+### Passaggio 4: Configurare il driver
+
+Il driver legge la propria configurazione una sola volta, quando la tua applicazione lo inizializza (`C_Initialize`), da un file YAML il cui percorso indichi nella variabile d'ambiente `PKCS_CONF_FILE`. Elenca **tutti gli endpoint** del tuo cluster, iniziando dal più vicino alla tua applicazione:
 
 ```yaml
 pkcs11:
@@ -52,317 +119,87 @@ pkcs11:
       Type: HSMGW
       AuthMethod: token
       ClusterId: "<cluster ID>"
+      # Pin: "<token IAM>"  # facoltativo: consulta il passaggio 3
+      # Timeout: 30s        # facoltativo
+      # RetryTimeout: 5s    # facoltativo
       ServerUrl:
         - "<endpoint-a>:5697"
         - "<endpoint-b>:5697"
         - "<endpoint-c>:5697"
-      Timeout: 30s
-      RetryTimeout: 5s
 ```
 
 ```bash
 export PKCS_CONF_FILE=/etc/cloud-hsm/pkcs11.yaml
 ```
 
-| Parametro | Descrizione |
-| --- | --- |
-| `LogLevel` | Livello dei log scritti sullo standard error: `off` (predefinito), `error`, `warn`, `info`, `debug` o `trace`. Quando è definito, prevale su `PKCS11_LOG_LEVEL`. Un valore sconosciuto disattiva i log. |
-| `Type` | Sempre `HSMGW` per Cloud HSM. |
-| `AuthMethod` | Sempre `token` per Cloud HSM. |
-| `ClusterId` | ID del tuo cluster Cloud HSM (un UUID). |
-| `ServerUrl` | Un endpoint, o un elenco di endpoint del tuo cluster, in ordine di preferenza. |
-| `Pin` | Facoltativo. Token IAM utilizzato quando la tua applicazione non effettua mai l'accesso con un PIN. |
-| `Timeout` | Facoltativo, `30s` per impostazione predefinita. Timeout di connessione per ogni endpoint e durata massima di ogni richiesta. Una richiesta, nuovi tentativi automatici compresi, termina in meno di 3 × `Timeout`. Impostalo a un valore superiore alla durata della tua operazione più lenta, ad esempio la generazione di una coppia di chiavi RSA a 4096 bit. |
-| `RetryTimeout` | Facoltativo, `5s` per impostazione predefinita. Dopo il fallimento di una connessione a un endpoint (endpoint non raggiungibile, timeout superato, connessione persa), il driver ignora questo endpoint per questa durata. Se tutti gli endpoint sono ignorati, li prova tutti. |
+- Indica gli endpoint con i nomi host visualizzati nei dettagli del tuo cluster, e non con indirizzi IP: i nomi host servono a convalidare il certificato.
+- Il parametro `Timeout` (`30s` per impostazione predefinita) limita la durata della connessione a ogni endpoint e la durata di ogni richiesta. Impostalo a un valore superiore alla durata della tua operazione più lenta, ad esempio la generazione di una coppia di chiavi RSA a 4096 bit.
+- Se la configurazione è assente o non valida, `C_Initialize` non riesce con `CKR_ARGUMENTS_BAD` e scrive il motivo sullo standard error.
 
-Le durate si scrivono con un'unità, ad esempio `500ms`, `30s` o `1m`.
+Per un test rapido, il driver può anche essere configurato con delle variabili d'ambiente, come nella guida "[Primi passi con Cloud HSM](/guides/manage-and-operate/cloud-hsm/quick-start)": questo metodo configura un solo endpoint, senza failover.
 
-:::warning
-Se archivi un token IAM nel parametro `Pin`, proteggi il file di configurazione come una password: limita i suoi permessi all'account che esegue la tua applicazione.
+Per verificare la configurazione, esegui le prime operazioni della sezione "[Passaggio 6: Eseguire le tue prime operazioni](/guides/manage-and-operate/cloud-hsm/quick-start#passaggio-6-eseguire-le-tue-prime-operazioni)" della guida "Primi passi con Cloud HSM". Con `LogLevel: error` (o `PKCS11_LOG_LEVEL=error`), il driver scrive la causa di ogni errore sullo standard error, con l'identificativo della richiesta (`req_id`) da comunicare quando segnali un problema.
 
-:::
+### Aspetti da prevedere nelle tue applicazioni
 
-#### Configurazione con variabili d'ambiente
+#### Failover e modifiche interrotte
 
-Se `PKCS_CONF_FILE` non è definita, il driver legge invece le seguenti variabili d'ambiente. Questa alternativa configura un solo slot (slot 0) con un solo endpoint, senza failover: utilizzala per un test rapido.
+Quando la connessione a un endpoint non riesce, il driver ignora questo endpoint per alcuni secondi (`RetryTimeout`, `5s` per impostazione predefinita) e si riconnette a quello successivo, senza chiudere le tue sessioni. Le richieste che non modificano nulla (firma, verifica, cifratura, decifratura, incapsulamento, ricerca, lettura degli attributi) vengono reinviate automaticamente, fino a 3 volte.
 
-| Variabile | Obbligatoria | Descrizione |
-| --- | --- | --- |
-| `PKCS11_HSMGW_ENDPOINT` | Sì | Endpoint di una partizione del tuo cluster, nel formato `host:5697`, con il nome host indicato nei dettagli del tuo cluster (e non un indirizzo IP: serve a convalidare il certificato). |
-| `PKCS11_HSMGW_CLUSTER_ID` | Sì | ID del tuo cluster Cloud HSM (un UUID). |
-| `PKCS11_HSMGW_TOKEN` | No | Token IAM utilizzato quando la tua applicazione non effettua mai l'accesso con un PIN. Consulta la sezione "[Autenticazione](#autenticazione)". |
-| `PKCS11_LOG_LEVEL` | No | Livello dei log scritti sullo standard error: `off` (predefinito), `error`, `warn`, `info`, `debug` o `trace`. |
-
-```bash
-export PKCS11_HSMGW_ENDPOINT="<endpoint>:5697"
-export PKCS11_HSMGW_CLUSTER_ID="<cluster ID>"
-export PKCS11_LOG_LEVEL=error
-```
-
-#### Configurare più endpoint
-
-Elenca tutti gli endpoint del tuo cluster in `ServerUrl`, iniziando dal più vicino alla tua applicazione. Il driver si connette al primo endpoint disponibile. Quando la connessione a un endpoint non riesce, il driver lo ignora per la durata di `RetryTimeout` e utilizza quello successivo. Trascorso `RetryTimeout`, le nuove connessioni tornano al primo endpoint. Un rifiuto restituito da Cloud HSM (ad esempio un errore di autorizzazione) non porta il driver a ignorare un endpoint.
-
-Se la connessione a un endpoint viene persa nel corso di una sessione, il driver si riconnette all'endpoint disponibile successivo senza chiudere la sessione. Reinvia automaticamente, fino a 3 volte, le richieste che non modificano nulla: firma, verifica, cifratura, decifratura, incapsulamento, ricerca e lettura degli attributi. Una creazione, un'importazione, un disincapsulamento, un'eliminazione di chiave o una modifica di attributo interrotti in questo modo non riescono e restituiscono `CKR_DEVICE_ERROR`, poiché Cloud HSM potrebbe averli già eseguiti. Le tue chiavi restano valide su tutti gli endpoint. Consulta la sezione "[Alta disponibilità e failover](/guides/manage-and-operate/cloud-hsm/architecture#alta-disponibilità-e-failover)" della guida "Cloud HSM - Architettura e alta disponibilità".
-
-Ti consigliamo di fare in modo che la tua applicazione:
-
-- rilanci le operazioni che non riescono con `CKR_DEVICE_ERROR`, con un intervallo crescente tra i tentativi, dopo aver verificato che una creazione di chiave interrotta non sia stata applicata;
-- rilanci le operazioni che non riescono con `CKR_FUNCTION_FAILED` solo dopo aver consultato i log del driver: anche un rifiuto IAM o un rifiuto legato alla lista di indirizzi IP autorizzati restituisce `CKR_FUNCTION_FAILED` ed è inutile rilanciarli;
-- chiuda la sessione e ne apra una nuova se un endpoint continua a restituire `CKR_DEVICE_ERROR` o `CKR_SESSION_HANDLE_INVALID`;
-- non rilanci le operazioni rifiutate per un motivo funzionale (ad esempio `CKR_KEY_TYPE_INCONSISTENT` o `CKR_MECHANISM_INVALID`).
+Una creazione, un'importazione, un'eliminazione di chiave o una modifica di attributo interrotta in questo modo non riesce e restituisce `CKR_DEVICE_ERROR`, poiché Cloud HSM potrebbe averla già eseguita. La tua applicazione non può sapere se una chiave è stata creata:
 
 :::warning
-Quando l'ultima sessione aperta di uno slot si chiude, il driver disconnette lo slot e tutti gli handle degli oggetti diventano non validi. Dopo aver aperto una nuova sessione, chiama di nuovo `C_Login` e ritrova le tue chiavi con `C_FindObjects`.
+Assegna a ogni chiave un `CKA_ID` a tua scelta al momento della creazione e cerca questo `CKA_ID` prima di rilanciare una creazione interrotta. Una chiave creata senza `CKA_ID` non può essere ritrovata tramite l'identificativo che restituisce successivamente.
 
 :::
 
-#### Connessioni e parallelismo
+#### Errori da rilanciare
 
-Ogni sessione PKCS#11 aperta utilizza la propria connessione TLS verso un endpoint e le richieste di una sessione vengono eseguite una dopo l'altra: apri più sessioni per eseguire operazioni in parallelo. Le connessioni delle sessioni chiuse vengono conservate per 60 secondi per essere riutilizzate. Il driver non mantiene attiva la connessione di una sessione inattiva e gli endpoint chiudono le connessioni inattive dopo 10 minuti. Se tra la tua applicazione e Cloud HSM si trova un firewall, un gateway NAT o un load balancer, imposta il suo timeout di inattività a più di 10 minuti.
-
-:::warning
-Se una creazione di chiave (`C_GenerateKey`, `C_GenerateKeyPair`, `C_CreateObject` o `C_UnwrapKey`) viene interrotta da un timeout superato o da una connessione persa, la tua applicazione non può sapere se la chiave è stata creata. Assegna a ogni nuova chiave un `CKA_ID` a tua scelta e, prima di rilanciare la creazione, cerca questo `CKA_ID` con `C_FindObjects`: se la chiave esiste, utilizzala invece di crearne una seconda.
-
-:::
-
-### Autenticazione
-
-Il driver autentica ogni richiesta con un **token IAM OVHcloud**: un [token di accesso personale (PAT)](/guides/manage-and-operate/iam/configure-personal-access-token-pat) di un utente locale IAM oppure un token di accesso OAuth2 ottenuto con un [account di servizio](/guides/account-and-service-management/account-information/authenticate-api-with-service-account).
-
-Il token IAM è il **PIN** del token PKCS#11: la tua applicazione lo trasmette a `C_Login` e il driver lo invia con ogni richiesta fino a `C_Logout`. `C_Login` verifica immediatamente il token tramite una richiesta di ricerca: l'identità ha quindi bisogno dell'azione `cloudHSM:pkcs11:read` per effettuare l'accesso. Per le applicazioni che non chiamano mai `C_Login`, definisci il token nel parametro `Pin` dello slot o nella variabile `PKCS11_HSMGW_TOKEN`. Un token trasmesso a `C_Login` prevale su quello configurato.
-
-| Situazione | Risultato |
-| --- | --- |
-| Nessun token (né `C_Login` né token configurato) | Ogni operazione che raggiunge Cloud HSM restituisce `CKR_USER_NOT_LOGGED_IN`. Le operazioni di digest, calcolate localmente, funzionano comunque. |
-| Token non valido o scaduto | `CKR_PIN_INCORRECT`, restituito da `C_Login` o dall'operazione. |
-| Identità non autorizzata per l'operazione, oppure indirizzo IP assente dalla lista di indirizzi IP autorizzati del cluster | `CKR_FUNCTION_FAILED`, anche durante `C_Login` se l'identità non dispone di `cloudHSM:pkcs11:read`. Consulta la sezione "[Autorizzazione con IAM OVHcloud](#autorizzazione-con-iam-ovhcloud)". |
-
-Le funzioni di gestione del PIN (`C_InitToken`, `C_InitPIN`, `C_SetPIN`) non sono supportate: i token sono gestiti in IAM OVHcloud.
-
-### Autorizzazione con IAM OVHcloud
-
-Prima di eseguire una richiesta, Cloud HSM verifica presso IAM OVHcloud che l'identità del token sia autorizzata a eseguirla sul cluster. L'amministratore dell'account OVHcloud dispone di tutti i diritti. Per le altre identità, crea delle policy IAM dalla [console OVHcloud](/guides/account-and-service-management/account-information/iam-policy-ui) o con l'[API IAM](/guides/account-and-service-management/account-information/iam-policies-api).
-
-#### Azioni IAM di Cloud HSM
-
-**Operazioni PKCS#11** (`cloudHSM:pkcs11:*`):
-
-| Funzioni PKCS#11 | Azioni IAM richieste |
-| --- | --- |
-| `C_GenerateKey`, `C_GenerateKeyPair`, `C_CreateObject` | `cloudHSM:pkcs11:create` |
-| `C_UnwrapKey` | `cloudHSM:pkcs11:create` e `cloudHSM:pkcs11:decrypt` |
-| `C_FindObjects*`, `C_GetAttributeValue` | `cloudHSM:pkcs11:read` |
-| `C_SetAttributeValue` | `cloudHSM:pkcs11:edit` |
-| `C_DestroyObject` | `cloudHSM:pkcs11:delete` |
-| `C_Encrypt*` | `cloudHSM:pkcs11:encrypt` |
-| `C_Decrypt*` | `cloudHSM:pkcs11:decrypt` |
-| `C_Sign*` | `cloudHSM:pkcs11:sign` |
-| `C_Verify*` | `cloudHSM:pkcs11:verify` |
-| `C_WrapKey` | `cloudHSM:pkcs11:read` e `cloudHSM:pkcs11:encrypt` |
-
-Il driver invia anche richieste di lettura di propria iniziativa: una ricerca durante `C_Login` e una lettura degli attributi la prima volta che utilizza una chiave. Ogni identità ha quindi bisogno di `cloudHSM:pkcs11:read`.
-
-**Gestione del cluster** con l'API OVHcloud v2 (`cloudHSM:apiovh:*`):
-
-| Chiamata API | Azione IAM richiesta |
-| --- | --- |
-| `GET /cloudHSM/resource`, `GET /cloudHSM/resource/{cloudHSMId}` | `cloudHSM:apiovh:resource/get` |
-| `PUT /cloudHSM/resource/{cloudHSMId}` (lista di indirizzi IP autorizzati) | `cloudHSM:apiovh:resource/edit` |
-
-#### Esempi di policy IAM
-
-Applica questi modelli al tuo cluster. Il suo URN, nel formato `urn:v1:eu:resource:cloudHSM:<cluster ID>`, viene restituito nel campo `iam.urn` di `GET /cloudHSM/resource/{cloudHSMId}`. Sostituisci `<identity_urn>` e `<cluster_urn>` con i tuoi valori.
-
-**Amministratore completo**: gestisce il cluster e le sue chiavi e utilizza le chiavi per tutte le operazioni.
-
-```json
-{
-  "name": "cloud-hsm-full-admin",
-  "description": "Full access to a Cloud HSM cluster and its keys",
-  "identities": ["<identity_urn>"],
-  "resources": [{ "urn": "<cluster_urn>" }],
-  "action": ["cloudHSM:apiovh:*", "cloudHSM:pkcs11:*"]
-}
-```
-
-**Sola lettura**: consulta il cluster, elenca le chiavi e legge i loro attributi pubblici, senza creare, modificare, eliminare né utilizzare alcuna chiave.
-
-```json
-{
-  "name": "cloud-hsm-read-only",
-  "description": "Read-only access to a Cloud HSM cluster and its keys",
-  "identities": ["<identity_urn>"],
-  "resources": [{ "urn": "<cluster_urn>" }],
-  "action": [
-    "cloudHSM:apiovh:resource/get",
-    "cloudHSM:pkcs11:read"
-  ]
-}
-```
-
-**Utente crittografico**: utilizza le chiavi esistenti per cifrare, decifrare, firmare e verificare, senza creare, modificare né eliminare chiavi.
-
-```json
-{
-  "name": "cloud-hsm-crypto-user",
-  "description": "Cryptographic operations with existing Cloud HSM keys",
-  "identities": ["<identity_urn>"],
-  "resources": [{ "urn": "<cluster_urn>" }],
-  "action": [
-    "cloudHSM:pkcs11:read",
-    "cloudHSM:pkcs11:encrypt",
-    "cloudHSM:pkcs11:decrypt",
-    "cloudHSM:pkcs11:sign",
-    "cloudHSM:pkcs11:verify"
-  ]
-}
-```
-
-:::tip
-Limita il profilo utente crittografico a ciò che fa ogni applicazione: un'applicazione che si limita a firmare ha bisogno di `cloudHSM:pkcs11:read` e `cloudHSM:pkcs11:sign`. Mantieni sempre `cloudHSM:pkcs11:read`: senza questa azione, `C_Login` non riesce.
-
-:::
-
-### Funzioni PKCS#11 supportate
-
-Il driver implementa Cryptoki v2.40. Le funzioni non supportate restituiscono `CKR_FUNCTION_NOT_SUPPORTED`, ad eccezione di `C_SeedRandom`, che restituisce `CKR_RANDOM_SEED_NOT_SUPPORTED`.
-
-| Categoria | Supportate | Non supportate |
+| Errore | Causa | Cosa fare |
 | --- | --- | --- |
-| Generale | `C_Initialize`, `C_Finalize`, `C_GetInfo`, `C_GetFunctionList` | — |
-| Slot e token | `C_GetSlotList`, `C_GetSlotInfo`, `C_GetTokenInfo`, `C_GetMechanismList`, `C_GetMechanismInfo`, `C_WaitForSlotEvent` (gli slot sono statici: `CKR_NO_EVENT` in modalità non bloccante, modalità bloccante non supportata) | `C_InitToken`, `C_InitPIN`, `C_SetPIN` |
-| Sessioni | `C_OpenSession`, `C_CloseSession`, `C_CloseAllSessions`, `C_GetSessionInfo`, `C_Login`, `C_Logout` | `C_GetOperationState`, `C_SetOperationState` |
-| Oggetti | `C_CreateObject`, `C_DestroyObject`, `C_GetObjectSize`, `C_GetAttributeValue`, `C_SetAttributeValue`, `C_FindObjectsInit`, `C_FindObjects`, `C_FindObjectsFinal` | `C_CopyObject` |
-| Cifratura e decifratura | `C_EncryptInit`, `C_Encrypt`, `C_EncryptUpdate`, `C_EncryptFinal`, `C_DecryptInit`, `C_Decrypt`, `C_DecryptUpdate`, `C_DecryptFinal` | — |
-| Firma e verifica | `C_SignInit`, `C_Sign`, `C_SignUpdate`, `C_SignFinal`, `C_VerifyInit`, `C_Verify`, `C_VerifyUpdate`, `C_VerifyFinal` | `C_SignRecover*`, `C_VerifyRecover*` |
-| Gestione delle chiavi | `C_GenerateKey`, `C_GenerateKeyPair`, `C_WrapKey`, `C_UnwrapKey` | `C_DeriveKey` |
-| Numeri casuali | — | `C_SeedRandom`, `C_GenerateRandom` |
-| Digest (calcolato localmente) | `C_DigestInit`, `C_Digest`, `C_DigestUpdate`, `C_DigestFinal` | `C_DigestKey` |
-| Doppia funzione | — | `C_DigestEncryptUpdate`, `C_DecryptDigestUpdate`, `C_SignEncryptUpdate`, `C_DecryptVerifyUpdate` |
+| `CKR_DEVICE_ERROR` | Endpoint non raggiungibile, timeout superato, connessione persa. | Rilancia con un intervallo crescente, dopo aver verificato che una creazione interrotta non sia andata a buon fine. |
+| `CKR_FUNCTION_FAILED` | Identità non autorizzata, indirizzo IP assente dalla lista di indirizzi IP autorizzati, IAM non raggiungibile, oppure limitazione della frequenza superata. | Consulta i log. Rilancia solo dopo un rifiuto legato alla limitazione della frequenza (`rate limit exceeded`), dopo una breve pausa. |
+| `CKR_PIN_INCORRECT` | Token non valido o scaduto. | Ottieni un nuovo token e chiama di nuovo `C_Login`. |
+| `CKR_SESSION_HANDLE_INVALID` | La sessione non esiste più. | Apri una nuova sessione, effettua l'accesso e ritrova le tue chiavi. |
+| Altri errori (`CKR_KEY_FUNCTION_NOT_PERMITTED`, `CKR_MECHANISM_INVALID`, ecc.) | La richiesta stessa viene rifiutata. | Non rilanciare: correggi la richiesta. |
 
-### Meccanismi supportati
+#### Capacità
 
-| Meccanismo | Utilizzo | Dimensione della chiave (bit) | Note |
-| --- | --- | --- | --- |
-| `CKM_AES_KEY_GEN` | Generazione di chiavi | 128, 192, 256 | |
-| `CKM_AES_CBC`, `CKM_AES_CBC_PAD` | Cifratura, decifratura | 128 – 256 | È richiesto un IV. |
-| `CKM_AES_GCM` | Cifratura, decifratura, incapsulamento, disincapsulamento | 128 – 256 | L'HSM genera l'IV. Consulta la sezione "[IV AES-GCM](#iv-aes-gcm)". Lunghezza del tag: 32, 64, 96, 104, 112, 120 o 128 bit. |
-| `CKM_AES_KEY_WRAP_KWP`, `CKM_AES_KEY_WRAP_PAD` | Incapsulamento, disincapsulamento | 128 – 256 | RFC 5649. |
-| `CKM_GENERIC_SECRET_KEY_GEN` | Generazione di chiavi | 8 – 4096 | Genera le chiavi utilizzate per HMAC. |
-| `CKM_SHA_1_HMAC`, `CKM_SHA224_HMAC`, `CKM_SHA256_HMAC`, `CKM_SHA384_HMAC`, `CKM_SHA512_HMAC` | Firma, verifica | 8 – 4096 | Solo chiavi segrete generiche (`CKK_GENERIC_SECRET`). Dimensiona la chiave in base al digest utilizzato. |
-| `CKM_RSA_PKCS_KEY_PAIR_GEN` | Generazione di coppie di chiavi | 2048 – 4096 | Esponente pubblico 65537. Le chiavi più piccole vengono rifiutate dalle partizioni FIPS (`CKR_KEY_SIZE_RANGE`). |
-| `CKM_RSA_PKCS` | Firma, verifica | 2048 – 4096 | La cifratura e la decifratura con questo meccanismo vengono rifiutate: utilizza `CKM_RSA_PKCS_OAEP`. |
-| `CKM_SHA256_RSA_PKCS`, `CKM_SHA384_RSA_PKCS`, `CKM_SHA512_RSA_PKCS` | Firma, verifica | 2048 – 4096 | |
-| `CKM_RSA_PKCS_PSS`, `CKM_SHA256_RSA_PKCS_PSS`, `CKM_SHA384_RSA_PKCS_PSS`, `CKM_SHA512_RSA_PKCS_PSS` | Firma, verifica | 2048 – 4096 | SHA-256, SHA-384 o SHA-512, MGF1 con lo stesso hash. La lunghezza del salt è sempre quella dell'hash: il parametro `sLen` viene ignorato e `C_Verify` accetta solo le firme realizzate con questa lunghezza del salt. |
-| `CKM_RSA_PKCS_OAEP` | Cifratura, decifratura, incapsulamento, disincapsulamento | 2048 – 4096 | SHA-1, SHA-256, SHA-384 o SHA-512. L'hash OAEP e l'hash MGF1 devono utilizzare lo stesso algoritmo (altrimenti `CKR_MECHANISM_PARAM_INVALID`). Nessuna etichetta (`pSourceData`). |
-| `CKM_EC_KEY_PAIR_GEN` | Generazione di coppie di chiavi | 256 – 521 | Curve P-256 (`secp256r1`), P-384 (`secp384r1`) e P-521 (`secp521r1`). |
-| `CKM_ECDSA`, `CKM_ECDSA_SHA256`, `CKM_ECDSA_SHA384`, `CKM_ECDSA_SHA512` | Firma, verifica | 256 – 521 | |
-| `CKM_SHA_1`, `CKM_SHA256`, `CKM_SHA384`, `CKM_SHA512`, `CKM_MD5` | Digest | — | Calcolato localmente dal driver, senza richieste verso Cloud HSM. |
+Ogni endpoint accetta fino a 500 richieste al secondo, con picchi fino a 1.000 (consulta la sezione "[Capacità](/guides/manage-and-operate/cloud-hsm/architecture#capacità)" della guida "Cloud HSM - Architettura e alta disponibilità"). Uno slot invia tutte le sue sessioni al primo endpoint disponibile del suo elenco: lo slot utilizza quindi un solo endpoint alla volta. Per utilizzare più endpoint, dichiara più slot, ognuno con gli endpoint elencati in un ordine diverso, e fai aprire alla tua applicazione le sue sessioni su questi slot a turno; oppure esegui più istanze della tua applicazione, ognuna con il proprio ordine. Dimensiona la tua applicazione per la capacità rimanente quando un endpoint non è disponibile.
 
-#### IV AES-GCM
+#### Connessioni e sessioni
 
-Per la cifratura e l'incapsulamento AES-GCM, è l'HSM stesso a generare l'IV. Il driver lo scrive nel buffer `pIv` della tua struttura `CK_GCM_PARAMS` alla fine dell'operazione (`C_Encrypt`, `C_EncryptFinal` o `C_WrapKey`):
+- Gli endpoint chiudono le connessioni inattive dopo 10 minuti. Se un firewall, un gateway NAT o un load balancer situato tra la tua applicazione e Cloud HSM abbandona silenziosamente le connessioni inattive prima di questo tempo, la richiesta successiva non riesce dopo `Timeout`: imposta il timeout di inattività di questi dispositivi a più di 10 minuti.
+- Quando l'ultima sessione aperta di uno slot si chiude, il driver disconnette lo slot e tutti gli handle delle chiavi diventano non validi: dopo aver aperto una nuova sessione, effettua l'accesso e ritrova le tue chiavi.
+- Prima che il tuo processo esegua un `fork()`, chiama `C_Finalize` o chiudi tutte le sessioni. Il processo figlio deve chiamare autonomamente `C_Initialize`.
 
-- dimensiona il buffer `pIv` a **16 byte**;
-- mantieni la struttura `CK_GCM_PARAMS` e il suo buffer `pIv` allocati fino alla fine dell'operazione, e non solo fino al ritorno di `C_EncryptInit`, altrimenti il driver scrive in memoria già liberata;
-- archivia l'IV insieme al testo cifrato o alla chiave incapsulata: ti serve per decifrare o disincapsulare.
+#### Coerenza tra endpoint
 
-### Chiavi e attributi
+Una nuova chiave è utilizzabile immediatamente tramite tutti gli endpoint. Una chiave eliminata o modificata può conservare il suo stato precedente sugli altri endpoint per circa 30 secondi. Consulta la sezione "[Coerenza delle modifiche](/guides/manage-and-operate/cloud-hsm/architecture#coerenza-delle-modifiche)" della guida "Cloud HSM - Architettura e alta disponibilità".
 
-Ogni oggetto è un oggetto token, archiviato nel tuo cluster: `CKA_TOKEN = CK_FALSE` viene rifiutato. Le coppie di chiavi vengono restituite sotto forma di due oggetti (`CKO_PUBLIC_KEY` e `CKO_PRIVATE_KEY`) che condividono lo stesso `CKA_ID`.
+### Cosa supporta il driver
 
-#### Attributi accettati alla creazione di una chiave
-
-- `CKA_LABEL`, `CKA_ID`, `CKA_CLASS`, `CKA_KEY_TYPE`;
-- gli utilizzi `CKA_ENCRYPT`, `CKA_DECRYPT`, `CKA_SIGN`, `CKA_VERIFY`, `CKA_WRAP`, `CKA_UNWRAP`;
-- `CKA_VALUE_LEN` (chiavi AES e segrete generiche), `CKA_MODULUS_BITS` (RSA), `CKA_EC_PARAMS` (EC, OID della curva in DER);
-- per importare una chiave pubblica con `C_CreateObject`: `CKA_MODULUS` e `CKA_PUBLIC_EXPONENT` (RSA), oppure `CKA_EC_PARAMS` e `CKA_EC_POINT` (EC, punto non compresso incapsulato in una OCTET STRING DER: un punto compresso o un punto non incapsulato restituisce `CKR_ATTRIBUTE_VALUE_INVALID`);
-- `CKA_SENSITIVE` (solo `CK_TRUE`: `CK_FALSE` viene rifiutato con `CKR_ATTRIBUTE_VALUE_INVALID`), `CKA_EXTRACTABLE`.
-
-Valori predefiniti quando il modello non li specifica:
-
-| Attributo | Valore predefinito |
-| --- | --- |
-| `CKA_SENSITIVE` | `CK_TRUE` |
-| `CKA_EXTRACTABLE` | `CK_FALSE`: la chiave non può essere incapsulata. Imposta `CKA_EXTRACTABLE = CK_TRUE` alla creazione se devi incapsularla. |
-| Utilizzi, quando il modello non ne specifica nessuno | Chiave AES: cifratura e decifratura (non incapsulamento né disincapsulamento). Chiave segreta generica: firma e verifica. Chiave privata: firma. Chiave pubblica: verifica. Specifica esplicitamente `CKA_WRAP` e `CKA_UNWRAP` per una chiave di cifratura delle chiavi. |
-
-`CKA_ID` è l'identificativo che scegli per una chiave: viene archiviato e puoi cercare la chiave grazie a esso. Scegline uno per ogni chiave che crei: permette alla tua applicazione di ritrovare la chiave, in particolare dopo una creazione interrotta. Quando disincapsuli una chiave segreta, specifica il suo `CKA_VALUE_LEN` nel modello.
-
-`CKA_DERIVE` è accettato in un modello ma ignorato: nessuna chiave ottiene l'utilizzo di derivazione, poiché la derivazione delle chiavi non è disponibile.
-
-#### Attributi modificabili
-
-Con `C_SetAttributeValue`, in una sessione di lettura/scrittura:
-
-| Attributo | Modifica autorizzata |
-| --- | --- |
-| `CKA_LABEL` | Qualsiasi valore |
-| `CKA_ID` | Qualsiasi valore. Le due metà di una coppia di chiavi condividono sempre lo stesso `CKA_ID`: modificarlo su una metà modifica anche l'altra. |
-| `CKA_ENCRYPT`, `CKA_DECRYPT`, `CKA_SIGN`, `CKA_VERIFY`, `CKA_WRAP`, `CKA_UNWRAP` | In entrambi i sensi, tra gli utilizzi definiti per la classe della chiave. Una chiave deve conservare almeno un utilizzo. |
-| `CKA_EXTRACTABLE` | Solo da `CK_TRUE` a `CK_FALSE`. Questa modifica è irreversibile. |
-
-`CKA_DERIVE` può essere impostato solo a `CK_FALSE`. Tutti gli altri attributi sono in sola lettura (`CKR_ATTRIBUTE_READ_ONLY`). Se una delle modifiche di una chiamata `C_SetAttributeValue` viene rifiutata, il driver annulla le altre, nei limiti del possibile.
-
-#### Attributi leggibili
-
-`C_GetAttributeValue` restituisce l'etichetta, il tipo di chiave, gli utilizzi, `CKA_ID`, `CKA_UNIQUE_ID`, la dimensione della chiave (`CKA_VALUE_LEN`, `CKA_MODULUS_BITS` o `CKA_EC_PARAMS`), oltre agli attributi di protezione `CKA_SENSITIVE`, `CKA_EXTRACTABLE`, `CKA_ALWAYS_SENSITIVE` e `CKA_NEVER_EXTRACTABLE`.
-
-- **Chiavi pubbliche**: `CKA_MODULUS` e `CKA_PUBLIC_EXPONENT` (RSA), `CKA_EC_POINT` (EC). Utilizzali per esportare una chiave pubblica, ad esempio per creare una richiesta di firma del certificato.
-- **Chiavi private e segrete**: il materiale della chiave (`CKA_VALUE`, esponente privato, ecc.) non viene mai restituito: la sua lettura restituisce `CKR_ATTRIBUTE_SENSITIVE`.
-- `CKA_UNIQUE_ID` è l'identificativo che Cloud HSM assegna alla chiave. È diverso tra le due metà di una coppia di chiavi.
-- `CKA_ALLOWED_MECHANISMS` non è disponibile e `CKA_KEY_GEN_MECHANISM` restituisce `CK_UNAVAILABLE_INFORMATION`.
-
-#### Cercare le chiavi
-
-`C_FindObjects` restituisce le chiavi che corrispondono a tutti gli attributi del modello. Puoi effettuare una ricerca sulla classe, il tipo di chiave, l'etichetta, `CKA_ID`, `CKA_UNIQUE_ID`, la dimensione della chiave, la curva, gli utilizzi e gli attributi di protezione. Una ricerca su un altro attributo non restituisce alcun risultato.
-
-### Incapsulamento e disincapsulamento delle chiavi
-
-`C_WrapKey` esporta una chiave cifrata da un'altra chiave del tuo cluster e `C_UnwrapKey` importa una chiave incapsulata nel tuo cluster. Il disincapsulamento è il modo per importare le tue chiavi segrete e private esistenti in Cloud HSM.
-
-| Meccanismo | Chiave di incapsulamento | Note |
+| Chiavi | Dimensioni | Operazioni |
 | --- | --- | --- |
-| `CKM_AES_KEY_WRAP_KWP` / `CKM_AES_KEY_WRAP_PAD` | Chiave AES | RFC 5649. Nessun parametro. |
-| `CKM_AES_GCM` | Chiave AES | L'HSM genera l'IV: trasmetti un buffer `pIv` di 16 byte a `C_WrapKey` e conserva l'IV che restituisce, poi trasmettilo a `C_UnwrapKey`. |
-| `CKM_RSA_PKCS_OAEP` | Chiave pubblica RSA (incapsulamento), chiave privata RSA (disincapsulamento) | Stessi vincoli della cifratura: hash OAEP e MGF1 identici, nessuna etichetta. |
+| AES | 128, 192, 256 bit | Cifratura e decifratura (CBC, CBC con padding, GCM), incapsulamento e disincapsulamento (AES-KWP, GCM) |
+| Segreta generica | Da 8 a 4096 bit | HMAC con SHA-1, SHA-224, SHA-256, SHA-384, SHA-512 |
+| RSA | Da 2048 a 4096 bit, esponente 65537 | Firma e verifica (PKCS#1 v1.5, PSS), cifratura, decifratura, incapsulamento e disincapsulamento (OAEP) |
+| EC | Curve P-256, P-384, P-521 | Firma e verifica ECDSA |
 
-Limiti:
-
-- La chiave di incapsulamento deve disporre dell'utilizzo `CKA_WRAP` e la chiave di disincapsulamento dell'utilizzo `CKA_UNWRAP`. In caso contrario, l'operazione restituisce `CKR_KEY_TYPE_INCONSISTENT`.
-- Possono essere incapsulate solo le chiavi estraibili (`CKA_EXTRACTABLE = CK_TRUE`, che non è il valore predefinito). In caso contrario, `C_WrapKey` restituisce `CKR_KEY_UNEXTRACTABLE`.
-- Le partizioni non esportano le chiavi private: l'incapsulamento di una chiave privata RSA o EC viene rifiutato.
-- `CKM_AES_KEY_WRAP` (RFC 3394, senza padding) non è supportato: utilizza `CKM_AES_KEY_WRAP_KWP`.
-- Specifica `CKA_CLASS`, `CKA_KEY_TYPE` e, per una chiave segreta, `CKA_VALUE_LEN` nel modello di disincapsulamento. Senza `CKA_CLASS`, la chiave viene disincapsulata come chiave segreta e, senza `CKA_KEY_TYPE`, come chiave AES.
-- Una chiave incapsulata che supera la dimensione massima di un'operazione restituisce `CKR_WRAPPED_KEY_LEN_RANGE`.
-- Dopo che hai impostato `CKA_EXTRACTABLE` a `CK_FALSE`, la chiave può ancora essere incapsulata tramite un altro endpoint per circa 30 secondi. Consulta la sezione "[Coerenza delle modifiche](/guides/manage-and-operate/cloud-hsm/architecture#coerenza-delle-modifiche)" della guida "Cloud HSM - Architettura e alta disponibilità".
-
-Per importare una chiave segreta, recupera una chiave pubblica RSA del tuo cluster (con `CKA_WRAP`), incapsula la tua chiave con essa al di fuori di Cloud HSM utilizzando RSA-OAEP, poi disincapsulala nel tuo cluster con la chiave privata corrispondente (con `CKA_UNWRAP`). RSA-OAEP può incapsulare solo una chiave di piccole dimensioni (circa 190 byte con una chiave RSA a 2048 bit e SHA-256) e le partizioni rifiutano l'importazione in chiaro di una chiave segreta o privata.
-
-Per importare una chiave privata RSA o EC, troppo grande per RSA-OAEP, procedi in due passaggi:
-
-1. Importa una chiave AES come descritto sopra, con l'utilizzo `CKA_UNWRAP`.
-2. Al di fuori di Cloud HSM, incapsula la tua chiave privata, in formato PKCS#8 (DER), con questa chiave AES utilizzando AES-KWP (RFC 5649). Poi disincapsulala nel tuo cluster con `CKM_AES_KEY_WRAP_KWP`, indicando `CKA_CLASS = CKO_PRIVATE_KEY` e il `CKA_KEY_TYPE` corrispondente (`CKK_RSA` o `CKK_EC`) nel modello.
-
-La chiave privata importata, come qualsiasi chiave privata del tuo cluster, non può mai essere esportata.
-
-### Log
-
-Definisci la variabile `PKCS11_LOG_LEVEL` (o `LogLevel` nel file YAML) affinché il driver scriva i propri log sullo standard error. Al livello `error`, ogni errore viene registrato con il suo contesto: sessione, meccanismo, chiave, modello (valori segreti mascherati) e, per gli errori restituiti da Cloud HSM, l'ID della richiesta (`req_id`). Indica questo ID della richiesta quando segnali un problema.
+- **Ogni chiave è archiviata nel tuo cluster** (oggetto token). Le chiavi segrete e private sono sempre sensibili: il loro valore non viene mai restituito.
+- **Le chiavi non sono estraibili per impostazione predefinita**: per incapsulare una chiave in seguito, creala con `CKA_EXTRACTABLE = CK_TRUE`. Questo attributo può poi passare solo da `CK_TRUE` a `CK_FALSE`. Le chiavi private non possono mai essere incapsulate.
+- **Specifica gli utilizzi di una chiave di cifratura delle chiavi**: senza utilizzi espliciti, una chiave AES riceve la cifratura e la decifratura, non l'incapsulamento e il disincapsulamento.
+- **Importare chiavi**: le chiavi pubbliche possono essere importate in chiaro con `C_CreateObject`. Le chiavi segrete e private possono essere importate solo in forma incapsulata: consulta la guida "[Importare le tue chiavi in Cloud HSM (BYOK)](/guides/manage-and-operate/cloud-hsm/import-keys-byok)".
+- **Modificare una chiave**: possono essere modificati solo la sua etichetta, il suo `CKA_ID`, i suoi utilizzi e `CKA_EXTRACTABLE`.
 
 ### Limiti noti
 
-- **Nessuna generazione di numeri casuali né derivazione delle chiavi**: `C_GenerateRandom` e `C_DeriveKey` non sono supportati.
-- **Dimensione di un'operazione**: un'operazione può elaborare al massimo 1 MiB − 16 KiB (1.032.192 byte) di dati, dati aggiuntivi AES-GCM compresi. Oltre questo limite, il driver restituisce, prima di inviare qualsiasi cosa, `CKR_DATA_LEN_RANGE` per i dati di una cifratura, di una firma o di una verifica, `CKR_ENCRYPTED_DATA_LEN_RANGE` per il testo cifrato di una decifratura e, durante `C_Verify`, `CKR_SIGNATURE_LEN_RANGE` quando i dati e la firma insieme superano il limite. Utilizza la cifratura a busta per dati di dimensioni maggiori.
-- **Le operazioni in più parti non vengono elaborate in streaming**: per la cifratura, la decifratura, HMAC e i meccanismi di firma grezzi, il driver mette i dati in un buffer di memoria, `C_EncryptUpdate` e `C_DecryptUpdate` non restituiscono alcun dato e il risultato completo viene restituito da `C_EncryptFinal` o `C_DecryptFinal`. Il limite di dimensione si applica all'insieme dei dati. Solo i meccanismi di hash e poi firma (`CKM_SHA*_RSA_PKCS`, `CKM_SHA*_RSA_PKCS_PSS`, `CKM_ECDSA_SHA*`) calcolano l'hash dei dati localmente e accettano qualsiasi dimensione.
-- **L'elencazione degli oggetti è lenta sulle partizioni di grandi dimensioni**: la lettura degli attributi di ogni oggetto costa una richiesta per oggetto. Su una partizione che contiene migliaia di chiavi, cerca le chiavi per `CKA_ID` o per etichetta invece di elencarle tutte.
-- **`fork()`**: chiama `C_Finalize`, o chiudi tutte le sessioni, prima che il tuo processo si duplichi. Il processo figlio deve chiamare autonomamente `C_Initialize`.
-- **IV AES-GCM**: un buffer `pIv` di 16 byte, mantenuto allocato fino alla fine dell'operazione. Consulta la sezione "[IV AES-GCM](#iv-aes-gcm)".
-- **RSA-OAEP**: l'hash OAEP e l'hash MGF1 devono utilizzare lo stesso algoritmo e le etichette non sono supportate.
-- **La cifratura RSA PKCS#1 v1.5** (`CKM_RSA_PKCS` per la cifratura e la decifratura) viene rifiutata: utilizza `CKM_RSA_PKCS_OAEP`. La firma con `CKM_RSA_PKCS` funziona.
-- **HMAC** funziona solo con le chiavi segrete generiche (`CKM_GENERIC_SECRET_KEY_GEN`) e non con le chiavi AES.
-- **Coerenza tra endpoint**: una chiave eliminata o modificata può conservare il suo stato precedente sugli altri endpoint per circa 30 secondi. Una nuova chiave è immediatamente utilizzabile su tutti gli endpoint. Consulta la sezione "[Coerenza delle modifiche](/guides/manage-and-operate/cloud-hsm/architecture#coerenza-delle-modifiche)" della guida "Cloud HSM - Architettura e alta disponibilità".
+- **Funzioni non supportate**: generazione di numeri casuali (`C_GenerateRandom`), derivazione delle chiavi (`C_DeriveKey`), gestione del PIN (`C_InitToken`, `C_InitPIN`, `C_SetPIN`: i token sono gestiti in IAM OVHcloud), `C_CopyObject`, firma con recupero.
+- **Operazioni non supportate**: HMAC con una chiave AES (utilizza una chiave segreta generica), cifratura RSA PKCS#1 v1.5 (utilizza OAEP), accordo di chiavi (ECDH).
+- **AES-GCM**: l'HSM genera l'IV e lo scrive nel tuo buffer `pIv` di 16 byte. Mantieni questo buffer allocato fino alla fine dell'operazione.
+- **Dimensione di un'operazione**: al massimo 1 MiB − 16 KiB (1.032.192 byte) di dati per operazione. Le operazioni in più parti non vengono trasmesse in streaming: il driver mette i dati in un buffer di memoria e li invia durante `C_*Final`, ad eccezione delle varianti SHA-256, SHA-384 e SHA-512 dei meccanismi di hash e poi firma (`CKM_SHA*_RSA_PKCS`, `CKM_SHA*_RSA_PKCS_PSS`, `CKM_ECDSA_SHA*`), che accettano qualsiasi dimensione. Per dati di dimensioni maggiori, utilizza la cifratura a busta.
+- **L'elencazione di tutti gli oggetti è lenta** su una partizione che contiene molte chiavi: costa una richiesta per oggetto. Cerca le chiavi per `CKA_ID` o per etichetta.
+- **`CKA_ALLOWED_MECHANISMS`** non è disponibile.
 
 ## Per saperne di più
 
@@ -370,6 +207,6 @@ Definisci la variabile `PKCS11_LOG_LEVEL` (o `LogLevel` nel file YAML) affinché
 
 [Primi passi con Cloud HSM](/guides/manage-and-operate/cloud-hsm/quick-start)
 
-[Come utilizzare le politiche IAM dalla console OVHcloud](/guides/account-and-service-management/account-information/iam-policy-ui)
+[Importare le tue chiavi in Cloud HSM (BYOK)](/guides/manage-and-operate/cloud-hsm/import-keys-byok)
 
 Contatta la nostra [Community di utenti](/links/community).

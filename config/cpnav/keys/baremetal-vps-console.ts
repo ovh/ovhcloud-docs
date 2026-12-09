@@ -1,10 +1,11 @@
 import type { CpNavKey } from '../types';
 
 // Console (v8) twin of baremetal-vps, for the guides rewritten for the Console; the v6 key stays
-// for the guides still on the Control Panel (adding-secondary-dns-on-vps documents a feature the
-// Console removed, console-gaps CG-012) until it is repointed at GA, when the two merge. Route
-// from data/v8/route-map.yaml (/bare-metal/vps, app virtual-private-server); the Console menu
-// labels it VPS (product.vps) in every locale. Step text carried over from the v6 key.
+// until it is repointed at GA, when the two merge (no guide uses it now: adding-secondary-dns-on-vps
+// is an API guide, the feature it documented having been removed from the Console, console-gaps
+// CG-012). Route from data/v8/route-map.yaml (/bare-metal/vps, app virtual-private-server);
+// the Console menu labels it VPS (product.vps) in every locale. Step text carried over from the
+// v6 key.
 export const baremetalVpsConsole: CpNavKey = {
   universe: 'bare-metal-cloud',
   console: true,

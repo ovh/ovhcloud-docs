@@ -1668,6 +1668,15 @@ export const externalLinks: LinkMap = {
     pl: 'https://www.ovhcloud.com/pl/public-cloud/instance-backup/',
     pt: 'https://www.ovhcloud.com/pt/public-cloud/instance-backup/',
   },
+  'public-cloud/iops': {
+    fr: 'https://www.ovhcloud.com/fr/public-cloud/iops/',
+    en: 'https://www.ovhcloud.com/en-gb/public-cloud/iops/',
+    de: 'https://www.ovhcloud.com/de/public-cloud/iops/',
+    es: 'https://www.ovhcloud.com/es-es/public-cloud/iops/',
+    it: 'https://www.ovhcloud.com/it/public-cloud/iops/',
+    pl: 'https://www.ovhcloud.com/pl/public-cloud/iops/',
+    pt: 'https://www.ovhcloud.com/pt/public-cloud/iops/',
+  },
   'public-cloud/kubernetes': {
     fr: 'https://www.ovhcloud.com/fr/public-cloud/kubernetes/',
     en: 'https://www.ovhcloud.com/en-gb/public-cloud/kubernetes/',
@@ -2660,6 +2669,15 @@ export const externalLinks: LinkMap = {
     pl: 'https://www.ovhcloud.com/pl/emails/hosted-exchange/',
     pt: 'https://www.ovhcloud.com/pt/emails/hosted-exchange/',
   },
+  'web/emails-hosted-exchange-ca': {
+    fr: 'https://www.ovhcloud.com/fr-ca/emails/hosted-exchange/',
+    en: 'https://www.ovhcloud.com/en-ca/emails/hosted-exchange/',
+    de: 'https://www.ovhcloud.com/en-ca/emails/hosted-exchange/',
+    es: 'https://www.ovhcloud.com/en-ca/emails/hosted-exchange/',
+    it: 'https://www.ovhcloud.com/en-ca/emails/hosted-exchange/',
+    pl: 'https://www.ovhcloud.com/en-ca/emails/hosted-exchange/',
+    pt: 'https://www.ovhcloud.com/en-ca/emails/hosted-exchange/',
+  },
   'web/emails-private-exchange': {
     fr: 'https://www.ovhcloud.com/fr/emails/private-exchange/',
     en: 'https://www.ovhcloud.com/en-gb/emails/private-exchange/',
@@ -2722,6 +2740,15 @@ export const externalLinks: LinkMap = {
     it: 'https://www.ovhcloud.com/it/web-hosting/uc-best-web-hosting/',
     pl: 'https://www.ovhcloud.com/pl/web-hosting/uc-best-web-hosting/',
     pt: 'https://www.ovhcloud.com/pt/web-hosting/uc-best-web-hosting/',
+  },
+  'web/hosting-ca': {
+    fr: 'https://www.ovhcloud.com/fr-ca/web-hosting/',
+    en: 'https://www.ovhcloud.com/en-ca/web-hosting/',
+    de: 'https://www.ovhcloud.com/en-ca/web-hosting/',
+    es: 'https://www.ovhcloud.com/en-ca/web-hosting/',
+    it: 'https://www.ovhcloud.com/en-ca/web-hosting/',
+    pl: 'https://www.ovhcloud.com/en-ca/web-hosting/',
+    pt: 'https://www.ovhcloud.com/en-ca/web-hosting/',
   },
   'web/hosting-cloud-web-offer': {
     fr: 'https://www.ovhcloud.com/fr/web-hosting/cloud-web-offer/',

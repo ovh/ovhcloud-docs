@@ -1,6 +1,98 @@
 # Changelog
 
+## 2026.12.09
+
+### Documentation
+- EU: 218 guides across de, en, es, fr, it, pl, pt
+
+## 2026.12.08
+
+### Fixes
+
+#### EU
+- **voip:** correct the RTP port range in the VoIP FAQ (30000-40000) (#1500)
+
+### Documentation
+- EU: 316 guides across de, en, es, fr, it, pl, pt
+
+## 2026.12.07.1
+
+### Features
+
+#### US
+- **us:** make the VPS secondary DNS guide API-only
+- **us:** align the dedicated server guides and rewrite the rest for the Console
+- **us:** move the dedicated server guides to the OVHcloud Console
+- **us:** move the VPS guides to the OVHcloud Console
+
+### Fixes
+
+#### US
+- **us:** correct two API routes and the OLA mode names
+- **us:** finish the dedicated server leftovers and keep the PR to Bare Metal Cloud
+- **us:** correct the remaining dedicated server guide defects
+- **us:** settle the dedicated server US and WW differences
+- **us:** restore the Control Panel steps in the VPS cancellation guide
+- **us:** clean up Console Access blocks and meta descriptions in the VPS guides
+
+#### All regions
+- **deps:** refresh @ts-morph/common to 0.29.1 in the lockfile
+
+### Maintenance
+
+#### EU
+- **docs:** replace support-scope disclaimers in storage-and-backup (#1489)
+
+### Documentation
+- EU: 173 guides across de, en, es, fr, it, pl, pt
+- US: 122 guides across en
+
+## 2026.12.07
+
+### Fixes
+
+#### EU
+- **fax:** align the fax campaign guide with the Console sending drawer (#1483)
+
+### Maintenance
+
+#### EU
+- **docs:** drop the SYSTRAN machine-translation notice from every guide
+
+#### All regions
+- **deps:** refresh dompurify to 3.5.0 in the lockfile
+
+### Documentation
+- EU: 464 guides across de, en, es, fr, it, pl, pt
+
+## 2026.12.04
+
+### Fixes
+
+#### EU
+- **public-cloud:** replace English locale copies with EN symlinks (#1472)
+- **public-cloud:** correct typos and spelling across guides (#1465)
+
+### Maintenance
+
+#### All regions
+- **images:** delete 4,667 unused screenshots from docs/public/images (#1468)
+
+### Documentation
+- EU: 545 guides across de, en, es, fr, it, pl, pt
+- US: 1 guides across en
+
+## 2026.12.03
+
+### Documentation
+- EU: 35 guides across de, en, es, fr, it, pl, pt
+
 ## 2026.12.02.2
+
+### Fixes
+
+#### EU
+- **internet-access:** ftth-fix-access explains how to replace a damaged fibre patch cord (#1457)
 
 ### Maintenance
 
@@ -9,7 +101,7 @@
 - make the US team a code owner of the changelog
 
 ### Documentation
-- EU: 115 guides across de, en, es, fr, it, pl, pt
+- EU: 188 guides across de, en, es, fr, it, pl, pt
 - US: 1 guides across en
 
 ## 2026.12.02.1

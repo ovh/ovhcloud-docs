@@ -1,0 +1,319 @@
+---
+title: "Serverless - Deploy your first function"
+description: "Deploy a Python function on OVHcloud Serverless from the Console, call its HTTPS URL, read the request and ship a second version"
+lastUpdated: 2026-12-08
+---
+
+import { Tab, Tabs } from '@rspress/core/theme';
+import Api from '@components/Api';
+
+## Objective
+
+This guide walks you through a first function on OVHcloud Serverless from the Console: you write a few lines of Python, send them to the platform, call the HTTPS URL it gives the function, then ship a second version that reads the request.
+
+With a function, you provide code only: the platform supplies the runtime and the HTTP server, builds your code and runs it. There is no Dockerfile and no image to maintain.
+
+Three managed runtimes are available: Node.js 20, Python 3.12 and Go 1.27. This guide uses Python. What Node.js and Go expect from your code is described in [Serverless - Write a function for each runtime](/guides/public-cloud/serverless/function-runtimes-handlers).
+
+[[fragment:serverless-alpha|en]]
+
+**In this guide, you will learn how to:**
+
+- write a function and its handler;
+- create a function from a code archive;
+- call the function and read its logs;
+- read the incoming request in your code;
+- deploy a new version, then delete the function.
+
+## Requirements
+
+- A [Public Cloud project](/guides/public-cloud/cross-functional/create-a-public-cloud-project) in your OVHcloud account.
+- A terminal with the `tar` command, to build the code archive.
+
+If you hesitate between a function and a container, read [Serverless - Choose between a function and a container](/guides/public-cloud/serverless/choose-function-or-container) first.
+
+[[cpnav:publiccloud-serverless-console|en]]
+
+## Instructions
+
+Where a step can also be done with the OVHcloud API, it is shown in two tabs. An update (`PUT`) replaces the whole specification: it sends the complete `targetSpec`, with the `checksum` of your last read of the service. The credentials you need, the envelope of a service, its tasks and the checksum are explained in [Serverless - Getting started with the API](/guides/public-cloud/serverless/api-getting-started).
+
+**Contents:**
+
+- [Step 1 - Write the function](#write)
+- [Step 2 - Create the function](#create)
+- [Step 3 - Follow the deployment](#follow)
+- [Step 4 - Call the function](#call)
+- [Step 5 - Read the request](#request)
+- [Step 6 - Deploy the new version](#update)
+- [Step 7 - Delete the function](#delete)
+
+### Step 1 - Write the function <a name="write"></a>
+
+A Python function is a file named `user.py` with a **handler**: the Python function the platform calls for each request. The handler takes no argument and returns what the platform turns into the HTTP response: a string, a dictionary (sent as JSON) or a `(body, status, headers)` tuple.
+
+By default, the platform calls the function named `main`. To use another function of the file as the handler, give its name as the entrypoint of the function.
+
+In an empty directory, create a file `user.py`:
+
+```python
+import os
+import socket
+from datetime import datetime, timezone
+
+GREETING = os.environ.get("GREETING", "Hello")
+
+def main():
+    return {
+        "message": f"{GREETING} from OVHcloud Serverless",
+        "time": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "instance": socket.gethostname(),
+    }
+```
+
+This first function uses the standard library only: `user.py` is the only file to send. Add a `requirements.txt` file only if your code needs Python packages: list them in it, one per line, next to `user.py`, and include the file in the archive. The platform installs them when it builds the function.
+
+Then build the archive, a gzipped tar (`.tar.gz`):
+
+```bash
+tar -czf hello-function.tar.gz user.py
+```
+
+:::tip
+What is written outside the handler, such as `GREETING` above, runs once when an instance starts. What is inside the handler runs at each request. Open your database connections and load your configuration outside the handler: the requests that follow a cold start reuse them.
+
+:::
+
+### Step 2 - Create the function <a name="create"></a>
+
+<Tabs>
+  <Tab label="OVHcloud Console">
+    1. In the project menu, open <code className="action">Serverless</code>, then <code className="action">Functions</code>. In a project with no function yet, the page shows **Deploy your first function**.
+    2. Click <code className="action">Create a function</code>.
+    3. In **Source**, select <code className="action">Upload</code>, then drop `hello-function.tar.gz` in the drop zone, or browse to it. The archive is a `.tar.gz` or a `.zip` file. The Console lists `.tar` too, but an uncompressed tar does not build for now. The size limit is given in [Serverless - Known limits](/guides/public-cloud/serverless/known-limits).
+    4. In **Runtime**, select Python 3.12.
+    5. In **Entry point**, enter `main`: the name of your handler.
+    6. In **Name**, keep the name derived from the archive (`hello-function`), or enter your own. A 5-character id is added at creation, and the name cannot be changed later.
+    7. Keep the other settings: 1 vCPU and 512 MiB per instance, automatic scaling from `0` instances, and the **HTTPS endpoint** in **Triggers**.
+    8. Click <code className="action">Deploy the service</code>.
+  </Tab>
+  <Tab label="OVHcloud API">
+    Create the function with the `UPLOAD` source origin:
+
+    <Api version="v2" section="/publicCloud" method="POST" route={"/publicCloud/project/\{projectId\}/serverless/function"} regions={['eu']} />
+
+    ```json
+    {
+      "targetSpec": {
+        "name": "hello-function",
+        "region": "eu-west-par",
+        "template": {
+          "function": {
+            "runtime": "python3.12",
+            "entrypoint": "main",
+            "source": {
+              "sourceOrigin": "UPLOAD"
+            }
+          }
+        }
+      }
+    }
+    ```
+
+    - `name` is the base of the name: the API adds a hyphen and a 5-character id to it, and the name cannot be changed later.
+    - `region` is the `name` of a region read on `/publicCloud/project/{projectId}/reference/serverless/region`.
+    - `runtime` is the `id` of a runtime read on `/publicCloud/project/{projectId}/reference/serverless/runtime`: `python3.12` for Python 3.12.
+    - `entrypoint` is the name of your handler.
+    - The other settings take the same defaults as in the Console: 1 vCPU and 512 MiB per instance, automatic scaling from 0 instances, and the HTTPS endpoint enabled.
+
+    The answer carries the function: note its `id`, which is the `serviceId` of the next routes. It also carries `currentState.upload`, with a `url` and an `expirationDate`. This URL is returned in this answer only: send the archive to it with a plain `PUT` request, with no extra header, before it expires. The archive is a gzipped tar (`.tar.gz`), limited to 64 MiB.
+
+    ```bash
+    curl --upload-file hello-function.tar.gz "<upload URL>"
+    ```
+
+    The upload is answered with `201`. The deployment then goes on without another call.
+  </Tab>
+</Tabs>
+
+:::info
+You can also deploy a function from a **Git repository**: select <code className="action">Git repo</code> in **Source** and enter the `https://` URL of a repository that holds `user.py` at its root, with a `requirements.txt` if your code needs packages.
+
+:::
+
+### Step 3 - Follow the deployment <a name="follow"></a>
+
+<Tabs>
+  <Tab label="OVHcloud Console">
+    As soon as the creation is accepted, the Console opens the <code className="action">Overview</code> tab of the new function, in the **Deploying** status. The platform builds your code with the runtime, installs the packages of `requirements.txt` when there is one, then starts the first revision.
+
+    When the revision is ready, the status changes to **Running** and the <code className="action">Overview</code> tab shows the **HTTPS URL** of the function.
+
+    If the build fails, the status of the function reads **Failed**. In the <code className="action">Source</code> tab, the **Builds** table lists the build, and <code className="action">Logs</code> opens its logs, with the step that failed: a package that cannot be installed, for example. Fix the code, build the archive again and deploy.
+  </Tab>
+  <Tab label="OVHcloud API">
+    Read the function until its `resourceStatus` is `READY`:
+
+    <Api version="v2" section="/publicCloud" method="GET" route={"/publicCloud/project/\{projectId\}/serverless/function/\{serviceId\}"} regions={['eu']} />
+
+    The platform builds your code with the runtime, installs the packages of `requirements.txt` when there is one, then starts the first revision. When the function is `READY`, `currentState.url` gives its HTTPS URL.
+
+    If the build fails, the function reads `ERROR`, with the failure code `BUILD_FAILED` in `failure.code`. List the builds of the function, then read the logs of the failed build to find the step that failed:
+
+    <Api version="v2" section="/publicCloud" method="GET" route={"/publicCloud/project/\{projectId\}/serverless/function/\{serviceId\}/build"} regions={['eu']} />
+
+    <Api version="v2" section="/publicCloud" method="GET" route={"/publicCloud/project/\{projectId\}/serverless/function/\{serviceId\}/build/\{buildId\}/logs"} regions={['eu']} />
+
+    Fix the code, build the archive again and deploy it as described in [step 6](#update).
+  </Tab>
+</Tabs>
+
+### Step 4 - Call the function <a name="call"></a>
+
+Copy the HTTPS URL from the <code className="action">Overview</code> tab and call it:
+
+```bash
+curl https://<your-function-url>/
+```
+
+The function answers with the value the handler returned:
+
+```json
+{
+  "message": "Hello from OVHcloud Serverless",
+  "time": "2026-11-26T10:15:42+00:00",
+  "instance": "hello-function-k3x9a-00001-abcde"
+}
+```
+
+<Tabs>
+  <Tab label="OVHcloud Console">
+    What the function writes with `print()` is shown in the <code className="action">Observability</code> tab.
+  </Tab>
+  <Tab label="OVHcloud API">
+    The log lines the function writes with `print()` are read on:
+
+    <Api version="v2" section="/publicCloud" method="GET" route={"/publicCloud/project/\{projectId\}/serverless/function/\{serviceId\}/logs"} regions={['eu']} />
+  </Tab>
+</Tabs>
+
+Like any Serverless service, the function scales to zero when it receives no request: after the idle timeout (300 seconds by default), its status changes to **Scaled to zero**, and the next request starts an instance before it is answered.
+
+### Step 5 - Read the request <a name="request"></a>
+
+The Python runtime runs your handler inside [Flask](https://flask.palletsprojects.com/), a Python web framework. Your code reads the incoming request through `flask.request`, and can return a Flask `Response` to choose the status code and the headers.
+
+Every path and every HTTP method reach the handler: your code tells the requests apart with `request.path` and `request.method`.
+
+Replace the content of `user.py`:
+
+```python
+import os
+
+from flask import Response, request
+
+GREETING = os.environ.get("GREETING", "Hello")
+
+def main():
+    if request.method == "POST":
+        payload = request.get_json(silent=True) or {}
+        name = payload.get("name")
+        if not name:
+            return Response('{"error": "name is required"}', status=400, mimetype="application/json")
+    else:
+        name = request.args.get("name", "world")
+
+    print(f"{request.method} {request.path} name={name}")
+    return {"message": f"{GREETING}, {name}"}
+```
+
+Build the archive again:
+
+```bash
+tar -czf hello-function.tar.gz user.py
+```
+
+### Step 6 - Deploy the new version <a name="update"></a>
+
+<Tabs>
+  <Tab label="OVHcloud Console">
+    1. Open the function, then the <code className="action">Source</code> tab.
+    2. Drop the new archive in the drop zone.
+    3. In the header of the function, click the <code className="action">Apply</code> button, which counts the pending changes, review what differs from the serving revision in **Review and deploy**, then deploy.
+
+    The <code className="action">Revisions</code> tab opens with revision #2 in the **Deploying** status. Revision #1 keeps serving until the new one is ready, then revision #2 takes all the traffic.
+  </Tab>
+  <Tab label="OVHcloud API">
+    Read the function to get its `checksum`, then send the update with `source.newArchive` set to `true`:
+
+    <Api version="v2" section="/publicCloud" method="PUT" route={"/publicCloud/project/\{projectId\}/serverless/function/\{serviceId\}"} regions={['eu']} />
+
+    ```json
+    {
+      "checksum": "<checksum of your last read>",
+      "targetSpec": {
+        "name": "hello-function-k3x9q",
+        "template": {
+          "function": {
+            "runtime": "python3.12",
+            "entrypoint": "main",
+            "source": {
+              "sourceOrigin": "UPLOAD",
+              "newArchive": true
+            }
+          }
+        }
+      }
+    }
+    ```
+
+    - `name` is the full name of the function, as you read it: replace `hello-function-k3x9q` with yours.
+    - `source.newArchive` asks for a new upload URL: the answer carries `currentState.upload` again.
+
+    Send the new archive to this URL as in [step 2](#create). The new revision appears in `currentState.revisions`: revision 1 keeps serving until it is ready, then revision 2 takes all the traffic.
+  </Tab>
+</Tabs>
+
+Call the function again:
+
+```bash
+curl "https://<your-function-url>/?name=Ada"
+curl -X POST -H "Content-Type: application/json" -d '{"name": "Grace"}' https://<your-function-url>/
+```
+
+The answers are `{"message": "Hello, Ada"}` and `{"message": "Hello, Grace"}`.
+
+To change the greeting without touching the code, add a variable named `GREETING` in the <code className="action">Variables & secrets</code> tab, then apply: see [Serverless - Manage variables and secrets](/guides/public-cloud/serverless/variables-secrets).
+
+### Step 7 - Delete the function <a name="delete"></a>
+
+A function counts against the quotas of your project, even when it is scaled to zero. To delete it:
+
+<Tabs>
+  <Tab label="OVHcloud Console">
+    1. On the function page, click <code className="action">Delete</code>.
+    2. Read the confirmation: the function, its URL and all its running instances are permanently deleted.
+    3. Type the confirmation word the dialog asks for (`TERMINATE`), then click <code className="action">Delete</code>.
+  </Tab>
+  <Tab label="OVHcloud API">
+    <Api version="v2" section="/publicCloud" method="DELETE" route={"/publicCloud/project/\{projectId\}/serverless/function/\{serviceId\}"} regions={['eu']} />
+
+    The deletion cannot be undone, and the API asks for no confirmation. The function reads `DELETING` until it is removed, then a read answers `404`.
+  </Tab>
+</Tabs>
+
+## Go further <a name="go-further"></a>
+
+[Serverless - Write a function for each runtime](/guides/public-cloud/serverless/function-runtimes-handlers)
+
+[Serverless - Schedule a service with a cron trigger](/guides/public-cloud/serverless/cron-triggers)
+
+[Serverless - Manage variables and secrets](/guides/public-cloud/serverless/variables-secrets)
+
+[Serverless - Manage revisions and traffic](/guides/public-cloud/serverless/revisions-traffic)
+
+[Serverless - Known limits](/guides/public-cloud/serverless/known-limits)
+
+The [hello-function example](https://github.com/ovh/public-cloud-examples/tree/main/serverless/hello-function): the same hello world for Node.js 20 and Python 3.12, ready to deploy.
+
+Join our [community of users](/links/community).
