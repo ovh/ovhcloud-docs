@@ -1392,6 +1392,15 @@ export const externalLinks: LinkMap = {
     pl: 'https://www.ovhcloud.com/pl/network/ovhcloud-connect/',
     pt: 'https://www.ovhcloud.com/pt/network/ovhcloud-connect/',
   },
+  'network/ovhcloud-connect-fr': {
+    fr: 'https://www.ovhcloud.com/fr/network/ovhcloud-connect/',
+    en: 'https://www.ovhcloud.com/fr/network/ovhcloud-connect/',
+    de: 'https://www.ovhcloud.com/fr/network/ovhcloud-connect/',
+    es: 'https://www.ovhcloud.com/fr/network/ovhcloud-connect/',
+    it: 'https://www.ovhcloud.com/fr/network/ovhcloud-connect/',
+    pl: 'https://www.ovhcloud.com/fr/network/ovhcloud-connect/',
+    pt: 'https://www.ovhcloud.com/fr/network/ovhcloud-connect/',
+  },
   'network/ovhcloud-connect-provider-configurator': {
     fr: 'https://www.ovhcloud.com/fr/network/ovhcloud-connect/provider/configurator/',
     en: 'https://www.ovhcloud.com/en-gb/network/ovhcloud-connect/provider/configurator/',

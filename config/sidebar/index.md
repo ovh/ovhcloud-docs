@@ -3053,10 +3053,12 @@
             + [Quick Start: OVHcloud Connect Edge](network/ovhcloud-connect/quick-start-edge){label=Quick Start: Edge}
         + [Configuration](network-ovhcloud-connect-configuration)
             + [Order / Cancel](network-ovhcloud-connect-configuration-order-cancel)
-                + [Order OVHcloud Connect Direct](network/ovhcloud-connect/order-direct)
-                + [Order OVHcloud Connect Provider](network/ovhcloud-connect/order-provider)
-                + [Cancel OVHcloud Connect Direct](network/ovhcloud-connect/cancel-direct)
-                + [Cancel OVHcloud Connect Provider](network/ovhcloud-connect/cancel-provider)
+                + [Order OVHcloud Connect Direct](network/ovhcloud-connect/order-direct){label=Order Direct}
+                + [Order OVHcloud Connect Provider](network/ovhcloud-connect/order-provider){label=Order Provider}
+                + [Order OVHcloud Connect Edge](network/ovhcloud-connect/order-edge){label=Order Edge}
+                + [Cancel OVHcloud Connect Direct](network/ovhcloud-connect/cancel-direct){label=Cancel Direct}
+                + [Cancel OVHcloud Connect Provider](network/ovhcloud-connect/cancel-provider){label=Cancel Provider}
+                + [Cancel OVHcloud Connect Edge](network/ovhcloud-connect/cancel-edge){label=Cancel Edge}
             + [Associate a vRack with OVHcloud Connect](network/ovhcloud-connect/associate-vrack){label=Associate a vRack}
             + [Configure OVHcloud Connect Layer 2](network/ovhcloud-connect/configure-l2){label=Configure L2}
             + [Configure OVHcloud Connect Layer 3 in a PoP](network/ovhcloud-connect/configure-l3-pop){label=Configure L3 PoP}
