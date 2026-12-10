@@ -1,0 +1,349 @@
+---
+title: "Encrypting a Block Storage volume with LUKS"
+description: "Find out how to encrypt a Block Storage volume with LUKS, using the OVHcloud Managed Key (OMK) or your own Customer Managed Key (CMK) stored in OKMS"
+updated: 2026-12-10
+ww_source: public-cloud/compute/encrypting-a-block-storage-volume-with-luks@18096e3c5
+---
+
+import { Tab, Tabs } from '@rspress/core/theme';
+import Api from '@components/Api';
+
+## Objective
+
+OVHcloud Block Storage volumes can be encrypted at rest using <Tooltip term="luks">LUKS</Tooltip>. The encryption key — called a Service Key — is generated and stored in [OVHcloud Key Management Service (OKMS)](/manage-and-operate/kms/landing-page-kms).
+
+By default, this Service Key is entirely generated and managed by OVHcloud: this is an **OVHcloud Managed Key (OMK)**. You simply order an encrypted (`-luks`) volume type and OVHcloud takes care of the rest. Optionally, you can instead use a **Customer Managed Key (CMK)**: a Service Key that you create and control yourself in your own OKMS domain, including its suspension and deletion.
+
+**This guide first reminds you how default LUKS encryption with an OVHcloud Managed Key (OMK) works, then explains how to switch to a Customer Managed Key (CMK).**
+
+:::warning
+**Performance impact of encrypted (LUKS) volumes.** Encrypting a volume can affect performance compared with an equivalent unencrypted volume. The impact is greater on large volumes, over 1 TB.
+
+:::
+
+## Default encryption (OVHcloud Managed Key, OMK)
+
+To encrypt a Block Storage volume with the default OVHcloud Managed Key (OMK), order the encrypted variant of either volume type (`classic-luks`, `high-speed-gen2-luks`) — from the OVHcloud Console or with the tools described in the [How to create and configure an additional disk on an instance](/storage-and-backup/block-storage/create-and-configure-an-additional-disk-on-an-instance#the-different-types-of-volumes) guide. OVHcloud automatically generates and manages the Service Key in OKMS: there is no OKMS domain to create, no Service Key to manage, and no IAM policy to configure.
+
+:::info
+Once attached to your instance, an encrypted volume behaves like a standard volume — all encryption and unlocking are handled automatically by the OVHcloud infrastructure. See the [Migrating a Block Storage volume to an encrypted LUKS volume](/storage-and-backup/block-storage/migrating-non-encrypted-to-encrypted-volume) guide if you need to encrypt an existing, non-encrypted volume.
+
+:::
+
+:::warning
+Do not modify or delete the automatically generated key linked to a `-luks` volume. Doing so would make the data on that volume, and all its snapshots, permanently unrecoverable.
+
+:::
+
+The rest of this guide covers the alternative to the OMK: the Customer Managed Key (CMK).
+
+## Using a Customer Managed Key (CMK)
+
+Most steps below are documented in 2 ways:
+
+- via the **OVHcloud Console**;
+- via the **OVHcloud API** or the **OpenStack CLI**.
+
+:::info
+In the OVHcloud Console, you can also create the OKMS domain, the Service Key, and the IAM policy directly from the volume creation form. See [Step 4](#step4).
+
+:::
+
+## Requirements
+
+These requirements apply only to the Customer Managed Key (CMK) workflow below.
+
+- An active OVHcloud account with sufficient rights to manage IAM, OKMS, and Block Storage.
+- For the API steps only, API access with valid credentials — a Bearer token (OAuth2 via an IAM service account) or the classic application key / signature authentication. See the [First steps with the OVHcloud API](/manage-and-operate/api/first-steps) guide.
+- Optionally, the OpenStack CLI installed and configured for the target region, as an alternative to the OVHcloud API for creating the volume. See the [Preparing an environment for using the OpenStack API](/public-cloud/cross-functional/compute-prepare-openstack-api-environment) guide.
+- Appropriate IAM permissions to create policies and assign them to OVHcloud NICs — specifically the `account:apiovh:iam/policy/create` action.
+
+[[cpnav:publiccloud-block-storage-console+iam-policies-console+security-kms-console]]
+
+## Instructions
+
+Each step below presents the available interfaces as tabs: OVHcloud Console, OVHcloud API, or OpenStack CLI.
+
+:::info
+For API calls, the base URL is `https://api.us.ovhcloud.com`, which serves both the `/v1/*` and `/v2/*` endpoints.
+
+:::
+
+### Step 1: Create an OKMS domain <a id="step1"></a>
+
+An OKMS domain is a logical namespace inside OKMS that holds your Service Keys. Each domain is tied to a specific region.
+
+An OKMS domain is ordered as a service from the OVHcloud Console; the OVHcloud API is then used to retrieve its ID.
+
+<Tabs>
+  <Tab label="OVHcloud Console">
+    To order an OKMS domain, follow the "Ordering your KMS" section of the [Getting started with OVHcloud Key Management Service (KMS)](/manage-and-operate/kms/quick-start#ordering-your-kms) guide.
+  </Tab>
+  <Tab label="OVHcloud API">
+    Once you have ordered a domain, list your domains and retrieve their IDs via the API:
+
+    **List all your OKMS domains:**
+
+    <Api version="v2" section="/okms" method="GET" route={"/okms/resource"} />
+
+    **Get details of a specific OKMS domain:**
+
+    <Api version="v2" section="/okms" method="GET" route={"/okms/resource/\{okmsId\}"} />
+
+    | Variable | Description |
+    |---|---|
+    | `okmsId` | UUID of your OKMS domain. |
+  </Tab>
+</Tabs>
+
+:::info
+Note your **OKMS domain ID** (`okms_domain_id` / `domainId`). You will need it when creating the LUKS volume in [Step 4](#step4).
+
+:::
+
+### Step 2: Create a Service Key <a id="step2"></a>
+
+A Service Key is a cryptographic key stored inside your OKMS domain. The Block Storage service uses it to generate and protect the data encryption keys (DEKs) that encrypt your volumes.
+
+<Tabs>
+  <Tab label="OVHcloud Console">
+    To create the Service Key, follow the "Creating an encryption key" section of the [Getting started with OVHcloud Key Management Service (KMS)](/manage-and-operate/kms/quick-start#creating-an-encryption-key) guide, and set the following parameters:
+
+    | Parameter | Required value | Notes |
+    |---|---|---|
+    | Service Key type | AES | Symmetric encryption algorithm required for LUKS volume encryption. |
+    | Service Key size (Algorithm) | 256 bits | 256-bit key length, for AES-256 encryption strength. |
+    | Service Key usage | Wrap / Unwrap, Encrypt / Decrypt | These operations are mandatory. |
+
+    Once created, note the **Service Key ID** (`okms_servicekey_id` / `serviceKeyId`).
+  </Tab>
+  <Tab label="OVHcloud API">
+    Create the Service Key with the following API call:
+
+    <Api version="v2" section="/okms" method="POST" route={"/okms/resource/\{okmsId\}/serviceKey"} />
+
+    | Variable | Description |
+    |---|---|
+    | `okmsId` | UUID of your OKMS domain (Step 1). |
+
+    Payload:
+
+    ```json
+    {
+      "name": "cmk-luks-volumes",
+      "type": "oct",
+      "size": 256,
+      "operations": ["encrypt", "decrypt", "wrapKey", "unwrapKey"]
+    }
+    ```
+
+    | Field | Value | Notes |
+    |---|---|---|
+    | `name` | free text | A descriptive key name. |
+    | `type` | `oct` | Symmetric key (AES). The API uses the JWK naming: `oct` = octet sequence / symmetric. |
+    | `size` | `256` | Key size in bits. |
+    | `operations` | `encrypt`, `decrypt`, `wrapKey`, `unwrapKey` | All 4 are required for LUKS volume encryption. |
+
+    The response contains the key `id` — this is your Service Key ID.
+  </Tab>
+</Tabs>
+
+:::info
+**Why wrap / unwrap?** The Block Storage service uses the Service Key to wrap (encrypt) the generated data encryption key (DEK) before storing it, and to unwrap (decrypt) it when the volume needs to be accessed. The Service Key itself never leaves OKMS.
+
+:::
+
+:::info
+**BYOK.** Instead of letting OKMS generate the Service Key, you can import your own key material using [Bring Your Own Key (BYOK)](/manage-and-operate/kms/import-export-keys-byok), which wraps the key with an RSA transport key pair so it never travels in plaintext.
+
+:::
+
+### Step 3: Delegate access via an IAM policy
+
+To allow OVHcloud's OpenStack services to create and use LUKS volumes with your key, you must grant specific IAM permissions to the OVHcloud NIC associated with the Block Storage service in your region.
+
+#### 3.1 Identify the OVHcloud NIC for your region
+
+Each OVHcloud region has a dedicated internal NIC that the Block Storage service uses to interact with OKMS:
+
+| Region | OVHcloud NIC |
+|---|---|
+| `US-WEST-OR-1` | `xa90-ovh` |
+| `US-EAST-VA-1` | `cb591-ovh` |
+
+:::warning
+If your region is not listed here, contact [OVHcloud support](https://us.ovhcloud.com/support/) to obtain the correct NIC.
+
+:::
+
+#### 3.2 Create the IAM policy
+
+<Tabs>
+  <Tab label="OVHcloud Console">
+    Create a new IAM policy in the OVHcloud Console, as described in the [Using IAM policies with the OVHcloud Console](/account/account-information/use-iam-policies-console) guide, and configure it with the following values:
+
+    | Field | Value |
+    |---|---|
+    | Identities | In the `Other OVHcloud accounts` tab, enter the NIC for your region (see 3.1) in **OVHcloud customer ID**, then click `Add`. |
+    | Product types | `Key Management Service (OKMS) / Service Keys` |
+    | Resources | Select the specific Service Key created in Step 2. |
+    | Actions | See [3.3 Actions to authorize](#actions33) below. |
+  </Tab>
+  <Tab label="OVHcloud API">
+    First, retrieve the **IAM URN** of your Service Key (returned in the `urn` field of the response's `iam` block):
+
+    <Api version="v2" section="/okms" method="GET" route={"/okms/resource/\{okmsId\}/serviceKey/\{keyId\}"} />
+
+    | Variable | Description |
+    |---|---|
+    | `okmsId` | UUID of your OKMS domain (Step 1). |
+    | `keyId` | UUID of your Service Key (Step 2). |
+
+    Then create the policy:
+
+    <Api version="v2" section="/iam" method="POST" route={"/iam/policy"} />
+
+    Payload:
+
+    ```json
+    {
+      "name": "allow-blockstorage-cmk-luks",
+      "description": "Allow the regional Block Storage NIC to use my Service Key for LUKS volumes",
+      "identities": [
+        "urn:v1:us:identity:account:{blockStorageNic}"
+      ],
+      "resources": [
+        { "urn": "{serviceKeyIamUrn}" }
+      ],
+      "permissions": {
+        "allow": [
+          { "action": "okms:apikms:serviceKey/dataKey/create" },
+          { "action": "okms:apikms:serviceKey/dataKey/decrypt" }
+        ]
+      }
+    }
+    ```
+
+    | Variable / field | Value | Notes |
+    |---|---|---|
+    | `blockStorageNic` | e.g. `xa90-ovh` | The regional OVHcloud NIC identified in 3.1. |
+    | `serviceKeyIamUrn` | Service Key IAM URN | The `iam.urn` value retrieved above — scopes the policy to that single key. |
+    | `permissions.allow` | see 3.3 | The 2 mandatory actions. |
+  </Tab>
+</Tabs>
+
+#### 3.3 Actions to authorize <a id="actions33"></a>
+
+Under `Key Management Service (OKMS) / Service Keys`, in the `OPERATE` category:
+
+| Action | Purpose |
+|---|---|
+| `okms:apikms:serviceKey/dataKey/create` | Allows Block Storage to generate a new data encryption key (DEK). |
+| `okms:apikms:serviceKey/dataKey/decrypt` | Allows Block Storage to decrypt the data key to access encrypted data. |
+
+### Step 4: Create the LUKS volume <a id="step4"></a>
+
+<Tabs>
+  <Tab label="OVHcloud Console">
+    From your Public Cloud project, start creating a Block Storage volume as described in the guide "[How to create and configure an additional disk on an instance](/storage-and-backup/block-storage/create-and-configure-an-additional-disk-on-an-instance)". In the encryption section of the form:
+
+    1. Make sure the `Enable encryption` switch is on, then select `Customer Managed Key`.
+    2. In **OKMS domain**, select the domain created in Step 1. If you do not have one yet, click `Create an OKMS domain` to order it without leaving the form.
+    3. In **Service key**, select the Service Key created in Step 2 (only AES 256-bit keys with the wrap/unwrap usage are listed). If you do not have one yet, click `Create service key`.
+    4. If no IAM policy allows the Block Storage service to use this key yet (Step 3), click `Create a policy`. The policy grants the 2 actions described in [3.3 Actions to authorize](#actions33).
+
+    Then complete the volume creation.
+
+    :::warning
+    Do not delete this IAM policy: without it, the volume can no longer be decrypted after a detachment or a live migration of your instance.
+
+    :::
+  </Tab>
+  <Tab label="OVHcloud API">
+    Create the LUKS volume with the following API call:
+
+    <Api version="v1" section="/cloud" method="POST" route={"/cloud/project/\{serviceName\}/region/\{regionName\}/volume"} />
+
+    | Variable | Description |
+    |---|---|
+    | `serviceName` | Your Public Cloud project ID. |
+    | `regionName` | Target region, e.g. `US-EAST-VA-1`. |
+
+    Payload:
+
+    ```json
+    {
+      "name": "my-encrypted-volume",
+      "description": "CMK LUKS encrypted volume",
+      "size": 50,
+      "type": "high-speed-gen2-luks",
+      "encryption": {
+        "encrypted": true,
+        "kms": {
+          "domainId": "{okmsDomainId}",
+          "serviceKeyId": "{serviceKeyId}"
+        }
+      }
+    }
+    ```
+
+    | Field | Example value | Description |
+    |---|---|---|
+    | `size` | `50` | Size of the volume in gigabytes. |
+    | `type` | `high-speed-gen2-luks` | LUKS-enabled volume type (`classic-luks`, `high-speed-gen2-luks`). See the [volume types overview](/storage-and-backup/block-storage/create-and-configure-an-additional-disk-on-an-instance#the-different-types-of-volumes) for details. |
+    | `encryption.kms.domainId` | `{okmsDomainId}` | UUID of your OKMS domain (Step 1). |
+    | `encryption.kms.serviceKeyId` | `{serviceKeyId}` | UUID of your Service Key (Step 2). |
+  </Tab>
+  <Tab label="OpenStack CLI">
+    ```bash
+    openstack volume create \
+      --size 50 \
+      --property okms_domain_id={okmsDomainId} \
+      --property okms_servicekey_id={serviceKeyId} \
+      --type high-speed-gen2-luks \
+      my-encrypted-volume
+    ```
+
+    | Parameter or argument | Example value | Description |
+    |---|---|---|
+    | `--size` | `50` | Size of the volume in gigabytes. |
+    | `--property okms_domain_id` | `{okmsDomainId}` | UUID of your OKMS domain. |
+    | `--property okms_servicekey_id` | `{serviceKeyId}` | UUID of your Service Key within the OKMS domain. |
+    | `--type` | `high-speed-gen2-luks` | Volume type enabling LUKS encryption. |
+    | `my-encrypted-volume` | — | A descriptive name for your new volume. |
+  </Tab>
+</Tabs>
+
+### Step 5: Use the volume
+
+Once created, a CMK LUKS encrypted volume behaves like a standard OVHcloud Block Storage volume: you [attach](/storage-and-backup/block-storage/create-and-configure-an-additional-disk-on-an-instance#adding-a-new-volume) and [detach](/storage-and-backup/block-storage/create-and-configure-an-additional-disk-on-an-instance#detach-a-volume) it the same way. Deleting the volume does not delete your Service Key.
+
+:::warning
+**Key availability.** If your Service Key is deleted in OKMS, a volume that is currently attached keeps working — the key is only needed again once the volume is detached, or once the instance is migrated (whether by OVHcloud or by you), at which point the volume becomes permanently inaccessible. Suspending a key, on the other hand, is reversible: unsuspending it restores access with no data loss. Always ensure your key lifecycle management aligns with your data access requirements.
+
+:::
+
+## Limitations
+
+Converting a volume to an image is not supported for LUKS volumes, whether they use a CMK or the default OVHcloud Managed Key (OMK). This restriction applies regardless of the tool used — OVHcloud Console, OVHcloud API, OpenStack CLI, or Terraform.
+
+## Summary
+
+| # | Step | OVHcloud Console | API |
+|---|---|---|---|
+| 1 | Create OKMS domain | Order via the OVHcloud Console | List/read via `GET /v2/okms/resource` |
+| 2 | Create Service Key | ✅ | `POST /v2/okms/resource/{okmsId}/serviceKey` |
+| 3 | Create IAM policy | ✅ | `POST /v2/iam/policy` |
+| 4 | Create LUKS volume | ✅ | `POST /v1/cloud/project/{serviceName}/region/{regionName}/volume` or OpenStack CLI |
+| 5 | Use the volume | ✅ | Standard volume operations |
+
+## Go further
+
+[How to create and configure an additional disk on an instance](/storage-and-backup/block-storage/create-and-configure-an-additional-disk-on-an-instance)
+
+[Migrating a Block Storage volume to an encrypted LUKS volume](/storage-and-backup/block-storage/migrating-non-encrypted-to-encrypted-volume)
+
+[Getting started with OVHcloud Key Management Service (KMS)](/manage-and-operate/kms/quick-start)
+
+[Using IAM policies with the OVHcloud Console](/account/account-information/use-iam-policies-console)
+
