@@ -2,13 +2,22 @@
 
 ## 2026.12.10
 
+### Features
+
+#### US
+- **us:** move the Account guides to the OVHcloud Console
+
 ### Fixes
 
 #### EU
 - **links:** repair dead external links across guides (#1514)
 
+#### US
+- **us:** add the serial comma in the instance states guide
+
 ### Documentation
 - EU: 487 guides across de, en, es, fr, it, pl, pt
+- US: 44 guides across en
 
 ## 2026.12.09
 
