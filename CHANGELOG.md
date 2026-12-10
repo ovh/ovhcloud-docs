@@ -5,6 +5,7 @@
 ### Features
 
 #### US
+- **us:** move the KMS guides to the OVHcloud Console
 - **us:** move the Account guides to the OVHcloud Console
 
 ### Fixes
@@ -26,7 +27,7 @@
 
 ### Documentation
 - EU: 784 guides across de, en, es, fr, it, pl, pt
-- US: 45 guides across en
+- US: 59 guides across en
 
 ## 2026.12.09
 
