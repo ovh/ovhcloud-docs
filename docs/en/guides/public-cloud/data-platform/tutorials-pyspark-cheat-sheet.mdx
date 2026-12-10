@@ -1,7 +1,7 @@
 ---
 title: "PySpark Cheat Sheet: Essential and Advanced Functions on OVHcloud Data Platform"
 description: This cheat sheet provides a concise guide to essential and advanced PySpark functions for data processing on the OVHcloud Data Platform
-lastUpdated: 2026-09-14
+lastUpdated: 2026-12-14
 ---
 
 ## Objective
@@ -31,12 +31,13 @@ Before diving in, ensure you have:
 **Code Block**
 
 ```python
-from forepaas.dwh import connect
+from ovh_dataplatform.lakehouse import connect
 from pyspark.sql import SparkSession
 from pyspark.sql.functions import col, unix_timestamp, hour, when, count, avg, udf, approx_count_distinct, collect_list, explode, regexp_replace, row_number
 from pyspark.sql.types import FloatType
 from pyspark.sql.window import Window
-from forepaas.dwh.common import request as dwh_request, DwhRequestException
+from ovh_dataplatform.lakehouse.table import create_table_from_upload, delete_table
+from ovh_dataplatform.errors import NotFoundError
 import io
 import logging
 
@@ -54,7 +55,7 @@ spark = SparkSession.builder.appName("PySpark_Advanced_Cheat_Sheet").getOrCreate
 logging.info(f"Spark Version: {spark.version}")
 
 # Connect to Lakehouse
-cn_prim = connect("dwh/default_dataset/")
+cn_prim = connect("lkh/default_dataset/")
 
 # Load data
 taxi_df = cn_prim.query(f"SELECT * FROM db_{PROJECT_ID}_{DATASET}.{DATASET}.yellow_tripdata_{YEAR}_{MONTH}")
@@ -71,8 +72,8 @@ logging.info(f"Zones Records: {zones_df.count()}")
     -   **What**: Initializes the PySpark session and DataFrame API, which is the entry point for using Spark functionalities.
     -   **Benefit**: Sets up the environment for distributed data processing.
 
--   `cn_prim = connect("dwh/default_dataset/")`:
-    -   **What**: Establishes a connection to your specified Lakehouse dataset using the `forepaas.dwh` library.
+-   `cn_prim = connect("lkh/default_dataset/")`:
+    -   **What**: Establishes a connection to your specified Lakehouse dataset using the `ovh_dataplatform.lakehouse` library.
     -   **Benefit**: Allows you to query and interact with tables stored in your Lakehouse.
 
 -   `cn_prim.query(sql_query)`:
@@ -350,85 +351,35 @@ exploded_df.show(10)
 
 -   A `DataFrame.show(10)` output, displaying a table with `pickup_borough` and an `exploded` `zone` column, where each distinct zone for a borough gets its own row (e.g., for Manhattan, you'd see multiple rows like "Manhattan | Midtown", "Manhattan | Upper East Side", etc.).
 
-### Step 7: Save DataFrame to Bucket and Create Table (Advanced)
+### Step 7: Save DataFrame as a Lakehouse Table (Advanced)
+
+{/* verify: this code was not run on the platform. Confirm what create_table_from_upload answers when the table already exists, and that delete_table needs purge=True before a new upload. */}
 
 **Code Block**
 
 ```python
-def create_table_from_this_dataframe(dataframe, dataset, table_name, bucket, source_bucket):
-    logging.info(f"We will create a source (bucket) - {source_bucket} where we will store the new table - {table_name} - and automatically load it")
+def create_table_from_this_dataframe(dataframe, dataset, table_name):
+    logging.info(f"We will create the table - {table_name} - in the dataset - {dataset} - and automatically load it")
 
-    # Creating bucket to store the table
-    cn_datastore = connect('data_store')
-    logging.info(f"{cn_datastore.list()} - Before creating new bucket")
-    cn_datastore.create_bucket(bucket)
-    logging.info(f"{cn_datastore.list()} - After adding new bucket")
-    cn_bucket = connect('data_store/' + bucket)
+    # Convert to Pandas and serialize to CSV in an in-memory buffer
+    data = io.BytesIO()
+    dataframe.toPandas().to_csv(data, index=False, encoding='utf-8')
+    data.seek(0)  # Reset buffer position
 
-    get_dbs = dwh_request(f"v4/databases", method="GET")
-    data = get_dbs.json()
-    db_exist = next((item['_id'] for item in data if item.get('display_name') == source_bucket and item.get("package") == "data-store"), None)
-
-    if db_exist is None:
-        # Creating source where we will use the new bucket created to get access to the table
-        new_source = {"type":"protocol","package":"data-store","parameters":{"path":"","bucket":bucket},"default":False,"level":"source","display_name":source_bucket}
-        new_source_bucket = dwh_request(f"v4/databases", method="POST", json=new_source)
-        logging.info(f"New source added with the bucket: {bucket} - source name: {source_bucket}")
-    else:
-        logging.info("Source already exist")
-
-    # Call to API - To get dataset id
-    get_database_id = dwh_request(f"v4/databases", method="GET")
-    database_all = get_database_id.json()
-    # Filter to get the corresponding _id for the database
-    dataset_id = next((item['_id'] for item in database_all if item.get('name') == dataset), None)
-
-    logging.info(f"dataset_id : {dataset_id}")
-
-    # Convert table to Pandas and serialize to CSV in BytesIO
+    # In case the table already exists from a previous run
     try:
-        # Convert to Pandas DataFrame
-        table = dataframe.toPandas()
+        delete_table(table_name, purge=True)
+        logging.info(f"Existing table {table_name} deleted")
+    except NotFoundError:
+        logging.info(f"No existing table {table_name}")
 
-        # Create BytesIO buffer and write CSV
-        data = io.BytesIO()
-        table.to_csv(data, index=False, encoding='utf-8')
-        data.seek(0)  # Reset buffer position
-
-        # Upload to bucket
-        file_path = f"{table_name}.csv"
-        etag = cn_bucket.put(file_path, data, data.getbuffer().nbytes)
-        logging.info(f"DataFrame uploaded to bucket {bucket}/{file_path} with ETag: {etag}")
-
-        # Verify bucket contents
-        files = cn_bucket.list()
-        logging.info(f"Bucket contents: {files}")
-    except Exception as e:
-        logging.error(f"Failed to save to bucket: {e}")
-        raise
-
-    # Call to API - To add the file into the source
-    table_config = {"display_name":file_path,"progress":None,"physical_status":None,"parameters":{},"filename":file_path}
-    res_table = dwh_request(f"v4/databases/{source_bucket}/tables/{file_path}", method="PUT", json=table_config)
-
-    # Call to API - To get the corresponding ID for the file_path added in the source
-    get_template_catalog_object = dwh_request(f"v4/tables", method="GET")
-    data = get_template_catalog_object.json()
-    file_path_source_id = next((item['_id'] for item in data if item.get('filename') == file_path), None)
-
-    logging.info(f"file_path_source_id : {file_path_source_id}")
-
-    # In case the table already exist and you made some modification on it
-    auto_build_table_DELETE = dwh_request(f"v4/logical/objects/{table_name}", method="DELETE") 
-
-    # Call to API - To launch the build of the table on the corresponding dataset and load the specific data
-    config_build = {"database_id":dataset_id,"display_name":table_name,"name":table_name,"type":"prim","load_data":True,"build_table":True,"templated_from":"data_catalog","template_catalog_object":file_path_source_id}
-    auto_build_table = dwh_request(f"v4/logical/objects", method="POST", json=config_build)
+    # Upload the file: the platform stores it, reads its schema, builds the table and loads the data
+    create_table_from_upload(data, table_name, dataset, filename=f"{table_name}.csv")
 
     logging.info(f"You can check the build of the table {table_name} on the Lakehouse Manager screen")
 
 # Use the function create_table_from_this_dataframe:
-create_table_from_this_dataframe(pivot_df,"default_dataset","taxi_pivot_table","new_bucket","new_source_bucket")
+create_table_from_this_dataframe(pivot_df, "default_dataset", "taxi_pivot_table")
 ```
 
 **Functions Used in this Code Block (and within `create_table_from_this_dataframe`):**
@@ -446,33 +397,28 @@ create_table_from_this_dataframe(pivot_df,"default_dataset","taxi_pivot_table","
     -   **What**: A class from Python's `io` module that creates an in-memory binary stream, acting like a file object.
     -   **Benefit**: Allows you to write and read bytes as if you were interacting with a physical file, which is useful for direct data transfer to services without saving to disk.
 
--   `cn_datastore.create_bucket(bucket_name)` (from `forepaas.dwh`):
-    -   **What**: Creates a new storage bucket within the OVHcloud Data Platform's data store.
-    -   **Benefit**: Provides a dedicated location to store files, including intermediate or final processed data.
+-   `delete_table(table_id, purge=True)` (from `ovh_dataplatform.lakehouse.table`):
+    -   **What**: Deletes a table of the Lakehouse Manager, addressed by its name or its id. With `purge=True`, the data files of the table are deleted too.
+    -   **Benefit**: Lets you run the step again: the table left by a previous run is removed before the new one is created.
 
--   `cn_bucket.put(file_path, data, size)` (from `forepaas.dwh`):
-    -   **What**: Uploads data (typically from a BytesIO buffer) to a specified path within a connected bucket.
-    -   **Benefit**: Persists your processed data (e.g., the CSV from `pivot_df`) into OVHcloud cloud storage.
+-   `NotFoundError` (from `ovh_dataplatform.errors`):
+    -   **What**: The error raised by the SDK when the platform answers that a resource does not exist.
+    -   **Benefit**: Catching it makes the deletion safe on a first run, when there is no table to delete yet.
 
--   `cn_bucket.list()` (from `forepaas.dwh`):
-    -   **What**: Retrieves a list of files and subdirectories within a connected bucket.
-    -   **Benefit**: Used for verification that files have been successfully uploaded to the bucket.
-
--   `dwh_request(path, method, json)` (from `forepaas.dwh.common`):
-    -   **What**: A utility function to make direct HTTP API calls to the OVHcloud Data Platform's backend services.
-    -   **Benefit**: This function provides granular control to automate tasks like creating data sources, registering files in the Connectors, and triggering table builds in the Lakehouse Manager programmatically, which are not always exposed via the higher-level `connect` object.
+-   `create_table_from_upload(file, name, dataset_id, filename=...)` (from `ovh_dataplatform.lakehouse.table`):
+    -   **What**: Creates a table from an uploaded file (CSV, Parquet, JSON). The platform stores the file in the project's object store, infers the schema from it, then builds the table and loads the data. `dataset_id` accepts the name of the dataset, and `filename` must carry the extension of the file format.
+    -   **Benefit**: One call replaces the creation of a bucket and of a source, the registration of the file and the build of the table.
 
 **Explanation of this Step's Process:**
 
-This advanced step showcases how to persist a processed Spark DataFrame (`pivot_df`) into a new table in the OVHcloud Data Platform's Lakehouse. It leverages a combination of PySpark, Pandas, and direct API calls:
+This advanced step showcases how to persist a processed Spark DataFrame (`pivot_df`) into a new table in the OVHcloud Data Platform's Lakehouse. It combines PySpark, Pandas and the Python SDK:
 
-1.  **Bucket Creation**: A new bucket (`new_bucket`) is created in the OVHcloud data store if it doesn't already exist.
-2.  **Source Creation**: A new data source (`new_source_bucket`) is configured and linked to this bucket, allowing the Connectors to discover files within it.
-3.  **Data Serialization & Upload**: The `pivot_df` is converted to a Pandas DataFrame, then serialized into a CSV format within an in-memory buffer (`io.BytesIO`). This CSV data is then uploaded to the newly created bucket.
-4.  **Table Registration & Build**: Via direct API calls (`dwh_request`), the uploaded CSV file is registered as a "physical table" in the Connectors, and a "logical table" (`taxi_pivot_table`) is created in the Lakehouse Manager, triggering a data load from the registered source.
+1.  **Data Serialization**: The `pivot_df` is converted to a Pandas DataFrame, then serialized into a CSV format within an in-memory buffer (`io.BytesIO`).
+2.  **Cleanup**: A table left by a previous run (`taxi_pivot_table`) is deleted with its data files.
+3.  **Upload, Build and Load**: The CSV buffer is uploaded with `create_table_from_upload`. The platform stores the file, creates the table `taxi_pivot_table` in the dataset with the schema inferred from the file, builds it and loads the data.
 
-:::warning
-**Warning**: This is a temporary solution for saving and creating tables, relying on direct API interactions. The OVHcloud Data Platform SDK is expected to be updated to include more native and simplified SQL transformation and direct storage capabilities in the future, reducing the need for manual API calls and Pandas conversions.
+:::info
+**Note**: The build and the load run asynchronously. `create_table_from_upload` returns as soon as the table is created, so the table can take a moment before it is ready to be queried in Step 8. Follow the build on the Lakehouse Manager screen.
 :::
 
 ### Step 8: Verify Table Existence
