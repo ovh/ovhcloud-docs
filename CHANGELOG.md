@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026.12.10.1
+
+### Fixes
+
+#### EU
+- **docs:** repair a missing sidebar label and stray markup in three guides (#1529)
+
+### Documentation
+- EU: 10 guides across de, en, es, fr, it, pl, pt
+
 ## 2026.12.10
 
 ### Features
