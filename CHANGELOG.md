@@ -15,8 +15,14 @@
 #### US
 - **us:** add the serial comma in the instance states guide
 
+### Maintenance
+
+#### EU
+- **docs:** replace support-scope disclaimers in public-cloud (#1519)
+- **docs:** replace support-scope disclaimers in hosted-private-cloud (#1518)
+
 ### Documentation
-- EU: 487 guides across de, en, es, fr, it, pl, pt
+- EU: 599 guides across de, en, es, fr, it, pl, pt
 - US: 45 guides across en
 
 ## 2026.12.09
