@@ -17,7 +17,7 @@
 
 ### Documentation
 - EU: 487 guides across de, en, es, fr, it, pl, pt
-- US: 44 guides across en
+- US: 45 guides across en
 
 ## 2026.12.09
 
