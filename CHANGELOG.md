@@ -1,5 +1,34 @@
 # Changelog
 
+## 2026.12.10
+
+### Features
+
+#### US
+- **us:** move the KMS guides to the OVHcloud Console
+- **us:** move the Account guides to the OVHcloud Console
+
+### Fixes
+
+#### EU
+- **links:** repair dead external links across guides (#1514)
+
+#### US
+- **us:** add the serial comma in the instance states guide
+
+### Maintenance
+
+#### EU
+- **docs:** add support-scope post-fixes (#1527)
+- **docs:** replace support-scope disclaimers in web-cloud 2 (#1524)
+- **docs:** replace support-scope disclaimers and leftovers in web-cloud email (#1520)
+- **docs:** replace support-scope disclaimers in public-cloud (#1519)
+- **docs:** replace support-scope disclaimers in hosted-private-cloud (#1518)
+
+### Documentation
+- EU: 784 guides across de, en, es, fr, it, pl, pt
+- US: 59 guides across en
+
 ## 2026.12.09
 
 ### Maintenance
