@@ -8,7 +8,7 @@
 - **links:** repair dead external links across guides (#1514)
 
 ### Documentation
-- EU: 298 guides across de, en, es, fr, it, pl, pt
+- EU: 487 guides across de, en, es, fr, it, pl, pt
 
 ## 2026.12.09
 
