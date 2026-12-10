@@ -18,13 +18,14 @@
 ### Maintenance
 
 #### EU
+- **docs:** add support-scope post-fixes (#1527)
 - **docs:** replace support-scope disclaimers in web-cloud 2 (#1524)
 - **docs:** replace support-scope disclaimers and leftovers in web-cloud email (#1520)
 - **docs:** replace support-scope disclaimers in public-cloud (#1519)
 - **docs:** replace support-scope disclaimers in hosted-private-cloud (#1518)
 
 ### Documentation
-- EU: 768 guides across de, en, es, fr, it, pl, pt
+- EU: 784 guides across de, en, es, fr, it, pl, pt
 - US: 45 guides across en
 
 ## 2026.12.09
