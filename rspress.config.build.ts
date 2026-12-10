@@ -16,6 +16,7 @@ import { buildFooterMessage } from './config/footer';
 import { generateFragmentRules } from './config/fragment-rules';
 import { hubRegionHeadScript } from './config/hub-region-script';
 import { generateLinkRules } from './config/link-rules';
+import { remarkSplitMdxOptions } from './config/llms-split';
 import { nav } from './config/nav';
 import {
   htmlLangFor,
@@ -113,7 +114,7 @@ export default defineConfig({
   // llms.txt / llms-full.txt and the per-page `.md` links are relative
   // (`/en/guides/….md`), which is useless for the external LLM crawlers those
   // files exist for. It also makes the AI-agent hint injected below the H1
-  // (LlmsHint, active because `llms: true`) point at absolute URLs.
+  // (LlmsHint, active because `llms` is on) point at absolute URLs.
   // Region-scoped: `scripts/combine-builds.ts` reads the same
   // `regionConfig.siteUrl` for its sitemaps. `theme/components/SEOHead` still
   // hardcodes the EU origin — it runs in the browser and cannot read
@@ -354,7 +355,9 @@ export default defineConfig({
     dark: '/images/logo-ovhcloud-dark.svg',
   },
 
-  llms: true,
+  // Per-page `.md` export, llms.txt and the agent hint. The options keep
+  // `<br>` / `<sup>` / `<sub>` as written in the `.md` (config/llms-split.ts).
+  llms: { remarkSplitMdxOptions },
 
   // Rspress (2.1+) writes a sitemap.xml and a <link rel="sitemap"> by
   // default. scripts/combine-builds.ts already writes the per-locale sitemaps

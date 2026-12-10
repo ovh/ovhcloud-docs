@@ -154,6 +154,23 @@ expectClean(
   `Intro.\n\n${OPEN}ca${SEP}First paragraph.\n\nSecond.\n${CLOSE}\n\nAfter.\n`,
   'Intro.\n\n> **Zone: Canada / Americas**\n>\n> First paragraph.\n>\n> Second.\n\nAfter.\n',
 );
+// Rspress 2.2 renders nested JSX and no longer ends a variant's text with a
+// line break: a one-block variant comes on one line.
+expectClean(
+  'a one-item list variant in a list is a block (Rspress 2.2)',
+  `- Offers:\n  ${OPEN}eu${SEP}- [Email Pro](https://x/pro).${CLOSE}\n  ${OPEN}eu,ca${SEP}- [Exchange](https://x/ex).${CLOSE}\n  - Other\n`,
+  '- Offers:\n\n  > **Zone: Europe / Africa**\n  >\n  > - [Email Pro](https://x/pro).\n\n  > **Zones: Europe / Africa, Canada / Americas**\n  >\n  > - [Exchange](https://x/ex).\n\n  - Other\n',
+);
+expectClean(
+  'a one-paragraph variant between blank lines is a block (Rspress 2.2)',
+  `Intro.\n\n${OPEN}ca${SEP}CA only.${CLOSE}\n\nAfter.\n`,
+  'Intro.\n\n> **Zone: Canada / Americas**\n>\n> CA only.\n\nAfter.\n',
+);
+expectClean(
+  'a variant alone on its line inside a paragraph stays inline (Rspress 2.2)',
+  `Before\n${OPEN}eu${SEP}EU text${CLOSE}\nafter, same paragraph.\n`,
+  'Before\n(Europe / Africa: EU text)\nafter, same paragraph.\n',
+);
 
 // --- Structure recovered from the source ---
 const faqSource = `### Topic
