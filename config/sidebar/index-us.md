@@ -839,6 +839,7 @@
             + [Configuration](public-cloud-storage-and-backup-block-storage-configuration)
                 + [Increasing the size of an additional disk](storage-and-backup/block-storage/increase-the-size-of-an-additional-disk)
                 + [Test disk speed](storage-and-backup/block-storage/test-disk-speed)
+                + [Encrypting a Block Storage volume with LUKS](storage-and-backup/block-storage/encrypting-a-block-storage-volume-with-luks)
                 + [Creating a volume from a volume snapshot](storage-and-backup/block-storage/create-volume-from-backup)
             + [Migration](public-cloud-storage-and-backup-block-storage-migration)
                 + [Migrating a Block Storage volume to an encrypted LUKS volume](storage-and-backup/block-storage/migrating-non-encrypted-to-encrypted-volume)
@@ -1316,6 +1317,7 @@
         + [OKMS authentication methods](manage-and-operate/kms/okms-authentication-methods)
         + [Import and export keys on OVHcloud KMS using BYOK](manage-and-operate/kms/import-export-keys-byok)
         + [How to Encrypt Kubernetes ETCD with OVHcloud KMS](manage-and-operate/kms/kms-etcd)
+        + [Encrypting a Block Storage volume with LUKS](storage-and-backup/block-storage/encrypting-a-block-storage-volume-with-luks)
         + [Official third-party integrations with OVHcloud KMS](manage-and-operate/kms/third-party-integrations)
     + [Secret Manager](products/manage-and-operate-secret-manager){landing=manage-and-operate/secret-manager/landing-page-secret-manager}
         + [Using the Secret Manager with the REST API](manage-and-operate/secret-manager/rest-api)
