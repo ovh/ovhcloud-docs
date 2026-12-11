@@ -1,0 +1,134 @@
+---
+title: AI Routers - Write a routing by API
+description: "Write the routing of an OVHcloud AI Router with the API: fallback pool, decision tree, conditions, use, refuse and reply leaves, and classifiers."
+lastUpdated: 2026-12-10
+---
+
+[[fragment:ai-routers-alpha|en]]
+
+## Objective
+
+A router's `targetSpec` is its `name` and its `routing`: a **fallback** pool of models, an optional decision **tree**, and the **classifiers** the tree reads. The Console builds this object for you; this guide explains how to write it yourself with the OVHcloud API.
+
+## Requirements
+
+- A router project and an AI Endpoints key bound to its provider. See [Automate with the API](/guides/public-cloud/ai-machine-learning/ai-routers-api-automation).
+
+## Shape of a router
+
+```json title="Shape of a router"
+{
+  "targetSpec": {
+    "name": "support-triage",
+    "routing": {
+      "classifiers": [
+        "… classifiers the tree reads"
+      ],
+      "fallback": {
+        "models": [
+          "Mistral-Small-3.2-24B-Instruct-2506"
+        ]
+      },
+      "tree": "… the first step"
+    }
+  }
+}
+```
+
+## Fallback pool
+
+`routing.fallback` is the router's default route: where every request goes when there is no tree, and where a leaf with `useFallback` sends it. A router needs at least this pool.
+
+| Field | Meaning |
+|---|---|
+| `models` | Deployments by name or ID, best first. Or one other router of the project alone: it then serves the request with its own routing. |
+| `targets` | The same list, each entry with a `reasoningEffort` that replaces the client's own. Write `models`, `targets` or both. |
+| `pick` | How the list is used: `IN_ORDER` (default: the first available answers, the next ones are fallbacks), `CHEAPEST`, `FASTEST`, `LOWEST_TTFT`, `LEAST_BUSY`. |
+
+## Steps of the tree
+
+`routing.tree` is one step. Each step has exactly one kind.
+
+| Step | Fields | In the Console |
+|---|---|---|
+| Read | `read` (classifier names) + `next` | Written for you above the first step that uses a classifier |
+| Switch | `switch` + `cases` (one step per value) + `default` | Switch |
+| Condition | `if` (one test) + `then` + `else` | If, with True and False |
+| Use | `use`: models, or the fallback pool, or another router | Model |
+| Refuse | `refuse`: `status` (400 to 599, default 403), `code` (default `request_refused`), `message` | Error |
+| Reply | `reply`: a fixed assistant message, no model called | API only |
+
+A `switch` names a classifier taken by a read step above it (`name`, or `name.question` for a classifier asking several questions), or a built-in signal: `builtin.complexity` or `builtin.modality`. The `default` branch also takes the requests whose classifier gave no usable answer.
+
+## Conditions
+
+An `if` holds exactly one test. For "and", nest a condition in `then`; for "or", send two branches to the same models.
+
+| Test | Holds when | In the Console |
+|---|---|---|
+| `complexity` · `complexityAtLeast` | The estimated complexity is this tier, or this tier or higher | Complexity is · is at least |
+| `codePresent` | The prompt shows code (true) or not (false) | Contains code |
+| `tokensAbove` · `tokensBelow` | The estimated prompt length is above or below this many tokens | Prompt length |
+| `keywordAny` · `patternAny` | The prompt contains one of these words, or matches one of these regular expressions | Prompt text |
+| `is` | A classifier read above answered this value: `classifier`, `value`, `orHigher` on an ordered question | A classifier |
+| `trafficShare` | For this share of conversations, in percent (A/B tests) | API only |
+| `routerRateAbove` · `keyRateAbove` · `projectRateAbove` | The request rate of the router, of the calling key or of the project over the last minute is above this many requests per minute | API only |
+
+## Use: send to models
+
+| Field | Meaning |
+|---|---|
+| `models` · `targets` | As in the fallback pool: deployments best first, or one other router alone. |
+| `pick` | How this leaf uses its list. Without it, the pick of the fallback pool. |
+| `useFallback` | `true` sends the request to the fallback pool. Exclusive with `models` and `targets`. |
+
+## Classifiers
+
+A router declares its classifiers in `routing.classifiers`; its tree reads only these and the built-in signals. Each has a `name`, unique in the router, and exactly one of `keywords` or `choice`.
+
+### Keywords classifier
+
+Named rules, checked in order: the first rule matching the prompt gives its `name` as the answer. A rule has `keywords` (whole words, any case) or `patterns` (regular expressions), or both. In the Console: Keywords and Regex.
+
+### Choice classifier
+
+A built-in router of the platform answers closed questions about the prompt, free of charge. In the Console: AI classifier, with one question.
+
+| Field | Meaning |
+|---|---|
+| `model` | The built-in router that answers, by ID or name, from `GET …/builtin/router`. |
+| `questions` | Asked in one call. A switch names one as `classifier.question`. |
+| `maxPromptChars` · `timeoutMs` | Prompt length sent (default 1,500 characters, at most 32,000) and time allowed (default 4,000 ms, at most 10,000). |
+
+A question has a `name`, `instructions`, and a `type`: `CHOICE` with `choices`, `SCORE` with `levels` (lowest first), or `NOUL` with the meaning of `yes` and `no`. Each answer has a `name` and a `description`. Below `minProbability` (default 0.5) or `minMargin` (default 0.1), the question counts as unanswered and the switch takes `default`.
+
+## Templates
+
+- **Router templates** (`preset/router`): post the template's `router` as the `targetSpec` of a new router. Change its `name` if the project already has one.
+- **Classifier templates** by OVHcloud (`preset/classifier`) and of your project (`classifier`): copy their classifier into a router's `routing.classifiers`. A router never reads a template by reference: changing the template later does not change the router.
+
+## Only in the API for now
+
+The engine does more than the Console shows during the alpha. These work through the API; routers that use them still open in the Console.
+
+| Feature | Fields |
+|---|---|
+| Fixed answer, no model called | `reply` |
+| Choose a model by price, speed or load | `pick` |
+| Reasoning effort per model | `targets[].reasoningEffort` |
+| A/B tests on a share of the traffic | `trafficShare` |
+| Branch on the request rate | `routerRateAbove`, `keyRateAbove`, `projectRateAbove` |
+| Branch on the modality (text, image, audio, file) | `switch: "builtin.modality"` |
+| Hand the request to another router | A router alone in `models` |
+| Several questions in one AI classifier, scores, yes or no | `questions`, `SCORE`, `NOUL`, `orHigher` |
+
+:::info
+**Full reference**: every field and every value of the routing object is in the <ApiLink section="/publicCloud" version="v2">OVHcloud API console</ApiLink>, under **AI Routers**.
+:::
+
+## Go further
+
+- [AI Routers - Automate with the API](/guides/public-cloud/ai-machine-learning/ai-routers-api-automation)
+- [AI Routers - Core concepts](/guides/public-cloud/ai-machine-learning/ai-routers-core-concepts)
+
+[[fragment:ai-routers-feedback|en]]
