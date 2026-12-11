@@ -1,0 +1,169 @@
+---
+title: AI Routers - Automatiser avec l'API
+description: "Automatisez OVHcloud AI Routers de bout en bout avec l'API OVHcloud : du router project au routeur appelé par vos applications, puis son journal de requêtes et sa consommation."
+lastUpdated: 2026-12-10
+---
+import AiRoutersAddClassifier from '@components/snippets/ai-routers/add-classifier.mdx';
+import AiRoutersBindProviderKey from '@components/snippets/ai-routers/bind-provider-key.mdx';
+import AiRoutersCallRouterSupportTriage from '@components/snippets/ai-routers/call-router-support-triage.mdx';
+import AiRoutersCreateKeySupportTriage from '@components/snippets/ai-routers/create-key-support-triage.mdx';
+import AiRoutersCreateRouterCostSaver from '@components/snippets/ai-routers/create-router-cost-saver.mdx';
+import AiRoutersCreateRouterProject from '@components/snippets/ai-routers/create-router-project.mdx';
+import AiRoutersExplainPrompt from '@components/snippets/ai-routers/explain-prompt.mdx';
+import AiRoutersListModels from '@components/snippets/ai-routers/list-models.mdx';
+import AiRoutersReadActivity from '@components/snippets/ai-routers/read-activity.mdx';
+
+[[fragment:ai-routers-alpha]]
+
+## Objectif
+
+Ce guide vous mène d'un projet Public Cloud vide à un routeur appelé par vos applications, puis à son journal de requêtes, avec l'API OVHcloud. Chaque appel utilise votre token OVHcloud, stocké dans `$OVH_TOKEN`.
+
+## Prérequis
+
+- Un [projet Public Cloud](/links/public-cloud/public-cloud) dans votre compte OVHcloud.
+- Un token API OVHcloud. Consultez [Premiers pas avec les API OVHcloud](/guides/manage-and-operate/api/first-steps).
+- Une clé API AI Endpoints. Consultez [AI Endpoints - Premiers pas](/guides/public-cloud/ai-machine-learning/ai-endpoints-getting-started).
+
+## Avant de commencer
+
+- **Deux URL.** Vous gérez AI Routers avec l'API OVHcloud, sous `/v2/publicCloud/project/{projectId}/ai/routers`, avec votre token OVHcloud. Vos applications appellent l'[URL de base](/guides/public-cloud/ai-machine-learning/ai-routers-endpoint-and-keys) avec une clé AI Routers.
+- **Droits.** Les routes de gestion nécessitent les actions IAM `publicCloudProject:apiovh:ai/routers/*` sur le projet Public Cloud. N'accordez aux outils en lecture seule que les actions `…/get`.
+- **Référence.** Chaque route, champ et valeur figure dans la [référence de l'API AI Routers](https://developers.eu.ovhcloud.com/reference/public-cloud/ai/ai-routers). Pour tester les appels, utilisez la <ApiLink section="/publicCloud" version="v2">console de l'API OVHcloud</ApiLink>, sous **AI Routers**. Pendant l'alpha, les routes peuvent encore évoluer.
+
+## Fonctionnement des ressources
+
+Les router projects, les routeurs, les templates de Classifier et les clés sont des ressources de l'API OVHcloud v2 :
+
+| Champ | Signification |
+|---|---|
+| `targetSpec` | Ce que vous avez demandé. Vous l'envoyez pour créer (`POST`) et pour modifier (`PUT`). |
+| `currentState` | Ce qui est servi, tel qu'AI Routers l'a compilé. En lecture seule. |
+| `resourceStatus` | `READY`, ou `ERROR` quand la dernière configuration du router project ne compile pas : la précédente reste servie, et `currentState.error` indique pourquoi. |
+| `checksum` | Empreinte du `targetSpec`. Renvoyez-la avec un `PUT` : si la ressource a changé depuis votre lecture, la modification est refusée avec un conflit. Sans elle, la dernière écriture l'emporte. |
+| `createdAt`, `updatedAt` | Dates de création et de dernière modification. |
+
+- **Un `PUT` remplace tout le `targetSpec`** : un champ omis est effacé, pas conservé.
+- **Les routeurs sont appelés par leur nom.** Un routeur a un `id` pour le gérer ; les applications envoient son `name` dans `model`. Un renommage conserve l'`id`, et les applications appellent alors le nouveau nom.
+- **Certains ID sont des noms.** Un template de Classifier et un template proposé par OVHcloud sont identifiés par leur nom.
+- **Les modifications sont vérifiées dans leur ensemble.** Un routage refusé désigne l'étape en défaut dans `details.field`, par exemple `targetSpec.routing.tree.else`, et en donne la raison dans `message`.
+
+:::info
+**Exemples** : les noms de déploiements et les valeurs des réponses sont des exemples. Listez les déploiements réels avec l'étape 3.
+:::
+
+## En pratique
+
+### Étape 1 - Créer un router project
+
+Un router project contient vos routeurs, vos templates de Classifiers et vos clés. Il est régional : sa région ne peut pas changer. Conservez son `id` dans `$ROUTER_PROJECT_ID`, et son `currentState.endpoint`, l'URL de base de vos applications.
+
+<AiRoutersCreateRouterProject />
+
+### Étape 2 - Associer votre clé AI Endpoints
+
+Récupérez le fournisseur de modèles OVHcloud AI Endpoints, puis envoyez-lui le secret d'une clé API AI Endpoints. La réponse fait office de vérification : `accepted`, et le nombre de modèles que liste la clé. La clé n'est jamais renvoyée.
+
+<AiRoutersBindProviderKey />
+
+```json title="Réponse (exemple)"
+{
+  "accepted": true,
+  "latencyMs": 180,
+  "modelsCount": 42,
+  "sample": [
+    "Mistral-Small-3.2-24B-Instruct-2506",
+    "gpt-oss-120b",
+    "Qwen3.5-9B"
+  ]
+}
+```
+
+### Étape 3 - Lister les modèles
+
+Un routage désigne les déploiements par leur `name`. Chacun est accompagné de son type, de ses modalités, de sa fenêtre de contexte et de ses prix.
+
+<AiRoutersListModels />
+
+### Étape 4 - Créer un routeur
+
+Les requêtes complexes et de raisonnement vont vers de grands modèles ; les autres vers le pool de secours composé de petits modèles.
+
+<AiRoutersCreateRouterCostSaver />
+
+### Étape 5 - Ajouter un Classifier
+
+Un Classifier par mots-clés lit le prompt ; un switch envoie les messages urgents vers un grand modèle avec un effort de raisonnement élevé. Un `PUT` remplace tout le routeur : envoyez le routage complet, ainsi que le `checksum` de votre dernière lecture.
+
+<AiRoutersAddClassifier />
+
+### Étape 6 - Expliquer un prompt
+
+Une simulation : où le routeur enverrait le prompt, et pourquoi. Aucun modèle ne répond et rien n'est enregistré ; un Classifier à choix est tout de même réellement interrogé.
+
+<AiRoutersExplainPrompt />
+
+```json title="Réponse (exemple)"
+{
+  "router": "support-triage",
+  "servedRouter": "support-triage",
+  "outcome": "SERVED",
+  "deployment": {
+    "id": "…",
+    "name": "gpt-oss-120b"
+  },
+  "candidates": [
+    {
+      "deployment": "gpt-oss-120b",
+      "picked": true
+    }
+  ],
+  "classifiers": [
+    {
+      "classifier": "urgency",
+      "value": "incident",
+      "ok": true,
+      "reused": false
+    }
+  ],
+  "decision": [
+    "… one line per step"
+  ],
+  "estimatedPromptTokens": 14
+}
+```
+
+### Étape 7 - Créer une clé AI Routers
+
+Pour tous les routeurs, `["*"]`, ou une liste de noms de routeurs. Le `token` figure uniquement dans cette réponse.
+
+<AiRoutersCreateKeySupportTriage />
+
+### Étape 8 - Appeler le routeur
+
+Sur l'URL de base du router project, avec le nom du routeur dans `model` :
+
+<AiRoutersCallRouterSupportTriage />
+
+Des exemples en Python, Node.js et PHP figurent dans [Premiers pas](/guides/public-cloud/ai-machine-learning/ai-routers-getting-started#appeler-le-routeur).
+
+### Étape 9 - Consulter l'activité
+
+Le journal des requêtes, des plus récentes aux plus anciennes, sans les messages ; et la consommation d'une période, par routeur et par déploiement.
+
+<AiRoutersReadActivity />
+
+:::warning
+**Erreurs** : un routage refusé renvoie `400` avec l'étape en défaut dans `details.field`. Un nom de routeur déjà utilisé, ou un `checksum` qui ne correspond plus, renvoie un conflit.
+:::
+
+## Les prompts ne sont pas conservés
+
+Le journal des requêtes conserve la décision, les tentatives, les tokens et les durées, jamais les messages. `explain` lit le prompt sans en garder de copie. L'API renvoie aussi un `cost` par requête et dans la consommation : une estimation calculée à partir de la grille tarifaire, non affichée dans la Console. Seule votre facture AI Endpoints fait foi.
+
+## Aller plus loin
+
+- [AI Routers - Écrire un routage par API](/guides/public-cloud/ai-machine-learning/ai-routers-api-routing)
+- [AI Routers - Test et Activité](/guides/public-cloud/ai-machine-learning/ai-routers-test-and-activity)
+
+[[fragment:ai-routers-feedback]]
