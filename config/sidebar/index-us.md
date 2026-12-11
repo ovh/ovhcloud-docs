@@ -253,28 +253,27 @@
                 + [Backing Up a Bare Metal Server Using Veeam Agent for Windows](bare-metal-cloud/dedicated-servers/backing-up-bare-metal-server-using-veeam-agent-windows)
         + [Enterprise File Storage](storage-and-backup-backup-and-disaster-recovery-solutions-enterprise-file-storage){landing=storage-and-backup/file-storage/enterprise-file-storage/overview}
             + [Key concepts](storage-and-backup-backup-and-disaster-recovery-solutions-enterprise-file-storage-key-concepts)
-                + [Enterprise File Storage - Concepts](storage-and-backup/file-storage/enterprise-file-storage/netapp-concepts)
-                + [Enterprise File Storage - Performance Concepts](storage-and-backup/file-storage/enterprise-file-storage/netapp-concepts-performances)
-                + [Enterprise File Storage - FAQ](storage-and-backup/file-storage/enterprise-file-storage/netapp-faq)
+                + [Enterprise File Storage - Concepts](storage-and-backup/file-storage/enterprise-file-storage/netapp-concepts){label=Concepts}
+                + [Enterprise File Storage - Performance Concepts](storage-and-backup/file-storage/enterprise-file-storage/netapp-concepts-performances){label=Performance Concepts}
+                + [Enterprise File Storage - FAQ](storage-and-backup/file-storage/enterprise-file-storage/netapp-faq){label=FAQ}
             + [Getting Started](storage-and-backup-backup-and-disaster-recovery-solutions-enterprise-file-storage-getting-started)
-                + [Managing Enterprise File Storage from the OVHcloud Console](storage-and-backup/file-storage/enterprise-file-storage/netapp-control-panel)
-                + [Managing Enterprise File Storage with OVHcloud Terraform provider](storage-and-backup/file-storage/enterprise-file-storage/netapp-terraform)
-                + [Enterprise File Storage - API Quickstart](storage-and-backup/file-storage/enterprise-file-storage/netapp-quick-start)
-                + [Enterprise File Storage - Getting started with Trident CSI](storage-and-backup/file-storage/enterprise-file-storage/netapp-trident-csi)
+                + [Managing Enterprise File Storage from the OVHcloud Console](storage-and-backup/file-storage/enterprise-file-storage/netapp-console){label=Managing from the OVHcloud Console}
+                + [Managing Enterprise File Storage with OVHcloud Terraform provider](storage-and-backup/file-storage/enterprise-file-storage/netapp-terraform){label=Managing with the OVHcloud Terraform provider}
+                + [Enterprise File Storage - API Quickstart](storage-and-backup/file-storage/enterprise-file-storage/netapp-quick-start){label=API Quickstart}
+                + [Enterprise File Storage - Getting started with Trident CSI](storage-and-backup/file-storage/enterprise-file-storage/netapp-trident-csi){label=Getting started with Trident CSI}
             + [Configuration](storage-and-backup-backup-and-disaster-recovery-solutions-enterprise-file-storage-configuration)
-                + [Enterprise File Storage - Manage your snapshot policies](storage-and-backup/file-storage/enterprise-file-storage/netapp-snapshot-policy)
-                + [Enterprise File Storage - Hold an automatic snapshot](storage-and-backup/file-storage/enterprise-file-storage/netapp-hold-automatic-snapshot)
-                + [Enterprise File Storage - Restore volume using snapshot revert API](storage-and-backup/file-storage/enterprise-file-storage/netapp-revert-snapshot)
-                + [Enterprise File Storage - Managing volumes](storage-and-backup/file-storage/enterprise-file-storage/netapp-volumes)
-                + [Enterprise File Storage - Managing volume ACLs](storage-and-backup/file-storage/enterprise-file-storage/netapp-volume-acl)
-                + [Enterprise File Storage - Managing volume snapshots](storage-and-backup/file-storage/enterprise-file-storage/netapp-volume-snapshots)
-                + [Enterprise File Storage - NFS Client considerations](storage-and-backup/file-storage/enterprise-file-storage/netapp-nfs-client-considerations)
-                + [Enterprise File Storage - Connect a Public Cloud instance to an EFS volume via vRack](storage-and-backup/file-storage/enterprise-file-storage/netapp-pci-connection-via-vrack)
-                + [Enterprise File Storage - Private network configuration](storage-and-backup/file-storage/enterprise-file-storage/netapp-network-config)
+                + [Enterprise File Storage - Manage your snapshot policies](storage-and-backup/file-storage/enterprise-file-storage/netapp-snapshot-policy){label=Manage your snapshot policies}
+                + [Enterprise File Storage - Hold an automatic snapshot](storage-and-backup/file-storage/enterprise-file-storage/netapp-hold-automatic-snapshot){label=Hold an automatic snapshot}
+                + [Enterprise File Storage - Restore volume using snapshot revert API](storage-and-backup/file-storage/enterprise-file-storage/netapp-revert-snapshot){label=Restore a volume using the snapshot revert API}
+                + [Enterprise File Storage - Managing volumes](storage-and-backup/file-storage/enterprise-file-storage/netapp-volumes){label=Managing volumes}
+                + [Enterprise File Storage - Managing volume ACLs](storage-and-backup/file-storage/enterprise-file-storage/netapp-volume-acl){label=Managing volume ACLs}
+                + [Enterprise File Storage - Managing volume snapshots](storage-and-backup/file-storage/enterprise-file-storage/netapp-volume-snapshots){label=Managing volume snapshots}
+                + [Enterprise File Storage - NFS Client considerations](storage-and-backup/file-storage/enterprise-file-storage/netapp-nfs-client-considerations){label=NFS Client considerations}
+                + [Enterprise File Storage - Connect a Public Cloud instance to an EFS volume via vRack](storage-and-backup/file-storage/enterprise-file-storage/netapp-pci-connection-via-vrack){label=Connect a Public Cloud instance to an EFS Volume via vRack Private Network}
+                + [Enterprise File Storage - Private network configuration](storage-and-backup/file-storage/enterprise-file-storage/netapp-network-config){label=Private network configuration}
                 + [Enterprise File Storage - How to deploy an EFS stack for Trident CSI with Terraform](storage-and-backup/file-storage/enterprise-file-storage/netapp-trident-terraform)
             + [Migration](storage-and-backup-backup-and-disaster-recovery-solutions-enterprise-file-storage-migration)
-                + [Enterprise File Storage - Clone a volume](storage-and-backup/file-storage/enterprise-file-storage/netapp-clone-volume)
-                + [Enterprise File Storage - Migrate a volume to vRack using share replication](storage-and-backup/file-storage/enterprise-file-storage/netapp-migrate-vrack-replication)
+                + [Enterprise File Storage - Clone a volume](storage-and-backup/file-storage/enterprise-file-storage/netapp-clone-volume){label=Clone a volume}
             + [Additional resources](storage-and-backup-backup-and-disaster-recovery-solutions-enterprise-file-storage-additional-resources)
                 + [File Storage services - Responsibility model](storage-and-backup/file-storage/enterprise-file-storage/responsibility-sharing)
                 + [File Storage reversibility policy](storage-and-backup/file-storage/enterprise-file-storage/reversibility-policy)
@@ -591,28 +590,27 @@
                 + [Configuring HYCU backup](hosted-private-cloud/nutanix-on-ovhcloud/hycu-backup)
         + [Enterprise File Storage](storage-and-backup-backup-and-disaster-recovery-solutions-enterprise-file-storage){landing=storage-and-backup/file-storage/enterprise-file-storage/overview}{canonical=false}
             + [Key concepts](storage-and-backup-backup-and-disaster-recovery-solutions-enterprise-file-storage-key-concepts)
-                + [Enterprise File Storage - Concepts](storage-and-backup/file-storage/enterprise-file-storage/netapp-concepts)
-                + [Enterprise File Storage - Performance Concepts](storage-and-backup/file-storage/enterprise-file-storage/netapp-concepts-performances)
-                + [Enterprise File Storage - FAQ](storage-and-backup/file-storage/enterprise-file-storage/netapp-faq)
+                + [Enterprise File Storage - Concepts](storage-and-backup/file-storage/enterprise-file-storage/netapp-concepts){label=Concepts}
+                + [Enterprise File Storage - Performance Concepts](storage-and-backup/file-storage/enterprise-file-storage/netapp-concepts-performances){label=Performance Concepts}
+                + [Enterprise File Storage - FAQ](storage-and-backup/file-storage/enterprise-file-storage/netapp-faq){label=FAQ}
             + [Getting Started](storage-and-backup-backup-and-disaster-recovery-solutions-enterprise-file-storage-getting-started)
-                + [Managing Enterprise File Storage from the OVHcloud Console](storage-and-backup/file-storage/enterprise-file-storage/netapp-control-panel)
-                + [Managing Enterprise File Storage with OVHcloud Terraform provider](storage-and-backup/file-storage/enterprise-file-storage/netapp-terraform)
-                + [Enterprise File Storage - API Quickstart](storage-and-backup/file-storage/enterprise-file-storage/netapp-quick-start)
-                + [Enterprise File Storage - Getting started with Trident CSI](storage-and-backup/file-storage/enterprise-file-storage/netapp-trident-csi)
+                + [Managing Enterprise File Storage from the OVHcloud Console](storage-and-backup/file-storage/enterprise-file-storage/netapp-console){label=Managing from the OVHcloud Console}
+                + [Managing Enterprise File Storage with OVHcloud Terraform provider](storage-and-backup/file-storage/enterprise-file-storage/netapp-terraform){label=Managing with the OVHcloud Terraform provider}
+                + [Enterprise File Storage - API Quickstart](storage-and-backup/file-storage/enterprise-file-storage/netapp-quick-start){label=API Quickstart}
+                + [Enterprise File Storage - Getting started with Trident CSI](storage-and-backup/file-storage/enterprise-file-storage/netapp-trident-csi){label=Getting started with Trident CSI}
             + [Configuration](storage-and-backup-backup-and-disaster-recovery-solutions-enterprise-file-storage-configuration)
-                + [Enterprise File Storage - Manage your snapshot policies](storage-and-backup/file-storage/enterprise-file-storage/netapp-snapshot-policy)
-                + [Enterprise File Storage - Hold an automatic snapshot](storage-and-backup/file-storage/enterprise-file-storage/netapp-hold-automatic-snapshot)
-                + [Enterprise File Storage - Restore volume using snapshot revert API](storage-and-backup/file-storage/enterprise-file-storage/netapp-revert-snapshot)
-                + [Enterprise File Storage - Managing volumes](storage-and-backup/file-storage/enterprise-file-storage/netapp-volumes)
-                + [Enterprise File Storage - Managing volume ACLs](storage-and-backup/file-storage/enterprise-file-storage/netapp-volume-acl)
-                + [Enterprise File Storage - Managing volume snapshots](storage-and-backup/file-storage/enterprise-file-storage/netapp-volume-snapshots)
-                + [Enterprise File Storage - NFS Client considerations](storage-and-backup/file-storage/enterprise-file-storage/netapp-nfs-client-considerations)
-                + [Enterprise File Storage - Connect a Public Cloud instance to an EFS volume via vRack](storage-and-backup/file-storage/enterprise-file-storage/netapp-pci-connection-via-vrack)
-                + [Enterprise File Storage - Private network configuration](storage-and-backup/file-storage/enterprise-file-storage/netapp-network-config)
+                + [Enterprise File Storage - Manage your snapshot policies](storage-and-backup/file-storage/enterprise-file-storage/netapp-snapshot-policy){label=Manage your snapshot policies}
+                + [Enterprise File Storage - Hold an automatic snapshot](storage-and-backup/file-storage/enterprise-file-storage/netapp-hold-automatic-snapshot){label=Hold an automatic snapshot}
+                + [Enterprise File Storage - Restore volume using snapshot revert API](storage-and-backup/file-storage/enterprise-file-storage/netapp-revert-snapshot){label=Restore a volume using the snapshot revert API}
+                + [Enterprise File Storage - Managing volumes](storage-and-backup/file-storage/enterprise-file-storage/netapp-volumes){label=Managing volumes}
+                + [Enterprise File Storage - Managing volume ACLs](storage-and-backup/file-storage/enterprise-file-storage/netapp-volume-acl){label=Managing volume ACLs}
+                + [Enterprise File Storage - Managing volume snapshots](storage-and-backup/file-storage/enterprise-file-storage/netapp-volume-snapshots){label=Managing volume snapshots}
+                + [Enterprise File Storage - NFS Client considerations](storage-and-backup/file-storage/enterprise-file-storage/netapp-nfs-client-considerations){label=NFS Client considerations}
+                + [Enterprise File Storage - Connect a Public Cloud instance to an EFS volume via vRack](storage-and-backup/file-storage/enterprise-file-storage/netapp-pci-connection-via-vrack){label=Connect a Public Cloud instance to an EFS Volume via vRack Private Network}
+                + [Enterprise File Storage - Private network configuration](storage-and-backup/file-storage/enterprise-file-storage/netapp-network-config){label=Private network configuration}
                 + [Enterprise File Storage - How to deploy an EFS stack for Trident CSI with Terraform](storage-and-backup/file-storage/enterprise-file-storage/netapp-trident-terraform)
             + [Migration](storage-and-backup-backup-and-disaster-recovery-solutions-enterprise-file-storage-migration)
-                + [Enterprise File Storage - Clone a volume](storage-and-backup/file-storage/enterprise-file-storage/netapp-clone-volume)
-                + [Enterprise File Storage - Migrate a volume to vRack using share replication](storage-and-backup/file-storage/enterprise-file-storage/netapp-migrate-vrack-replication)
+                + [Enterprise File Storage - Clone a volume](storage-and-backup/file-storage/enterprise-file-storage/netapp-clone-volume){label=Clone a volume}
             + [Additional resources](storage-and-backup-backup-and-disaster-recovery-solutions-enterprise-file-storage-additional-resources)
                 + [File Storage services - Responsibility model](storage-and-backup/file-storage/enterprise-file-storage/responsibility-sharing)
                 + [File Storage reversibility policy](storage-and-backup/file-storage/enterprise-file-storage/reversibility-policy)
