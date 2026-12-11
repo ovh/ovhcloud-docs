@@ -344,6 +344,9 @@ export default defineConfig({
     ],
     link: {
       checkDeadLinks: true,
+      // Same as rspress.config.build.ts: on by default since Rspress 2.1,
+      // off until the dead-anchor backlog is known.
+      checkAnchors: false,
     },
     shiki: {
       // Removed 'markdown' and 'mdx' - they disable lazy loading and slow down dev SSR
