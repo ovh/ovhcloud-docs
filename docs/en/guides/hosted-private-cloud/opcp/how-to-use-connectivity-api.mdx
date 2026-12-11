@@ -20,8 +20,8 @@ This feature is available from **OPCP Core `{{NEED TO BE DONE}}`**. If the [acce
 :::
 
 :::warning
-The Connectivity API requires the **admin** role (see [IAM rights management](/guides/hosted-private-cloud/opcp/iam-rights-management)). Its resources are **not isolated by project**: an administrator of any project sees and changes every interface and interconnection, and can expose any Neutron network of the region outside the fabric.<br/>
-Grant the **admin** role only to people allowed to connect OPCP networks to your upstream.
+The `connectivity_admin` role is **not limited to a project**: its holders see and change every interface and interconnection, and can expose any Neutron network of the region outside the fabric.<br/>
+Grant it only to people allowed to connect OPCP networks to your upstream. See [Access roles](#access-roles).
 
 :::
 
@@ -64,11 +64,27 @@ flowchart LR
 
 **Every change is asynchronous.** The API accepts a request immediately and the resource goes to `PENDING_CREATE`, `PENDING_UPDATE` or `PENDING_DELETE` while the switches are configured. It then becomes `ACTIVE`, or `ERROR` with the reason in its `status_detail` field. A deleted resource disappears. While an interconnection, one of its interfaces or one of its networks is pending, any other change to that interconnection is refused.
 
+### Access roles
+
+The Connectivity API is granted by roles of its own. The OpenStack `admin`, `manager`, `member` and `reader` roles grant nothing on it, whatever their scope.
+
+| Role | Scope | Allows |
+|---|---|---|
+| `connectivity_admin` | System | Everything this guide describes: list the devices, declare interfaces, create, change and delete interconnections, and attach any Neutron network of the region. |
+| `connectivity_reader` | System | Read everything, change nothing. |
+| `connectivity_manager` | Project | Attach and detach the networks of its project on shared interconnections. OPCP chooses their VLAN. |
+| `connectivity_reader` | Project | Read what the `connectivity_manager` of its project sees, change nothing. |
+
+The system roles require a system-scoped token (see [Requirements](#requirements)). On OPCP, these roles are assigned through Keycloak attributes: see [IAM rights management](/guides/hosted-private-cloud/opcp/iam-rights-management).
+
+A cloud administrator can share an interconnection with every project by setting its `shared` field to `true` with the REST API. The `connectivity_manager` of each project then sees it, and attaches or detaches its own networks on it.
+
 ## Requirements
 
 - An active [OPCP platform](/links/hosted-private-cloud/onprem-cloud-platform).
 - **[Configured OpenStack CLI access](/guides/hosted-private-cloud/opcp/how-to-use-api-and-get-credentials)** (`clouds.yaml` or environment variables).
-- The **admin** role on a project.
+- The `connectivity_admin` role on the system scope (see [Access roles](#access-roles)), and a system-scoped token: in your environment variables, replace `OS_PROJECT_ID` with `export OS_SYSTEM_SCOPE=all` (in `clouds.yaml`, `system_scope: all` instead of the project).
+- The ID of the OpenStack project each interconnection is labelled with, for example the `OS_PROJECT_ID` of your usual credentials.
 - The Connectivity plugin of the OpenStack CLI, `python-connectivityclient`, which adds the `openstack border` commands (see below).
 - To follow the REST API examples, `curl` and `jq`.
 - The Neutron networks you want to expose, already created. See [How to deploy an instance via the OpenStack CLI](/guides/hosted-private-cloud/opcp/how-to-setup-instance-from-cli).
@@ -132,11 +148,12 @@ The Connectivity API is published in the Keystone catalog under the service type
 
 ```bash
 export OS_TOKEN=$(openstack token issue -f value -c id)
-export CONNECTIVITY_URL=$(openstack endpoint list --service connectivity --interface public -f value -c URL)
+export CONNECTIVITY_URL=$(curl -sS -H "X-Auth-Token: $OS_TOKEN" "${OS_AUTH_URL%/}/v3/auth/catalog" \
+  | jq -r '.catalog[] | select(.type == "connectivity") | .endpoints[] | select(.interface == "public") | .url')
 export BORDERS_API="${CONNECTIVITY_URL%/}/borders/v1"
 ```
 
-If your platform has several regions, add `--region <region>` to the second command. The token expires after a while: when a request answers `401` (`connectivity.auth.unauthorized`), run the first command again.
+If your platform has several regions, add `and .region_id == "<region>"` to the endpoint filter of the second command. The token expires after a while: when a request answers `401` (`connectivity.auth.unauthorized`), run the first command again.
 
 Check that the API answers:
 
@@ -174,7 +191,7 @@ A few rules apply to every request:
 </Tab>
 </Tabs>
 
-The version check needs no particular role: your rights are checked from the next step on. If listing the devices answers `403` with the code `connectivity.policy.forbidden`, your token does not have the **admin** role.
+The version check needs no particular role: your rights are checked from the next step on. If listing the devices answers `403` with the code `connectivity.policy.forbidden`, your token does not have the `connectivity_admin` role, or is not system-scoped.
 
 #### Identify the edge device and its ports
 
@@ -464,6 +481,7 @@ Choose the type of the interconnection depending on what your upstream expects:
 openstack border interconnection create <name> \
   --device <device> \
   --type <l2_access|l2_trunk> \
+  --project <project-id> \
   [--lacp] \
   [--description <description>] \
   --wait
@@ -474,6 +492,7 @@ openstack border interconnection create <name> \
 ```bash
 openstack border interconnection create corp-it-trunk \
   --device edge-par1-01a --type l2_trunk --lacp \
+  --project 057ac6e82ade49078a5c66f4371eaf22 \
   --description "Corporate IT network" --wait
 ```
 
@@ -504,7 +523,8 @@ openstack border interconnection create corp-it-trunk \
 
 ```bash
 openstack border interconnection create corp-it-access \
-  --device edge-par1-01a --type l2_access --wait
+  --device edge-par1-01a --type l2_access \
+  --project 057ac6e82ade49078a5c66f4371eaf22 --wait
 ```
 
 </Tab>
@@ -514,7 +534,7 @@ Create the interconnection, then store its ID from the answer:
 
 ```bash
 RESPONSE=$(curl -sS -X POST -H "X-Auth-Token: $OS_TOKEN" -H "Content-Type: application/json" \
-  -d '{"interconnection": {"name": "corp-it-trunk", "device_id": "'"$DEVICE_ID"'", "type": "l2_trunk", "lacp": {"enabled": true}, "description": "Corporate IT network"}}' \
+  -d '{"interconnection": {"name": "corp-it-trunk", "project_id": "057ac6e82ade49078a5c66f4371eaf22", "device_id": "'"$DEVICE_ID"'", "type": "l2_trunk", "lacp": {"enabled": true}, "description": "Corporate IT network"}}' \
   "$BORDERS_API/interconnections")
 echo "$RESPONSE" | jq
 export IC_ID=$(echo "$RESPONSE" | jq -r '.interconnection.id')
@@ -533,6 +553,7 @@ export IC_ID=$(echo "$RESPONSE" | jq -r '.interconnection.id')
     "type": "l2_trunk",
     "mtu": null,
     "admin_state_up": true,
+    "shared": false,
     "lacp": {
       "enabled": true,
       "mode": "active",
@@ -552,6 +573,8 @@ For a single port carrying one untagged network, use `"type": "l2_access"` and l
 
 </Tab>
 </Tabs>
+
+The project (`--project`, `project_id`) labels the interconnection: it does not restrict who sees or changes it.
 
 The LACP settings applied by OPCP are mode `active`, rate `slow` and a minimum of `1` active link. Configure your upstream equipment to match.
 
@@ -641,7 +664,7 @@ Once assigned, both interfaces show the `IN_USE` status in the interface list of
 
 #### Attach the Neutron networks
 
-Attach each Neutron network you want to expose. On an `l2_trunk` interconnection, give the VLAN that tags the network towards your upstream:
+Attach each Neutron network you want to expose. On an `l2_trunk` interconnection, each network is tagged with its own VLAN towards your upstream: give it with `--vlan-id`, or leave it out to let OPCP choose it.
 
 <Tabs>
 <Tab label="OpenStack CLI">
@@ -700,6 +723,7 @@ curl -sS -X POST -H "X-Auth-Token: $OS_TOKEN" -H "Content-Type: application/json
   "network": {
     "network_id": "6b0a2c2e-1d5f-4f86-8a8f-9e3f9e7f0001",
     "interconnection_id": "5d2c1a8e-3f4b-4c6d-9e1a-7b8c9d0e1f2a",
+    "project_id": "057ac6e82ade49078a5c66f4371eaf22",
     "l2": {
       "vlan_id": 120
     },
@@ -719,7 +743,7 @@ curl -sS -X POST -H "X-Auth-Token: $OS_TOKEN" -H "Content-Type: application/json
   "$BORDERS_API/interconnections/$IC_ID/networks" | jq
 ```
 
-On an `l2_access` interconnection, leave out `l2` (or send an empty object): `{"network": {"network_id": "..."}}`.
+Leave out `l2` (or send an empty object) on an `l2_access` interconnection, or on a trunk to let OPCP choose the VLAN: `{"network": {"network_id": "..."}}`.
 
 List the networks of the interconnection:
 
@@ -732,11 +756,13 @@ curl -sS -H "X-Auth-Token: $OS_TOKEN" "$BORDERS_API/interconnections/$IC_ID/netw
 
 Traffic of the network now reaches your upstream equipment: tagged with the given VLAN on a trunk, untagged on an access interconnection.
 
+Without `--vlan-id` (`l2` in the API), OPCP uses the VLAN the network already has on the device, otherwise the lowest free VLAN of the ranges allowed on the device. The network list of the interconnection shows it (REST API: the `l2.vlan_id` field of the answer).
+
 :::warning
-- An `l2_trunk` interconnection requires a VLAN for each network, and a VLAN carries only one network on the device. A trunk has no native (untagged) VLAN: to deliver a network untagged, use an `l2_access` interconnection.
+- On an `l2_trunk` interconnection, each network has its own VLAN, given or chosen by OPCP, and a VLAN carries only one network on the device. A trunk has no native (untagged) VLAN: to deliver a network untagged, use an `l2_access` interconnection.
 - An `l2_access` interconnection takes no VLAN and carries **a single network**.
 - A network can be attached to several interconnections of the same device, but always with the same VLAN.
-- The VLAN must be in the ranges allowed on the device (see [Connectivity API limits](#connectivity-api-limits)). OVHcloud sets these ranges for each device: if the VLAN is outside them, the error message lists them.
+- A VLAN you give must be in the ranges allowed on the device (see [Connectivity API limits](#connectivity-api-limits)). OVHcloud sets these ranges for each device: if the VLAN is outside them, the error message lists them.
 
 :::
 
@@ -750,7 +776,7 @@ Traffic of the network now reaches your upstream equipment: tagged with the give
 **NANOPOD deployments.** When the ToR switches also act as edge switches, OPCP may carry each network on its own Neutron VLAN. Your platform works this way if attaching a network returns `connectivity.attachment.network_not_vlan` or `connectivity.attachment.vlan_not_segmentation_id`. In that case:
 
 - only Neutron networks of type `vlan` can be attached;
-- on a trunk, `--vlan-id` must be equal to the `provider:segmentation_id` of the network. Retrieve it with `openstack network show <network> -c provider:segmentation_id`;
+- on a trunk, leave out `--vlan-id`: OPCP uses the `provider:segmentation_id` of the network. A VLAN you give must be equal to it (`openstack network show <network> -c provider:segmentation_id`);
 - this segmentation ID must be within the VLAN ranges allowed on the device.
 
 :::
@@ -930,7 +956,7 @@ curl -sS -X DELETE -H "X-Auth-Token: $OS_TOKEN" "$BORDERS_API/devices/$DEVICE_ID
 
 | Item | Limit |
 |---|---|
-| VLAN (`l2_trunk`) | From 2 to 3999, within the VLAN ranges allowed on the device. |
+| VLAN (`l2_trunk`) | From 2 to 3999, within the VLAN ranges allowed on the device. Chosen by OPCP when not given. |
 | Interface name | Must match a name listed in the port groups of the switch (40 characters maximum). |
 | Description | 80 printable ASCII characters maximum. |
 | Interface MTU | From 576 to the maximum MTU of the device. |
@@ -959,7 +985,8 @@ Interface 0f3a9c2e-... is assigned to interconnection 5d2c1a8e-...: unassign it 
 
 | Error code | Possible cause | Solution |
 |---|---|---|
-| `connectivity.policy.forbidden` (403) | Your token does not have the **admin** role on a project. | Use credentials with the admin role. |
+| `connectivity.policy.forbidden` (403) | Your token does not have the Connectivity role the request needs, or is not system-scoped. The OpenStack `admin`, `member` and `reader` roles grant nothing. | Use a system-scoped token with the `connectivity_admin` role (see [Requirements](#requirements)). |
+| `connectivity.policy.field_forbidden` (403) | Your role does not allow choosing this field, such as the VLAN for a `connectivity_manager`. | Send the request again without the field: OPCP chooses its value. |
 | `connectivity.auth.unauthorized` (401) | Your token is missing or has expired. | Issue a new token with `openstack token issue`. |
 | `connectivity.request.field_invalid` (400) | A field has a value outside its range or format. | Fix the value named in the message. |
 | `connectivity.request.field_unknown` (400) | A field does not exist, or cannot be changed (the name and switch of an interface, the type, device and project of an interconnection). | Remove the field. To change a fixed field, delete the resource and create a new one. |
@@ -980,11 +1007,14 @@ Interface 0f3a9c2e-... is assigned to interconnection 5d2c1a8e-...: unassign it 
 | `connectivity.l2_trunk.duplicate_vlan` | The VLAN already carries another network on this interconnection. | Give each network its own VLAN. |
 | `connectivity.attachment.vlan_in_use` | The VLAN already carries another network on the device. | Use a VLAN that is free on the device. |
 | `connectivity.attachment.vlan_not_allowed` | The VLAN is outside the ranges allowed on the device. | Use a VLAN within the ranges given in the message. |
+| `connectivity.attachment.vlan_range_exhausted` | No VLAN of the ranges allowed on the device is free for the network. | Detach the networks you no longer use, or contact OVHcloud support. |
 | `connectivity.backend.network_vlan_conflict` | The network already uses another VLAN on this device. | Use the VLAN given in the message, or detach the network from the other interconnections of the device. |
 | `connectivity.attachment.network_not_vlan` | Your platform carries each network on its own Neutron VLAN, and this network is not of type `vlan`. | Attach a network of type `vlan` (see the NANOPOD note in [Attach the Neutron networks](#attach-the-neutron-networks)). |
 | `connectivity.attachment.vlan_not_segmentation_id` | Your platform carries each network on its own Neutron VLAN, and the VLAN given differs from it. | Use the VLAN given in the message, the `provider:segmentation_id` of the network. |
 | `connectivity.attachment.duplicate` | The network is already attached to this interconnection. | If the attachment is in `ERROR`, retry it with `network set`. |
 | `connectivity.interconnection.not_empty` | The interconnection still has interfaces or networks. | Detach its networks and remove its interfaces first. |
+| `connectivity.interconnection.shared_in_use` | `shared` is set to `false` while the interconnection carries networks of other projects. | Detach these networks first, or keep the interconnection shared. |
+| `connectivity.interconnection.not_shared` | A `connectivity_manager` reaches an interconnection that is no longer shared but still carries networks of its project. | Ask a cloud administrator to share it again or to detach the networks. |
 
 If an error persists, contact OVHcloud support.
 

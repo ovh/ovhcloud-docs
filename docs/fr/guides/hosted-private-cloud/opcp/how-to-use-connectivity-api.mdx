@@ -20,8 +20,8 @@ Cette fonctionnalité est disponible à partir d'**OPCP Core `{{NEED TO BE DONE}
 :::
 
 :::warning
-L'API Connectivity nécessite le rôle **admin** (consultez le guide [Gestion des droits IAM](/guides/hosted-private-cloud/opcp/iam-rights-management)). Ses ressources ne sont **pas isolées par projet** : un administrateur de n'importe quel projet voit et modifie toutes les interfaces et interconnexions, et peut exposer hors de la fabric n'importe quel réseau Neutron de la région.<br/>
-N'attribuez le rôle **admin** qu'aux personnes autorisées à raccorder les réseaux OPCP à votre réseau.
+Le rôle `connectivity_admin` n'est **pas limité à un projet** : ses détenteurs voient et modifient toutes les interfaces et interconnexions, et peuvent exposer hors de la fabric n'importe quel réseau Neutron de la région.<br/>
+Ne l'attribuez qu'aux personnes autorisées à raccorder les réseaux OPCP à votre réseau. Consultez la section [Rôles d'accès](#rôles-daccès).
 
 :::
 
@@ -64,11 +64,27 @@ flowchart LR
 
 **Chaque modification est asynchrone.** L'API accepte immédiatement la requête et la ressource passe à l'état `PENDING_CREATE`, `PENDING_UPDATE` ou `PENDING_DELETE` pendant la configuration des switchs. Elle devient ensuite `ACTIVE`, ou `ERROR` avec la raison dans son champ `status_detail`. Une ressource supprimée disparaît. Tant qu'une interconnexion, l'une de ses interfaces ou l'un de ses réseaux est en attente, toute autre modification de cette interconnexion est refusée.
 
+### Rôles d'accès
+
+L'accès à l'API Connectivity est accordé par ses propres rôles. Les rôles OpenStack `admin`, `manager`, `member` et `reader` n'y donnent aucun droit, quelle que soit leur portée.
+
+| Rôle | Portée | Permet de |
+|---|---|---|
+| `connectivity_admin` | Système | Tout ce que décrit ce guide : lister les équipements, déclarer des interfaces, créer, modifier et supprimer des interconnexions, et rattacher n'importe quel réseau Neutron de la région. |
+| `connectivity_reader` | Système | Tout consulter, sans rien modifier. |
+| `connectivity_manager` | Projet | Rattacher et détacher les réseaux de son projet sur les interconnexions partagées. OPCP choisit leur VLAN. |
+| `connectivity_reader` | Projet | Consulter ce que voit le `connectivity_manager` de son projet, sans rien modifier. |
+
+Les rôles système nécessitent un jeton de portée système (consultez la section [Prérequis](#prérequis)). Sur OPCP, ces rôles s'attribuent via les attributs Keycloak : consultez le guide [Gestion des droits IAM](/guides/hosted-private-cloud/opcp/iam-rights-management).
+
+Un administrateur cloud peut partager une interconnexion avec tous les projets en passant son champ `shared` à `true` avec l'API REST. Le `connectivity_manager` de chaque projet la voit alors, et y rattache ou en détache ses propres réseaux.
+
 ## Prérequis
 
 - Une [plateforme OPCP](/links/hosted-private-cloud/onprem-cloud-platform) active.
 - Un accès **[OpenStack CLI configuré](/guides/hosted-private-cloud/opcp/how-to-use-api-and-get-credentials)** (`clouds.yaml` ou variables d'environnement).
-- Le rôle **admin** sur un projet.
+- Le rôle `connectivity_admin` sur la portée système (consultez la section [Rôles d'accès](#rôles-daccès)), et un jeton de portée système : dans vos variables d'environnement, remplacez `OS_PROJECT_ID` par `export OS_SYSTEM_SCOPE=all` (dans `clouds.yaml`, `system_scope: all` à la place du projet).
+- L'ID du projet OpenStack associé à chaque interconnexion, par exemple l'`OS_PROJECT_ID` de vos identifiants habituels.
 - Le plugin Connectivity de la CLI OpenStack, `python-connectivityclient`, qui ajoute les commandes `openstack border` (voir ci-dessous).
 - Pour suivre les exemples de l'API REST, `curl` et `jq`.
 - Les réseaux Neutron à exposer, déjà créés. Consultez le guide [Comment installer une instance depuis la CLI OpenStack](/guides/hosted-private-cloud/opcp/how-to-setup-instance-from-cli).
@@ -132,11 +148,12 @@ L'API Connectivity est publiée dans le catalogue Keystone sous le type de servi
 
 ```bash
 export OS_TOKEN=$(openstack token issue -f value -c id)
-export CONNECTIVITY_URL=$(openstack endpoint list --service connectivity --interface public -f value -c URL)
+export CONNECTIVITY_URL=$(curl -sS -H "X-Auth-Token: $OS_TOKEN" "${OS_AUTH_URL%/}/v3/auth/catalog" \
+  | jq -r '.catalog[] | select(.type == "connectivity") | .endpoints[] | select(.interface == "public") | .url')
 export BORDERS_API="${CONNECTIVITY_URL%/}/borders/v1"
 ```
 
-Si votre plateforme compte plusieurs régions, ajoutez `--region <region>` à la deuxième commande. Le jeton expire au bout d'un certain temps : lorsqu'une requête répond `401` (`connectivity.auth.unauthorized`), relancez la première commande.
+Si votre plateforme compte plusieurs régions, ajoutez `and .region_id == "<region>"` au filtre d'endpoint de la deuxième commande. Le jeton expire au bout d'un certain temps : lorsqu'une requête répond `401` (`connectivity.auth.unauthorized`), relancez la première commande.
 
 Vérifiez que l'API répond :
 
@@ -174,7 +191,7 @@ Quelques règles s'appliquent à toutes les requêtes :
 </Tab>
 </Tabs>
 
-La vérification de version ne nécessite aucun rôle particulier : vos droits sont vérifiés à partir de l'étape suivante. Si la liste des équipements répond `403` avec le code `connectivity.policy.forbidden`, votre jeton n'a pas le rôle **admin**.
+La vérification de version ne nécessite aucun rôle particulier : vos droits sont vérifiés à partir de l'étape suivante. Si la liste des équipements répond `403` avec le code `connectivity.policy.forbidden`, votre jeton n'a pas le rôle `connectivity_admin`, ou n'est pas de portée système.
 
 #### Identifier l'équipement de bordure et ses ports
 
@@ -464,6 +481,7 @@ Choisissez le type d'interconnexion selon ce qu'attend votre réseau :
 openstack border interconnection create <name> \
   --device <device> \
   --type <l2_access|l2_trunk> \
+  --project <project-id> \
   [--lacp] \
   [--description <description>] \
   --wait
@@ -474,6 +492,7 @@ openstack border interconnection create <name> \
 ```bash
 openstack border interconnection create corp-it-trunk \
   --device edge-par1-01a --type l2_trunk --lacp \
+  --project 057ac6e82ade49078a5c66f4371eaf22 \
   --description "Corporate IT network" --wait
 ```
 
@@ -504,7 +523,8 @@ openstack border interconnection create corp-it-trunk \
 
 ```bash
 openstack border interconnection create corp-it-access \
-  --device edge-par1-01a --type l2_access --wait
+  --device edge-par1-01a --type l2_access \
+  --project 057ac6e82ade49078a5c66f4371eaf22 --wait
 ```
 
 </Tab>
@@ -514,7 +534,7 @@ Créez l'interconnexion, puis enregistrez son ID à partir de la réponse :
 
 ```bash
 RESPONSE=$(curl -sS -X POST -H "X-Auth-Token: $OS_TOKEN" -H "Content-Type: application/json" \
-  -d '{"interconnection": {"name": "corp-it-trunk", "device_id": "'"$DEVICE_ID"'", "type": "l2_trunk", "lacp": {"enabled": true}, "description": "Corporate IT network"}}' \
+  -d '{"interconnection": {"name": "corp-it-trunk", "project_id": "057ac6e82ade49078a5c66f4371eaf22", "device_id": "'"$DEVICE_ID"'", "type": "l2_trunk", "lacp": {"enabled": true}, "description": "Corporate IT network"}}' \
   "$BORDERS_API/interconnections")
 echo "$RESPONSE" | jq
 export IC_ID=$(echo "$RESPONSE" | jq -r '.interconnection.id')
@@ -533,6 +553,7 @@ export IC_ID=$(echo "$RESPONSE" | jq -r '.interconnection.id')
     "type": "l2_trunk",
     "mtu": null,
     "admin_state_up": true,
+    "shared": false,
     "lacp": {
       "enabled": true,
       "mode": "active",
@@ -552,6 +573,8 @@ Pour un seul port transportant un réseau non taggé, utilisez `"type": "l2_acce
 
 </Tab>
 </Tabs>
+
+Le projet (`--project`, `project_id`) sert d'étiquette à l'interconnexion : il ne restreint ni qui la voit, ni qui la modifie.
 
 Les paramètres LACP appliqués par OPCP sont le mode `active`, la fréquence `slow` et un minimum de `1` lien actif. Configurez votre équipement réseau en conséquence.
 
@@ -641,7 +664,7 @@ Une fois affectées, les deux interfaces apparaissent avec le statut `IN_USE` da
 
 #### Rattacher les réseaux Neutron
 
-Rattachez chaque réseau Neutron à exposer. Sur une interconnexion `l2_trunk`, indiquez le VLAN qui tagge le réseau vers votre réseau :
+Rattachez chaque réseau Neutron à exposer. Sur une interconnexion `l2_trunk`, chaque réseau est taggé avec son propre VLAN vers votre réseau : indiquez-le avec `--vlan-id`, ou omettez-le pour laisser OPCP le choisir.
 
 <Tabs>
 <Tab label="CLI OpenStack">
@@ -700,6 +723,7 @@ curl -sS -X POST -H "X-Auth-Token: $OS_TOKEN" -H "Content-Type: application/json
   "network": {
     "network_id": "6b0a2c2e-1d5f-4f86-8a8f-9e3f9e7f0001",
     "interconnection_id": "5d2c1a8e-3f4b-4c6d-9e1a-7b8c9d0e1f2a",
+    "project_id": "057ac6e82ade49078a5c66f4371eaf22",
     "l2": {
       "vlan_id": 120
     },
@@ -719,7 +743,7 @@ curl -sS -X POST -H "X-Auth-Token: $OS_TOKEN" -H "Content-Type: application/json
   "$BORDERS_API/interconnections/$IC_ID/networks" | jq
 ```
 
-Sur une interconnexion `l2_access`, omettez `l2` (ou envoyez un objet vide) : `{"network": {"network_id": "..."}}`.
+Omettez `l2` (ou envoyez un objet vide) sur une interconnexion `l2_access`, ou sur un trunk pour laisser OPCP choisir le VLAN : `{"network": {"network_id": "..."}}`.
 
 Listez les réseaux de l'interconnexion :
 
@@ -732,11 +756,13 @@ curl -sS -H "X-Auth-Token: $OS_TOKEN" "$BORDERS_API/interconnections/$IC_ID/netw
 
 Le trafic du réseau atteint désormais votre équipement réseau : taggé avec le VLAN indiqué sur un trunk, non taggé sur une interconnexion access.
 
+Sans `--vlan-id` (`l2` dans l'API), OPCP utilise le VLAN que le réseau a déjà sur l'équipement, sinon le plus petit VLAN libre des plages autorisées sur l'équipement. La liste des réseaux de l'interconnexion l'indique (API REST : le champ `l2.vlan_id` de la réponse).
+
 :::warning
-- Une interconnexion `l2_trunk` exige un VLAN pour chaque réseau, et un VLAN ne transporte qu'un seul réseau sur l'équipement. Un trunk n'a pas de VLAN natif (non taggé) : pour livrer un réseau non taggé, utilisez une interconnexion `l2_access`.
+- Sur une interconnexion `l2_trunk`, chaque réseau a son propre VLAN, indiqué ou choisi par OPCP, et un VLAN ne transporte qu'un seul réseau sur l'équipement. Un trunk n'a pas de VLAN natif (non taggé) : pour livrer un réseau non taggé, utilisez une interconnexion `l2_access`.
 - Une interconnexion `l2_access` ne prend pas de VLAN et transporte **un seul réseau**.
 - Un réseau peut être rattaché à plusieurs interconnexions d'un même équipement, mais toujours avec le même VLAN.
-- Le VLAN doit se trouver dans les plages autorisées sur l'équipement (consultez la section [Limites de l'API Connectivity](#limites-de-lapi-connectivity)). OVHcloud définit ces plages pour chaque équipement : si le VLAN est en dehors, le message d'erreur les indique.
+- Un VLAN indiqué doit se trouver dans les plages autorisées sur l'équipement (consultez la section [Limites de l'API Connectivity](#limites-de-lapi-connectivity)). OVHcloud définit ces plages pour chaque équipement : si le VLAN est en dehors, le message d'erreur les indique.
 
 :::
 
@@ -750,7 +776,7 @@ Le trafic du réseau atteint désormais votre équipement réseau : taggé avec 
 **Déploiements NANOPOD.** Lorsque les switchs ToR font aussi office de switchs de bordure, OPCP peut transporter chaque réseau sur son propre VLAN Neutron. C'est le cas de votre plateforme si le rattachement d'un réseau renvoie `connectivity.attachment.network_not_vlan` ou `connectivity.attachment.vlan_not_segmentation_id`. Dans ce cas :
 
 - seuls les réseaux Neutron de type `vlan` peuvent être rattachés ;
-- sur un trunk, `--vlan-id` doit être égal au `provider:segmentation_id` du réseau. Récupérez-le avec `openstack network show <network> -c provider:segmentation_id` ;
+- sur un trunk, omettez `--vlan-id` : OPCP utilise le `provider:segmentation_id` du réseau. Un VLAN indiqué doit lui être égal (`openstack network show <network> -c provider:segmentation_id`) ;
 - cet identifiant de segmentation doit se trouver dans les plages de VLAN autorisées sur l'équipement.
 
 :::
@@ -930,7 +956,7 @@ curl -sS -X DELETE -H "X-Auth-Token: $OS_TOKEN" "$BORDERS_API/devices/$DEVICE_ID
 
 | Élément | Limite |
 |---|---|
-| VLAN (`l2_trunk`) | De 2 à 3999, dans les plages de VLAN autorisées sur l'équipement. |
+| VLAN (`l2_trunk`) | De 2 à 3999, dans les plages de VLAN autorisées sur l'équipement. Choisi par OPCP s'il n'est pas indiqué. |
 | Nom d'interface | Doit correspondre à un nom listé dans les groupes de ports du switch (40 caractères maximum). |
 | Description | 80 caractères ASCII imprimables maximum. |
 | MTU d'interface | De 576 à la MTU maximale de l'équipement. |
@@ -959,7 +985,8 @@ Interface 0f3a9c2e-... is assigned to interconnection 5d2c1a8e-...: unassign it 
 
 | Code d'erreur | Cause possible | Solution |
 |---|---|---|
-| `connectivity.policy.forbidden` (403) | Votre jeton n'a pas le rôle **admin** sur un projet. | Utilisez des identifiants disposant du rôle admin. |
+| `connectivity.policy.forbidden` (403) | Votre jeton n'a pas le rôle Connectivity nécessaire à la requête, ou n'est pas de portée système. Les rôles OpenStack `admin`, `member` et `reader` ne donnent aucun droit. | Utilisez un jeton de portée système disposant du rôle `connectivity_admin` (consultez la section [Prérequis](#prérequis)). |
+| `connectivity.policy.field_forbidden` (403) | Votre rôle ne permet pas de choisir ce champ, comme le VLAN pour un `connectivity_manager`. | Renvoyez la requête sans ce champ : OPCP choisit sa valeur. |
 | `connectivity.auth.unauthorized` (401) | Votre jeton est absent ou a expiré. | Générez un nouveau jeton avec `openstack token issue`. |
 | `connectivity.request.field_invalid` (400) | Un champ a une valeur en dehors de sa plage ou de son format. | Corrigez la valeur indiquée par le message. |
 | `connectivity.request.field_unknown` (400) | Un champ n'existe pas, ou ne peut pas être modifié (le nom et le switch d'une interface, le type, l'équipement et le projet d'une interconnexion). | Retirez le champ. Pour changer un champ fixe, supprimez la ressource et créez-en une nouvelle. |
@@ -980,11 +1007,14 @@ Interface 0f3a9c2e-... is assigned to interconnection 5d2c1a8e-...: unassign it 
 | `connectivity.l2_trunk.duplicate_vlan` | Le VLAN transporte déjà un autre réseau sur cette interconnexion. | Attribuez un VLAN distinct à chaque réseau. |
 | `connectivity.attachment.vlan_in_use` | Le VLAN transporte déjà un autre réseau sur l'équipement. | Utilisez un VLAN libre sur l'équipement. |
 | `connectivity.attachment.vlan_not_allowed` | Le VLAN est en dehors des plages autorisées sur l'équipement. | Utilisez un VLAN compris dans les plages indiquées par le message. |
+| `connectivity.attachment.vlan_range_exhausted` | Aucun VLAN des plages autorisées sur l'équipement n'est libre pour le réseau. | Détachez les réseaux que vous n'utilisez plus, ou contactez le support OVHcloud. |
 | `connectivity.backend.network_vlan_conflict` | Le réseau utilise déjà un autre VLAN sur cet équipement. | Utilisez le VLAN indiqué par le message, ou détachez le réseau des autres interconnexions de l'équipement. |
 | `connectivity.attachment.network_not_vlan` | Votre plateforme transporte chaque réseau sur son propre VLAN Neutron, et ce réseau n'est pas de type `vlan`. | Rattachez un réseau de type `vlan` (consultez l'encadré NANOPOD de la section [Rattacher les réseaux Neutron](#rattacher-les-réseaux-neutron)). |
 | `connectivity.attachment.vlan_not_segmentation_id` | Votre plateforme transporte chaque réseau sur son propre VLAN Neutron, et le VLAN indiqué en diffère. | Utilisez le VLAN indiqué par le message, soit le `provider:segmentation_id` du réseau. |
 | `connectivity.attachment.duplicate` | Le réseau est déjà rattaché à cette interconnexion. | Si le rattachement est en `ERROR`, relancez-le avec `network set`. |
 | `connectivity.interconnection.not_empty` | L'interconnexion a encore des interfaces ou des réseaux. | Détachez d'abord ses réseaux et retirez ses interfaces. |
+| `connectivity.interconnection.shared_in_use` | `shared` passe à `false` alors que l'interconnexion transporte des réseaux d'autres projets. | Détachez d'abord ces réseaux, ou laissez l'interconnexion partagée. |
+| `connectivity.interconnection.not_shared` | Un `connectivity_manager` atteint une interconnexion qui n'est plus partagée mais transporte encore des réseaux de son projet. | Demandez à un administrateur cloud de la partager à nouveau ou de détacher les réseaux. |
 
 Si une erreur persiste, contactez le support OVHcloud.
 
