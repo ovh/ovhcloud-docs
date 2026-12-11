@@ -310,6 +310,7 @@
             + [Replacing a defective disk](bare-metal-cloud/dedicated-servers/disk-replacement)
             + [How to perform server hardware diagnostics in rescue mode](bare-metal-cloud/dedicated-servers/hardware-diagnose)
             + [Finding the serial number of a hard disk](bare-metal-cloud/dedicated-servers/how-to-find-hdd-serial)
+            + [FAQ - Interventions and hardware replacement on a dedicated server](bare-metal-cloud/dedicated-servers/faq-interventions-hardware-replacement)
             + [Finalize a maintenance intervention on your dedicated server](bare-metal-cloud/dedicated-servers/intervention-support)
             + [Uninstalling the RTM v2 monitoring system](bare-metal-cloud/dedicated-servers/rtm-uninstall)
             + [How to retrieve databases in rescue mode](bare-metal-cloud/dedicated-servers/restore-bdd-rescue)
