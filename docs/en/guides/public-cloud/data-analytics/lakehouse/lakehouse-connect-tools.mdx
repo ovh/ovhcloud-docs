@@ -1,6 +1,6 @@
 ---
 title: Lakehouse - Connecting your own tools
-description: Find out how to query and write the tables of your Lakehouse from Python with the Trino client and PyIceberg, and read them from DuckDB
+description: Find out how to query and write the tables of your Lakehouse from Python with the Trino client, PyIceberg and Apache Spark, and read them from DuckDB
 lastUpdated: 2026-12-11
 ---
 
@@ -13,12 +13,12 @@ Lakehouse is in alpha. It is only available to the accounts invited to the alpha
 
 The tables of a Lakehouse are open Apache Iceberg tables. Besides the data console, you can use them from your own tools, through the SQL endpoint or the Iceberg REST catalog of the Lakehouse.
 
-**This guide explains how to connect the Python Trino client, PyIceberg and DuckDB to your Lakehouse.**
+**This guide explains how to connect the Python Trino client, PyIceberg, Apache Spark and DuckDB to your Lakehouse.**
 
 ## Requirements
 
 - A Lakehouse with at least one catalog and one schema. See [Lakehouse - Getting started](/guides/public-cloud/data-analytics/lakehouse/lakehouse-getting-started).
-- A user with a role that gives access to the catalog, and a credential of this user. For PyIceberg and DuckDB, the credential must include an S3<sup>1</sup> access key. See [Lakehouse - Managing access to your data](/guides/public-cloud/data-analytics/lakehouse/lakehouse-manage-access).
+- A user with a role that gives access to the catalog, and a credential of this user. For PyIceberg, Apache Spark and DuckDB, the credential must include an S3<sup>1</sup> access key. See [Lakehouse - Managing access to your data](/guides/public-cloud/data-analytics/lakehouse/lakehouse-manage-access).
 - Python 3.9 or later for the Python examples.
 
 ## Instructions
@@ -113,7 +113,7 @@ print(table.scan().to_arrow().num_rows)
 A table written with PyIceberg is immediately visible through the SQL endpoint and in the data console, and the other way round.
 
 :::warning
-The Iceberg REST catalog does not hand out S3 credentials: PyIceberg and DuckDB need the S3 access key of the credential to read or write the data files.
+The Iceberg REST catalog does not hand out S3 credentials: PyIceberg, Apache Spark and DuckDB need the S3 access key of the credential to read or write the data files.
 
 :::
 
@@ -146,6 +146,59 @@ SELECT region, count(*) FROM lakehouse.raw.orders GROUP BY 1;
 ```
 
 In the S3 secret, replace `s3.eu-west-par.io.cloud.ovh.net` and `eu-west-par` with your `<s3_endpoint>` and `<s3_region>`, giving the endpoint host without `https://`.
+
+### Step 5 - Reading and writing with Apache Spark
+
+Apache Spark connects to the Iceberg REST catalog through the Iceberg runtime and reads or writes the data files directly in the bucket, with the S3 access key of the credential. The example below uses PySpark 3.5 and creates a table in the `raw` schema: the user needs a role that can create tables, such as **Data Editor**. This role cannot create schemas: the `raw` schema must already exist.
+
+```bash
+pip install "pyspark==3.5.*"
+```
+
+Spark needs a Java runtime, such as Java 17. The Iceberg packages are downloaded from Maven Central when the session starts.
+
+```python
+import os
+
+# The S3 endpoint does not accept flexible checksums: set these two variables
+# for the driver, and pass them to the executors in the builder.
+os.environ.setdefault("AWS_REQUEST_CHECKSUM_CALCULATION", "when_required")
+os.environ.setdefault("AWS_RESPONSE_CHECKSUM_VALIDATION", "when_required")
+
+from pyspark.sql import SparkSession
+
+ICEBERG = "1.9.2"
+
+spark = (
+    SparkSession.builder.appName("lakehouse")
+    .config("spark.jars.packages",
+            f"org.apache.iceberg:iceberg-spark-runtime-3.5_2.12:{ICEBERG},"
+            f"org.apache.iceberg:iceberg-aws-bundle:{ICEBERG}")
+    .config("spark.sql.extensions", "org.apache.iceberg.spark.extensions.IcebergSparkSessionExtensions")
+    .config("spark.sql.catalog.lakehouse", "org.apache.iceberg.spark.SparkCatalog")
+    .config("spark.sql.catalog.lakehouse.type", "rest")
+    .config("spark.sql.catalog.lakehouse.uri", "<iceberg_rest_uri>")
+    .config("spark.sql.catalog.lakehouse.warehouse", "<warehouse>")
+    .config("spark.sql.catalog.lakehouse.credential", "<client_id>:<client_secret>")
+    .config("spark.sql.catalog.lakehouse.oauth2-server-uri", "<token_uri>")
+    .config("spark.sql.catalog.lakehouse.scope", "PRINCIPAL_ROLE:ALL")
+    .config("spark.sql.catalog.lakehouse.io-impl", "org.apache.iceberg.aws.s3.S3FileIO")
+    .config("spark.sql.catalog.lakehouse.s3.endpoint", "<s3_endpoint>")
+    .config("spark.sql.catalog.lakehouse.client.region", "<s3_region>")
+    .config("spark.sql.catalog.lakehouse.s3.path-style-access", "true")
+    .config("spark.sql.catalog.lakehouse.s3.access-key-id", "<s3_access_key>")
+    .config("spark.sql.catalog.lakehouse.s3.secret-access-key", "<s3_secret_key>")
+    .config("spark.executorEnv.AWS_REQUEST_CHECKSUM_CALCULATION", "WHEN_REQUIRED")
+    .config("spark.executorEnv.AWS_RESPONSE_CHECKSUM_VALIDATION", "WHEN_REQUIRED")
+    .getOrCreate()
+)
+
+spark.sql("CREATE TABLE lakehouse.raw.orders_spark (order_id BIGINT, region STRING) USING iceberg")
+spark.sql("INSERT INTO lakehouse.raw.orders_spark VALUES (1, 'Bretagne'), (2, 'Occitanie')")
+spark.sql("SELECT region, count(*) FROM lakehouse.raw.orders_spark GROUP BY region").show()
+```
+
+In `spark.sql.catalog.lakehouse`, `lakehouse` is the name you give the catalog in Spark: tables are addressed as `lakehouse.<schema>.<table>`.
 
 ## Go further
 
