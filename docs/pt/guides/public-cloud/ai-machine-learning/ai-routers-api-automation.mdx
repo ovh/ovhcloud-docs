@@ -1,1 +1,323 @@
-../../../../en/guides/public-cloud/ai-machine-learning/ai-routers-api-automation.mdx
+---
+title: AI Routers - Automatizar com a API
+description: Automatize o OVHcloud AI Routers de ponta a ponta com a API OVHcloud, desde um projeto de routers até um router chamado pelas suas aplicações.
+lastUpdated: 2026-12-10
+---
+
+[[fragment:ai-routers-alpha]]
+
+## Objetivo
+
+Este guia acompanha-o desde um projeto Public Cloud vazio até um router chamado pelas suas aplicações e, em seguida, o respetivo registo de pedidos, com a API OVHcloud. Todas as chamadas utilizam o seu token OVHcloud em `$OVH_TOKEN`.
+
+## Requisitos
+
+- Um [projeto Public Cloud](/links/public-cloud/public-cloud) na sua conta OVHcloud.
+- Um token da API OVHcloud. Consulte [Primeiros passos com as API OVHcloud](/guides/manage-and-operate/api/first-steps).
+- Uma chave API AI Endpoints. Consulte [AI Endpoints - Primeiros passos](/guides/public-cloud/ai-machine-learning/ai-endpoints-getting-started).
+
+## Antes de começar
+
+- **Dois URL.** Gere o AI Routers com a API OVHcloud, em `/v2/publicCloud/project/{projectId}/ai/routers`, com o seu token OVHcloud. As suas aplicações chamam o [endpoint](/guides/public-cloud/ai-machine-learning/ai-routers-endpoint-and-keys) com uma chave AI Routers.
+- **Direitos.** As rotas de gestão requerem as ações IAM `publicCloudProject:apiovh:ai/routers/*` no projeto Public Cloud. Atribua apenas as ações `…/get` às ferramentas só de leitura.
+- **Referência.** Todas as rotas, campos e valores estão na <ApiLink section="/publicCloud" version="v2">consola da API OVHcloud</ApiLink>, em **AI Routers**. Durante a fase alfa, as rotas ainda podem mudar.
+
+## Como funcionam os recursos
+
+Os projetos de routers, os routers, os templates de classificadores e as chaves são recursos da API OVHcloud v2:
+
+| Campo | Significado |
+|---|---|
+| `targetSpec` | O que pediu. Envia-o para criar (`POST`) e para atualizar (`PUT`). |
+| `currentState` | O que é servido, tal como o AI Routers o compilou. Só de leitura. |
+| `resourceStatus` | `READY`, ou `ERROR` quando a configuração mais recente do projeto de routers não compila: a anterior continua a ser servida, e `currentState.error` indica o motivo. |
+| `checksum` | Hash do `targetSpec`. Reenvie-o com um `PUT`: se o recurso tiver mudado desde a sua leitura, a atualização é recusada com um conflito. Sem ele, prevalece a última escrita. |
+| `createdAt`, `updatedAt` | Datas de criação e da última atualização. |
+
+- **Um `PUT` substitui todo o `targetSpec`**: um campo omitido é apagado, não conservado.
+- **Os routers são chamados pelo nome.** Um router tem um `id` para a sua gestão; as aplicações enviam o seu `name` em `model`. Mudar o nome conserva o `id`, e as aplicações passam então a chamar o novo nome.
+- **Alguns ID são nomes.** Um template de classificador e um template da OVHcloud são identificados pelo seu nome.
+- **As alterações são verificadas no seu conjunto.** Um routing recusado indica a etapa com erro em `details.field`, por exemplo `targetSpec.routing.tree.else`, e explica o motivo em `message`.
+
+:::info
+**Exemplos**: os nomes dos deployments e os valores das respostas são exemplos. Liste os deployments reais com a etapa 3.
+:::
+
+## Instruções
+
+### Etapa 1 - Criar um projeto de routers
+
+Um projeto de routers contém os seus routers, templates de classificadores e chaves. É regional: a região não pode ser alterada. Guarde o seu `id` como `$ROUTER_PROJECT_ID`, e `currentState.endpoint` para as suas aplicações.
+
+```bash
+curl -X POST "https://api.eu.ovhcloud.com/v2/publicCloud/project/$PROJECT_ID/ai/routers" \
+  -H "Authorization: Bearer $OVH_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d @- <<EOF
+{
+  "targetSpec": {
+    "name": "acme-prod",
+    "location": {
+      "region": "$REGION"
+    }
+  }
+}
+EOF
+```
+
+### Etapa 2 - Associar a sua chave AI Endpoints
+
+Obtenha o fornecedor OVHcloud AI Endpoints e envie-lhe o segredo de uma chave API AI Endpoints. A resposta é a verificação: `accepted`, e quantos modelos a chave lista. A chave nunca é devolvida.
+
+```bash
+curl "https://api.eu.ovhcloud.com/v2/publicCloud/project/$PROJECT_ID/ai/routers/$ROUTER_PROJECT_ID/provider" \
+  -H "Authorization: Bearer $OVH_TOKEN"
+
+curl -X PUT "https://api.eu.ovhcloud.com/v2/publicCloud/project/$PROJECT_ID/ai/routers/$ROUTER_PROJECT_ID/provider/$PROVIDER_ID/key" \
+  -H "Authorization: Bearer $OVH_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d @- <<EOF
+{
+  "value": "$AI_ENDPOINTS_TOKEN"
+}
+EOF
+```
+
+```json title="Resposta (exemplo)"
+{
+  "accepted": true,
+  "latencyMs": 180,
+  "modelsCount": 42,
+  "sample": [
+    "Mistral-Small-3.2-24B-Instruct-2506",
+    "gpt-oss-120b",
+    "Qwen3.5-9B"
+  ]
+}
+```
+
+### Etapa 3 - Listar os modelos
+
+Um routing designa os deployments pelo seu `name`. Cada um é fornecido com o seu tipo, modalidades, janela de contexto e preços.
+
+```bash
+curl "https://api.eu.ovhcloud.com/v2/publicCloud/project/$PROJECT_ID/ai/routers/$ROUTER_PROJECT_ID/provider/$PROVIDER_ID/deployment" \
+  -H "Authorization: Bearer $OVH_TOKEN"
+```
+
+### Etapa 4 - Criar um router
+
+Os pedidos complexos e de raciocínio vão para modelos grandes; os restantes para o pool de fallback de modelos pequenos.
+
+```bash
+curl -X POST "https://api.eu.ovhcloud.com/v2/publicCloud/project/$PROJECT_ID/ai/routers/$ROUTER_PROJECT_ID/router" \
+  -H "Authorization: Bearer $OVH_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d @- <<EOF
+{
+  "targetSpec": {
+    "name": "cost-saver",
+    "routing": {
+      "fallback": {
+        "models": [
+          "Qwen3.5-9B",
+          "gpt-oss-20b"
+        ]
+      },
+      "tree": {
+        "if": {
+          "complexityAtLeast": "COMPLEX"
+        },
+        "then": {
+          "use": {
+            "models": [
+              "gpt-oss-120b",
+              "Llama-3.3-70B-Instruct"
+            ]
+          }
+        },
+        "else": {
+          "use": {
+            "useFallback": true
+          }
+        }
+      }
+    }
+  }
+}
+EOF
+```
+
+### Etapa 5 - Adicionar um classificador
+
+Um classificador por palavras-chave lê o prompt; um switch envia as mensagens urgentes para um modelo grande com um esforço de raciocínio elevado. Um `PUT` substitui todo o router: envie o routing completo e o `checksum` da sua última leitura.
+
+```bash
+curl -X PUT "https://api.eu.ovhcloud.com/v2/publicCloud/project/$PROJECT_ID/ai/routers/$ROUTER_PROJECT_ID/router/$ROUTER_ID" \
+  -H "Authorization: Bearer $OVH_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d @- <<EOF
+{
+  "checksum": "$CHECKSUM",
+  "targetSpec": {
+    "name": "support-triage",
+    "routing": {
+      "classifiers": [
+        {
+          "name": "urgency",
+          "keywords": [
+            {
+              "name": "incident",
+              "keywords": [
+                "outage",
+                "down",
+                "urgent"
+              ],
+              "patterns": [
+                "error 5[0-9][0-9]"
+              ]
+            }
+          ]
+        }
+      ],
+      "fallback": {
+        "models": [
+          "Mistral-Small-3.2-24B-Instruct-2506"
+        ]
+      },
+      "tree": {
+        "read": [
+          "urgency"
+        ],
+        "next": {
+          "switch": "urgency",
+          "cases": {
+            "incident": {
+              "use": {
+                "targets": [
+                  {
+                    "model": "gpt-oss-120b",
+                    "reasoningEffort": "HIGH"
+                  }
+                ]
+              }
+            }
+          },
+          "default": {
+            "use": {
+              "useFallback": true
+            }
+          }
+        }
+      }
+    }
+  }
+}
+EOF
+```
+
+### Etapa 6 - Explicar um prompt
+
+Uma simulação: para onde o router enviaria o prompt, e porquê. Nenhum modelo responde e nada é registado; um classificador por escolha é, ainda assim, realmente consultado.
+
+```bash
+curl -X POST "https://api.eu.ovhcloud.com/v2/publicCloud/project/$PROJECT_ID/ai/routers/$ROUTER_PROJECT_ID/router/$ROUTER_ID/explain" \
+  -H "Authorization: Bearer $OVH_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d @- <<EOF
+{
+  "prompt": "Our API is down since 9:00, error 503 everywhere"
+}
+EOF
+```
+
+```json title="Resposta (exemplo)"
+{
+  "router": "support-triage",
+  "servedRouter": "support-triage",
+  "outcome": "SERVED",
+  "deployment": {
+    "id": "…",
+    "name": "gpt-oss-120b"
+  },
+  "candidates": [
+    {
+      "deployment": "gpt-oss-120b",
+      "picked": true
+    }
+  ],
+  "classifiers": [
+    {
+      "classifier": "urgency",
+      "value": "incident",
+      "ok": true,
+      "reused": false
+    }
+  ],
+  "decision": [
+    "… one line per step"
+  ],
+  "estimatedPromptTokens": 14
+}
+```
+
+### Etapa 7 - Criar uma chave AI Routers
+
+Para todos os routers, `["*"]`, ou uma lista de nomes de routers. O `token` figura apenas nesta resposta.
+
+```bash
+curl -X POST "https://api.eu.ovhcloud.com/v2/publicCloud/project/$PROJECT_ID/ai/routers/$ROUTER_PROJECT_ID/key" \
+  -H "Authorization: Bearer $OVH_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d @- <<EOF
+{
+  "targetSpec": {
+    "name": "backend",
+    "allowedRouters": [
+      "support-triage"
+    ],
+    "expiresAt": "2027-06-30T00:00:00Z"
+  }
+}
+EOF
+```
+
+### Etapa 8 - Chamar o router
+
+No endpoint do projeto de routers, com o nome do router em `model`:
+
+```bash
+curl https://ai-routers.eu-west-gra.ai.cloud.ovh.net/v1/chat/completions \
+  -H "Authorization: Bearer $AI_ROUTER_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"model": "support-triage", "messages": [{"role": "user", "content": "Hello!"}]}'
+```
+
+Os exemplos em Python, Node.js e PHP estão em [Primeiros passos](/guides/public-cloud/ai-machine-learning/ai-routers-getting-started#chamar-o-router).
+
+### Etapa 9 - Consultar a atividade
+
+O registo dos pedidos, do mais recente para o mais antigo, sem as mensagens; e o uso de um período, por router e por deployment.
+
+```bash
+curl "https://api.eu.ovhcloud.com/v2/publicCloud/project/$PROJECT_ID/ai/routers/$ROUTER_PROJECT_ID/request?since=2026-12-01T00:00:00Z&limit=50" \
+  -H "Authorization: Bearer $OVH_TOKEN"
+
+curl "https://api.eu.ovhcloud.com/v2/publicCloud/project/$PROJECT_ID/ai/routers/$ROUTER_PROJECT_ID/usage?since=2026-12-01T00:00:00Z&until=2026-12-08T00:00:00Z" \
+  -H "Authorization: Bearer $OVH_TOKEN"
+```
+
+:::warning
+**Erros**: um routing recusado devolve `400` com a etapa com erro em `details.field`. Um nome de router já utilizado, ou um `checksum` que já não corresponde, devolve um conflito.
+:::
+
+## Os prompts não são armazenados
+
+O registo dos pedidos conserva a decisão, as tentativas, os tokens e as durações, nunca as mensagens. `explain` lê o prompt e não guarda nenhuma cópia. A API devolve também um `cost` por pedido e no uso: uma estimativa baseada na tabela de preços, não apresentada na Console. A sua fatura AI Endpoints é a referência.
+
+## Saiba mais
+
+- [AI Routers - Escrever um routing por API](/guides/public-cloud/ai-machine-learning/ai-routers-api-routing)
+- [AI Routers - Test e Activity](/guides/public-cloud/ai-machine-learning/ai-routers-test-and-activity)
+
+[[fragment:ai-routers-feedback]]
