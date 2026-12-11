@@ -62,7 +62,7 @@ flowchart LR
     B -- "LACP" --- U
 ```
 
-**Every change is asynchronous.** The API accepts a request immediately and the resource goes to `PENDING_CREATE`, `PENDING_UPDATE` or `PENDING_DELETE` while the switches are configured. It then becomes `ACTIVE`, or `ERROR` with the reason in its `status_detail` field. A deleted resource disappears. While an interconnection, one of its interfaces or one of its networks is pending, any other change to that interconnection is refused.
+**Every change is asynchronous.** The API accepts a request immediately and the resource goes to `PENDING_CREATE`, `PENDING_UPDATE` or `PENDING_DELETE` while the switches are configured. It then becomes `ACTIVE`, or `ERROR` with the reason in its `status_detail` field. A deleted resource disappears. While an interconnection, one of its interface assignments or one of its networks is pending, any other change to that interconnection is refused.
 
 ### Access roles
 
@@ -321,7 +321,7 @@ A **port group** is a physical port of a switch, or several ports that change sp
 
 - In the example, port `Ethernet49/1` can run as a single 100G interface (`1x100g`), or be split into four 25G interfaces (`4x25g`, breakout).
 - `auto` (`null` in the API) means the speed is auto-negotiated.
-- The first interface you declare on a port group sets its mode. The other interfaces of the group must belong to the same mode.
+- All the interfaces declared on a port group must fit together in one of its modes.
 
 :::info
 You can only declare the interface names and speeds listed for the device. If a switch has no port group, no interface can be declared on it: contact OVHcloud support.
@@ -457,7 +457,7 @@ The available options are:
 | `--description` | `description` | Free description of the port, applied on the switch. |
 | `--enable` / `--disable` | `admin_state_up` | Administrative state of the port. Enabled by default. |
 
-An interface is `AVAILABLE` while it is free, `IN_USE` once it is assigned to an interconnection, and `DOWN` when it is disabled.
+An interface is `AVAILABLE` while it is free, `IN_USE` once it is assigned to an interconnection, and `DOWN` when it is disabled, even if assigned.
 
 :::info
 - The **name** and the **switch** of an interface cannot be changed. To use another port, delete the interface and declare a new one.
@@ -760,7 +760,7 @@ Without `--vlan-id` (`l2` in the API), OPCP uses the VLAN the network already ha
 
 :::warning
 - On an `l2_trunk` interconnection, each network has its own VLAN, given or chosen by OPCP, and a VLAN carries only one network on the device. A trunk has no native (untagged) VLAN: to deliver a network untagged, use an `l2_access` interconnection.
-- An `l2_access` interconnection takes no VLAN and carries **a single network**.
+- An `l2_access` interconnection takes no VLAN and carries **a single network**. OPCP still uses a VLAN of the device's ranges for it internally: to attach the same network to a trunk as well, leave out `--vlan-id`.
 - A network can be attached to several interconnections of the same device, but always with the same VLAN.
 - A VLAN you give must be in the ranges allowed on the device (see [Connectivity API limits](#connectivity-api-limits)). OVHcloud sets these ranges for each device: if the VLAN is outside them, the error message lists them.
 
@@ -958,7 +958,7 @@ curl -sS -X DELETE -H "X-Auth-Token: $OS_TOKEN" "$BORDERS_API/devices/$DEVICE_ID
 |---|---|
 | VLAN (`l2_trunk`) | From 2 to 3999, within the VLAN ranges allowed on the device. Chosen by OPCP when not given. |
 | Interface name | Must match a name listed in the port groups of the switch (40 characters maximum). |
-| Description | 80 printable ASCII characters maximum. |
+| Description | Printable ASCII: 80 characters maximum for an interface or an interconnection with LACP, 255 otherwise. |
 | Interface MTU | From 576 to the maximum MTU of the device. |
 | Interface speed | `1000`, `10000`, `25000`, `40000`, `50000` or `100000` Mbit/s, among those listed for the port, or auto-negotiation if the port lists `auto`. |
 | LACP | Mode `active`, rate `slow`, minimum of 1 link. LACP cannot be enabled or disabled while the interconnection has interfaces or networks. |
@@ -985,10 +985,13 @@ Interface 0f3a9c2e-... is assigned to interconnection 5d2c1a8e-...: unassign it 
 
 | Error code | Possible cause | Solution |
 |---|---|---|
-| `connectivity.policy.forbidden` (403) | Your token does not have the Connectivity role the request needs, or is not system-scoped. The OpenStack `admin`, `member` and `reader` roles grant nothing. | Use a system-scoped token with the `connectivity_admin` role (see [Requirements](#requirements)). |
+| `connectivity.policy.forbidden` (403) | Your token does not have the Connectivity role the request needs, or is not system-scoped. The OpenStack `admin`, `manager`, `member` and `reader` roles grant nothing. | Use a system-scoped token with the `connectivity_admin` role (see [Requirements](#requirements)). |
 | `connectivity.policy.field_forbidden` (403) | Your role does not allow choosing this field, such as the VLAN for a `connectivity_manager`. | Send the request again without the field: OPCP chooses its value. |
 | `connectivity.auth.unauthorized` (401) | Your token is missing or has expired. | Issue a new token with `openstack token issue`. |
 | `connectivity.request.field_invalid` (400) | A field has a value outside its range or format. | Fix the value named in the message. |
+| `connectivity.request.field_missing` (400) | A required field is missing. | Add the field named in the message. |
+| `connectivity.interconnection.type_unsupported` (400) | The interconnection type is not available. | Use `l2_access` or `l2_trunk`. |
+| `connectivity.network.not_found` (404) | No Neutron network has this ID in the region. | Use the ID of a network of the region. |
 | `connectivity.request.field_unknown` (400) | A field does not exist, or cannot be changed (the name and switch of an interface, the type, device and project of an interconnection). | Remove the field. To change a fixed field, delete the resource and create a new one. |
 | `connectivity.backend.unsupported` | The value or setting is not supported on OPCP. | Use a value within the [Connectivity API limits](#connectivity-api-limits). |
 | `connectivity.resource.pending` | The resource, or another object of the same interconnection, is still being configured. | Wait until it is `ACTIVE` or `ERROR`, then retry. |
@@ -999,6 +1002,7 @@ Interface 0f3a9c2e-... is assigned to interconnection 5d2c1a8e-...: unassign it 
 | `connectivity.interface.port_layout_missing` | The switch has no port group: no interface can be declared on it. | Contact OVHcloud support. |
 | `connectivity.interface.speed_unsupported` | The port does not run at this speed. | Use a speed listed for the port. |
 | `connectivity.interface.port_mode_conflict` | The speed requires another mode than the interfaces already declared on the port group. | Use a speed of the current mode, or delete the other interfaces of the group first. |
+| `connectivity.backend.port_channels_exhausted` | No LAG can be created on the device anymore. | Contact OVHcloud support. |
 | `connectivity.backend.port_foreign` | The port is already configured outside the Connectivity API. | Use another port, or contact OVHcloud support. |
 | `connectivity.interface.in_use` | The interface is assigned to an interconnection. | Remove it from the interconnection first. |
 | `connectivity.interface.device_mismatch` | The interface and the interconnection are on different devices. | Assign an interface of the device of the interconnection. |
@@ -1009,8 +1013,10 @@ Interface 0f3a9c2e-... is assigned to interconnection 5d2c1a8e-...: unassign it 
 | `connectivity.attachment.vlan_not_allowed` | The VLAN is outside the ranges allowed on the device. | Use a VLAN within the ranges given in the message. |
 | `connectivity.attachment.vlan_range_exhausted` | No VLAN of the ranges allowed on the device is free for the network. | Detach the networks you no longer use, or contact OVHcloud support. |
 | `connectivity.backend.network_vlan_conflict` | The network already uses another VLAN on this device. | Use the VLAN given in the message, or detach the network from the other interconnections of the device. |
+| `connectivity.backend.network_missing` | The network is not known to the switches, so no device can carry it. | Contact OVHcloud support. |
 | `connectivity.attachment.network_not_vlan` | Your platform carries each network on its own Neutron VLAN, and this network is not of type `vlan`. | Attach a network of type `vlan` (see the NANOPOD note in [Attach the Neutron networks](#attach-the-neutron-networks)). |
 | `connectivity.attachment.vlan_not_segmentation_id` | Your platform carries each network on its own Neutron VLAN, and the VLAN given differs from it. | Use the VLAN given in the message, the `provider:segmentation_id` of the network. |
+| `connectivity.attachment.segmentation_id_unknown` | The network was attached without its segmentation ID (NANOPOD). | Detach the network and attach it again. |
 | `connectivity.attachment.duplicate` | The network is already attached to this interconnection. | If the attachment is in `ERROR`, retry it with `network set`. |
 | `connectivity.interconnection.not_empty` | The interconnection still has interfaces or networks. | Detach its networks and remove its interfaces first. |
 | `connectivity.interconnection.shared_in_use` | `shared` is set to `false` while the interconnection carries networks of other projects. | Detach these networks first, or keep the interconnection shared. |
