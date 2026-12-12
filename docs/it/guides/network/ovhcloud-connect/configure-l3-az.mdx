@@ -1,0 +1,195 @@
+---
+title: 'Configurare OVHcloud Connect in Layer 3 in una AZ'
+description: 'Crea una configurazione AZ per OVHcloud Connect L3, pianifica la sua subnet e instrada il suo traffico con BGP o route statiche'
+lastUpdated: 2026-12-09
+---
+
+## Obiettivo
+
+La **configurazione AZ** crea, all'interno del tuo vRack, l'istanza di routing lato OVHcloud — due router ridondanti, Router one e Router two — che i tuoi servizi utilizzano per raggiungere la tua rete. Definisce la subnet della AZ e il gateway verso cui puntano le tue risorse. Instradi poi il traffico della AZ con **BGP** (scambio dinamico delle route e failover automatico) oppure con **route statiche** (un insieme ridotto e stabile di prefissi, mantenuto manualmente).
+
+Il livello PoP (la sessione eBGP al punto di presenza) è descritto in [Configurare il PoP L3](/guides/network/ovhcloud-connect/configure-l3-pop): configuralo per primo (per una connessione Google Cloud, OVHcloud lo crea automaticamente). Per capire come è strutturato un servizio L3 a livello di PoP e di AZ, consulta l'[Introduzione](/guides/network/ovhcloud-connect/introduction#servizio-layer-3-l3). Per il networking vRack in generale, consulta la [pagina del prodotto vRack](/links/network/vrack).
+
+**Questa guida spiega come:**
+
+- Creare una **configurazione AZ** (istanza di routing) all'interno del tuo vRack
+- Pianificare la **subnet della AZ** (indirizzi riservati, VRRP)
+- Instradare il traffico della AZ con **BGP** o **route statiche**
+- Comprendere le **limitazioni** di questo router e del routing statico
+
+## Procedura
+
+### Panoramica
+
+<img className="thumbnail only-light" alt="Configurazione AZ di OVHcloud Connect, Layer 3: nella zona di disponibilità, la subnet L3 collega i servizi del tuo vRack alla coppia di router OVHcloud Connect (Router one, Router two), che raggiunge il router del PoP tramite la rete OVHcloud. OVHcloud riserva .1 (gateway VRRP), .2 (Router one) e .3 (Router two) nella subnet" src="/images/network/ovhcloud-connect/diagrams/occ-l3-az-config-light.svg" loading="lazy" />
+<img className="thumbnail only-dark" alt="Configurazione AZ di OVHcloud Connect, Layer 3: nella zona di disponibilità, la subnet L3 collega i servizi del tuo vRack alla coppia di router OVHcloud Connect (Router one, Router two), che raggiunge il router del PoP tramite la rete OVHcloud. OVHcloud riserva .1 (gateway VRRP), .2 (Router one) e .3 (Router two) nella subnet" src="/images/network/ovhcloud-connect/diagrams/occ-l3-az-config-dark.svg" loading="lazy" />
+
+La **configurazione AZ** crea un'istanza di routing L3 all'interno del vRack. Questa istanza di routing è composta da due router fisici OVHcloud, Router one e Router two, per la ridondanza. Devi creare una configurazione AZ per ogni AZ che vuoi raggiungere.
+
+### Subnet della AZ — regole di indirizzamento IP
+
+Quando crei una configurazione AZ, le assegni una **subnet** (si consiglia un intervallo privato). OVHcloud riserva l'indirizzo di rete e i **primi 3 indirizzi IP utilizzabili** della subnet. Il primo IP utilizzabile è il gateway virtuale VRRP:
+
+| Indirizzo IP | Ruolo |
+|---|---|
+| `.0` | Indirizzo di rete |
+| `.1` (primo IP utilizzabile) | Gateway VRRP dell'istanza di routing |
+| `.2` | Router one |
+| `.3` | Router two |
+| Indirizzi rimanenti | Disponibili per i tuoi servizi |
+
+**Linee guida per la pianificazione della subnet:**
+
+| Linea guida | Motivo |
+|---|---|
+| **Minimo /28 per AZ** | È la subnet più piccola accettata. |
+| **Evita le sovrapposizioni di IP** | Le subnet non devono sovrapporsi alla tua rete on-premise, alla tua WAN o alle tue reti presso altri cloud provider. |
+| **Qualsiasi intervallo di indirizzi è accettato** | Privato (RFC 1918, consigliato) o pubblico, purché non si sovrapponga alle tue altre reti. |
+| **Usa una subnet diversa in ogni AZ** | Una subnet non può essere estesa tra due AZ. |
+
+### VRRP — Ridondanza del gateway
+
+L'istanza di routing della AZ OVHcloud utilizza **VRRP (Virtual Router Redundancy Protocol)** per garantire la ridondanza del gateway tra Router one e Router two.
+
+| Proprietà | Dettaglio |
+|---|---|
+| **IP virtuale** | Il primo IP utilizzabile della subnet della AZ (ad es. `172.16.1.1`) |
+| **VRID** | Assegnato da OVHcloud (non configurabile) |
+| **Router master** | Router one per impostazione predefinita |
+| **Istanze per AZ** | Un'istanza VRRP per configurazione AZ |
+| **Interazione con BGP** | L'aggiunta di una route BGP alla configurazione AZ **disattiva** VRRP |
+
+:::info
+Quando utilizzi il **routing statico** a livello di AZ (tipo di route **Statico**), VRRP è attivo e garantisce il failover automatico tra Router one e Router two. I tuoi servizi devono utilizzare l'IP virtuale VRRP come gateway predefinito.
+
+Quando utilizzi **BGP** a livello di AZ (tipo di route **BGP**), VRRP è disattivato. Il failover è gestito da BGP. Devi stabilire una sessione BGP con **entrambi** Router one e Router two (fino a 4 peer BGP per AZ).
+
+:::
+
+### Limitazioni dell'istanza di routing
+
+:::warning
+L'istanza di routing creata dalla configurazione AZ presenta le seguenti limitazioni:
+
+- **Nessun supporto VLAN** — Il router non gestisce il tagging VLAN 802.1Q. Tutto il traffico è senza tag.
+- **Nessun supporto trunk** — Il router non può trasportare più VLAN su una singola interfaccia trunk.
+
+Pianifica di conseguenza l'architettura delle tue subnet. Utilizza configurazioni AZ separate se devi isolare diversi tipi di traffico tra le AZ.
+
+:::
+
+### Passaggio 1 — Creare la configurazione AZ
+
+1. Apri il tuo servizio in OVHcloud Connect, poi la scheda <code className="action">Configura</code>.
+2. Nella sezione **Configurazione zona di disponibilità**, clicca su <code className="action">Aggiungi configurazione AZ</code>.
+3. Compila il modulo:
+
+   | Campo | Descrizione |
+   |---|---|
+   | **Datacenter** | La AZ da raggiungere. Una AZ non disponibile o già configurata non può essere selezionata. |
+   | **ASN OVHcloud** | L'ASN dell'istanza di routing lato OVHcloud (ad es. `65000`). Deve essere diverso dal tuo ASN e può essere diverso dall'ASN del PoP. Consulta gli [ASN accettati](/guides/network/ovhcloud-connect/limits#asn). |
+   | **Sottorete** | La subnet della AZ, /28 minimo (ad es. `172.16.1.0/28`), secondo le regole di indirizzamento sopra riportate. |
+   | **Configurazione PoP** | La configurazione PoP utilizzata da questa AZ. Mostrata solo quando il servizio ha più configurazioni PoP. |
+
+4. Clicca su <code className="action">Aggiungi</code> per confermare.
+
+La nuova configurazione AZ appare come una scheda nella sezione **Configurazione zona di disponibilità**.
+
+### Passaggio 2 — Ripetere per altre AZ (facoltativo)
+
+Per una **configurazione Multi-AZ resiliente**, ripeti il Passaggio 1 per ogni AZ che vuoi raggiungere.
+
+:::info
+Una subnet non può essere estesa tra due AZ. Ogni configurazione AZ deve utilizzare una subnet distinta.
+
+:::
+
+Per maggiori informazioni, consulta la nostra guida [Multi-AZ](/guides/network/ovhcloud-connect/multi-az).
+
+### Passaggio 3 — Instradare il traffico della AZ
+
+#### Scegliere tra BGP e routing statico
+
+| Criterio | Routing statico | BGP |
+|---|---|---|
+| **Numero di prefissi** | Ridotto (1–5 route) | Elevato o in crescita |
+| **Architettura di rete** | Semplice, percorso singolo | Complessa, multi-percorso, Multi-AZ |
+| **Failover** | Manuale — aggiorni tu le route; VRRP protegge comunque il gateway | Automatico — BGP riconverge |
+| **Manutenzione** | Route aggiornate manualmente quando le subnet cambiano | Route aggiornate dinamicamente |
+| **Complessità** | Bassa — nessun protocollo di routing da gestire | Più elevata — richiede la configurazione di BGP |
+
+Puoi aggiungere più route statiche nella stessa zona di disponibilità, fino al limite indicato in [Prerequisiti e limitazioni](/guides/network/ovhcloud-connect/limits#id-l3).
+
+#### Routing BGP
+
+<img className="thumbnail only-light" alt="BGP a entrambe le estremità: nella zona di disponibilità, il tuo router nel vRack mantiene una sessione BGP con ciascun router OVHcloud Connect; nel PoP, il router OVHcloud Connect mantiene una sessione BGP con il router del provider o del cliente" src="/images/network/ovhcloud-connect/diagrams/occ-l3-az-bgp-light.svg" loading="lazy" />
+<img className="thumbnail only-dark" alt="BGP a entrambe le estremità: nella zona di disponibilità, il tuo router nel vRack mantiene una sessione BGP con ciascun router OVHcloud Connect; nel PoP, il router OVHcloud Connect mantiene una sessione BGP con il router del provider o del cliente" src="/images/network/ovhcloud-connect/diagrams/occ-l3-az-bgp-dark.svg" loading="lazy" />
+
+Il tuo router nel vRack mantiene una sessione BGP con ciascun router OVHcloud della AZ, che distribuisce le route ai tuoi servizi OVHcloud. Ti serve il tuo ASN (consulta gli [ASN accettati](/guides/network/ovhcloud-connect/limits#asn)).
+
+1. Nella scheda <code className="action">Configura</code>, sulla scheda della configurazione AZ, clicca su <code className="action">Aggiungi una route</code> (oppure su <code className="action">⋮</code> > <code className="action">Aggiungi una route</code>).
+2. Nella finestra **Aggiungi una route**, imposta il **Tipo di route** su **BGP**, inserisci l'**ASN del neighbour** (il numero di AS del tuo router) e l'**IP vicino** (l'IP del tuo router nella subnet della AZ), poi clicca su <code className="action">Aggiungi</code>.
+
+Sul **tuo router**, configura le sessioni BGP corrispondenti e annuncia i prefissi che vuoi raggiungere da OVHcloud.
+
+:::warning
+BGP a livello di AZ **disattiva VRRP** su quella configurazione AZ: il failover è gestito da BGP. Stabilisci una sessione BGP con **entrambi** Router one e Router two (fino a 4 peer BGP per AZ). BFD (Bidirectional Forwarding Detection) è sempre attivo sui router OVHcloud: attivalo anche sul tuo router per una convergenza più rapida.
+
+:::
+
+#### Routing statico
+
+1. Nella scheda <code className="action">Configura</code>, sulla scheda della configurazione AZ, clicca su <code className="action">Aggiungi una route</code> (oppure su <code className="action">⋮</code> > <code className="action">Aggiungi una route</code>).
+2. Nella finestra **Aggiungi una route**, imposta il **Tipo di route** su **Statico**, inserisci le seguenti informazioni, poi clicca su <code className="action">Aggiungi</code>:
+
+   | Informazione | Descrizione |
+   |---|---|
+   | Target subnet | Il prefisso di destinazione, in notazione CIDR |
+   | Next hop | L'indirizzo IP del dispositivo next-hop nel tuo vRack, all'interno della subnet della AZ |
+
+3. Ripeti l'operazione per ogni prefisso.
+
+Con il routing statico, **VRRP resta attivo**: punta il gateway predefinito dei tuoi servizi all'IP virtuale VRRP (il primo IP utilizzabile della subnet della AZ) per ottenere il failover automatico tra Router one e Router two.
+
+**Sul tuo router nel PoP** non è necessaria alcuna route statica: la sessione del PoP è sempre BGP. OVHcloud annuncia al tuo router, tramite questa sessione, la subnet della AZ e le subnet di destinazione delle tue route statiche. Configurala seguendo la documentazione del tuo fornitore, con l'ASN, l'indirizzo IP del peer e la subnet della tua [configurazione PoP](/guides/network/ovhcloud-connect/configure-l3-pop).
+
+**Verifica** dal tuo router, seguendo la documentazione del tuo fornitore:
+
+| Controllo | Risultato atteso |
+|---|---|
+| **Route della AZ ricevute** | Route BGP verso 172.16.x.x (subnet della AZ e destinazioni delle route statiche) apprese da 192.0.2.1 nella tabella di routing |
+| **Il ping riesce** | Risposta dal gateway della subnet della AZ OVHcloud |
+| **Traceroute** | Il traffico passa da 192.0.2.1 (PoP OVHcloud) |
+
+Nella Console OVHcloud, scheda <code className="action">Configura</code>, controlla le colonne **Stato collegamento** e **Stato BGP** della configurazione PoP, e lo **Stato** di ciascuna route statica sulla scheda della configurazione AZ.
+
+:::warning
+Il routing statico presenta limitazioni significative rispetto a BGP:
+
+- **Aggiornamenti manuali necessari.** Quando aggiungi o modifichi delle subnet, devi aggiornare sia le route statiche nella Console OVHcloud sia la configurazione del tuo router.
+- **Nessun bilanciamento del carico nella AZ.** Una route statica ha un solo next hop: niente ECMP né traffic engineering lato AZ. Tra i PoP, ECMP continua ad applicarsi, poiché le subnet delle AZ sono annunciate tramite le sessioni BGP del PoP.
+- **Non consigliato per Multi-AZ.** Per configurazioni Multi-AZ resilienti, BGP è fortemente consigliato — consulta [Multi-AZ](/guides/network/ovhcloud-connect/multi-az).
+
+:::
+
+### Eliminare il routing e la configurazione della AZ
+
+1. **Route**: nella scheda <code className="action">Configura</code>, sulla scheda della configurazione AZ, clicca su <code className="action">⋮</code> nella riga della route, poi su <code className="action">Rimuovi route</code>.
+2. **Configurazione AZ**: clicca su <code className="action">⋮</code> sulla scheda, poi su <code className="action">Rimuovi configurazione AZ</code>.
+3. **Intero servizio L3**: elimina poi la configurazione PoP — consulta [Configurare il PoP L3](/guides/network/ovhcloud-connect/configure-l3-pop#eliminare-la-configurazione-pop).
+
+:::warning
+L'eliminazione di una configurazione AZ interrompe immediatamente il traffico privato da e verso quella AZ. Rimuovi prima le sue route.
+
+:::
+
+## Per saperne di più
+
+- [Configurare il PoP L3](/guides/network/ovhcloud-connect/configure-l3-pop)
+- [Associare un vRack](/guides/network/ovhcloud-connect/associate-vrack)
+- [Regioni Multi-AZ](/guides/network/ovhcloud-connect/multi-az)
+- [Monitorare un servizio](/guides/network/ovhcloud-connect/monitor)
+
+[[fragment:professional-services]]
+
+Contatta la nostra [Community di utenti](/links/community).

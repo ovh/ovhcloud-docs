@@ -1,0 +1,195 @@
+---
+title: 'Configurar o OVHcloud Connect em Layer 3 numa AZ'
+description: 'Crie uma configuração AZ para o OVHcloud Connect L3, planeie a respetiva sub-rede e encaminhe o seu tráfego com BGP ou rotas estáticas'
+lastUpdated: 2026-12-09
+---
+
+## Objetivo
+
+A **configuração AZ** cria, dentro do seu vRack, a instância de encaminhamento do lado OVHcloud — dois routers redundantes, Router one e Router two — que os seus serviços utilizam para alcançar a sua rede. Define a sub-rede da AZ e o gateway para o qual os seus recursos apontam. Depois, encaminha o tráfego da AZ com **BGP** (troca dinâmica de rotas e failover automático) ou **rotas estáticas** (um conjunto reduzido e estável de prefixos, mantido manualmente).
+
+O nível PoP (a sessão eBGP no ponto de presença) é abordado em [Configurar o PoP L3](/guides/network/ovhcloud-connect/configure-l3-pop): configure-o primeiro (numa ligação Google Cloud, a OVHcloud cria-o automaticamente). Para saber como um serviço L3 se estrutura ao nível do PoP e da AZ, consulte [Introdução](/guides/network/ovhcloud-connect/introduction#serviço-layer-3-l3). Para o networking do vRack em geral, consulte a [página do produto vRack](/links/network/vrack).
+
+**Este guia explica como:**
+
+- Criar uma **configuração AZ** (instância de encaminhamento) dentro do seu vRack
+- Planear a **sub-rede da AZ** (endereços reservados, VRRP)
+- Encaminhar o tráfego da AZ com **BGP** ou **rotas estáticas**
+- Compreender as **limitações** deste router e do encaminhamento estático
+
+## Instruções
+
+### Visão geral
+
+<img className="thumbnail only-light" alt="Configuração AZ do OVHcloud Connect, layer 3: na zona de disponibilidade, a sub-rede L3 liga os serviços do seu vRack ao par de routers OVHcloud Connect (Router one, Router two), que alcança o router do PoP através da rede OVHcloud. A OVHcloud reserva .1 (gateway VRRP), .2 (Router one) e .3 (Router two) na sub-rede" src="/images/network/ovhcloud-connect/diagrams/occ-l3-az-config-light.svg" loading="lazy" />
+<img className="thumbnail only-dark" alt="Configuração AZ do OVHcloud Connect, layer 3: na zona de disponibilidade, a sub-rede L3 liga os serviços do seu vRack ao par de routers OVHcloud Connect (Router one, Router two), que alcança o router do PoP através da rede OVHcloud. A OVHcloud reserva .1 (gateway VRRP), .2 (Router one) e .3 (Router two) na sub-rede" src="/images/network/ovhcloud-connect/diagrams/occ-l3-az-config-dark.svg" loading="lazy" />
+
+A **configuração AZ** cria uma instância de encaminhamento L3 dentro do vRack. Esta instância de encaminhamento é composta por dois routers físicos da OVHcloud, Router one e Router two, para redundância. Tem de criar uma configuração AZ por cada AZ que pretende alcançar.
+
+### Sub-rede da AZ — regras de endereçamento IP
+
+Ao criar uma configuração AZ, atribui-lhe uma **sub-rede** (recomenda-se um intervalo privado). A OVHcloud reserva o endereço de rede e os **3 primeiros endereços IP utilizáveis** da sub-rede. O primeiro IP utilizável é o gateway virtual VRRP:
+
+| Endereço IP | Função |
+|---|---|
+| `.0` | Endereço de rede |
+| `.1` (primeiro IP utilizável) | Gateway VRRP da instância de encaminhamento |
+| `.2` | Router one |
+| `.3` | Router two |
+| Restantes endereços | Disponíveis para os seus serviços |
+
+**Diretrizes de planeamento da sub-rede:**
+
+| Diretriz | Porquê |
+|---|---|
+| **Mínimo /28 por AZ** | É a menor sub-rede aceite. |
+| **Evite sobreposições de IP** | As sub-redes não devem sobrepor-se à sua rede on-premises, à sua WAN nem às suas redes noutros fornecedores de cloud. |
+| **Qualquer intervalo de endereços é aceite** | Privado (RFC 1918, recomendado) ou público, desde que não se sobreponha às suas outras redes. |
+| **Utilize uma sub-rede diferente em cada AZ** | Uma sub-rede não pode ser estendida entre duas AZ. |
+
+### VRRP — Redundância do gateway
+
+A instância de encaminhamento da AZ OVHcloud utiliza o **VRRP (Virtual Router Redundancy Protocol)** para assegurar a redundância do gateway entre o Router one e o Router two.
+
+| Propriedade | Detalhe |
+|---|---|
+| **IP virtual** | O primeiro IP utilizável da sub-rede da AZ (p. ex. `172.16.1.1`) |
+| **VRID** | Atribuído pela OVHcloud (não configurável) |
+| **Router master** | Router one por predefinição |
+| **Instâncias por AZ** | Uma instância VRRP por configuração AZ |
+| **Interação com o BGP** | Adicionar uma rota BGP à configuração AZ **desativa** o VRRP |
+
+:::info
+Quando utiliza **encaminhamento estático** ao nível da AZ (tipo de rota **Estático**), o VRRP está ativo e assegura o failover automático entre o Router one e o Router two. Os seus serviços devem utilizar o IP virtual VRRP como gateway predefinido.
+
+Quando utiliza **BGP** ao nível da AZ (tipo de rota **BGP**), o VRRP está desativado. É o BGP que assegura o failover. Tem de estabelecer uma sessão BGP com o Router one **e** com o Router two (até 4 pares BGP por AZ).
+
+:::
+
+### Limitações da instância de encaminhamento
+
+:::warning
+A instância de encaminhamento criada pela configuração AZ tem as seguintes limitações:
+
+- **Sem suporte de VLAN** — O router não trata a etiquetagem VLAN 802.1Q. Todo o tráfego é sem etiqueta.
+- **Sem suporte de trunk** — O router não pode transportar várias VLAN numa única interface trunk.
+
+Planeie a arquitetura das suas sub-redes em conformidade. Utilize configurações AZ separadas se precisar de isolar diferentes tipos de tráfego entre AZ.
+
+:::
+
+### Passo 1 — Criar a configuração AZ
+
+1. Abra o seu serviço no OVHcloud Connect e, em seguida, o separador <code className="action">Configurar</code>.
+2. Na secção **Configuração de zonas de disponibilidade**, clique em <code className="action">Adicionar configuração AZ</code>.
+3. Preencha o formulário:
+
+   | Campo | Descrição |
+   |---|---|
+   | **Datacenter** | A AZ a alcançar. Não é possível selecionar uma AZ indisponível ou já configurada. |
+   | **ASN OVHcloud** | O ASN da instância de encaminhamento do lado OVHcloud (p. ex. `65000`). Tem de ser diferente do seu ASN e pode ser diferente do ASN do PoP. Consulte [ASN aceites](/guides/network/ovhcloud-connect/limits#asn). |
+   | **Sub-rede** | A sub-rede da AZ, /28 no mínimo (p. ex. `172.16.1.0/28`), respeitando as regras de endereçamento acima. |
+   | **Configuração PoP** | A configuração PoP que esta AZ utiliza. Apresentada apenas quando o serviço tem várias configurações PoP. |
+
+4. Clique em <code className="action">Adicionar</code> para confirmar.
+
+A nova configuração AZ aparece como um cartão na secção **Configuração de zonas de disponibilidade**.
+
+### Passo 2 — Repetir para AZ adicionais (opcional)
+
+Para uma **configuração Multi-AZ resiliente**, repita o Passo 1 para cada AZ que pretende alcançar.
+
+:::info
+Uma sub-rede não pode ser estendida entre duas AZ. Cada configuração AZ tem de utilizar uma sub-rede distinta.
+
+:::
+
+Para mais informações, consulte o nosso guia sobre [Multi-AZ](/guides/network/ovhcloud-connect/multi-az).
+
+### Passo 3 — Encaminhar o tráfego da AZ
+
+#### Escolher entre BGP e encaminhamento estático
+
+| Critério | Encaminhamento estático | BGP |
+|---|---|---|
+| **Número de prefixos** | Reduzido (1–5 rotas) | Elevado ou em crescimento |
+| **Arquitetura de rede** | Simples, caminho único | Complexa, multi-caminho, Multi-AZ |
+| **Failover** | Manual — atualiza você mesmo as rotas; o VRRP continua a proteger o gateway | Automático — o BGP reconverge |
+| **Manutenção** | Rotas atualizadas manualmente quando as sub-redes mudam | As rotas atualizam-se dinamicamente |
+| **Complexidade** | Baixa — nenhum protocolo de encaminhamento a gerir | Mais elevada — exige configuração BGP |
+
+Pode adicionar várias rotas estáticas na mesma zona de disponibilidade, até ao limite indicado em [Requisitos e limitações](/guides/network/ovhcloud-connect/limits#id-l3).
+
+#### Encaminhamento BGP
+
+<img className="thumbnail only-light" alt="BGP nas duas extremidades: na zona de disponibilidade, o seu router no vRack mantém uma sessão BGP com cada router OVHcloud Connect; no PoP, o router OVHcloud Connect mantém uma sessão BGP com o router do fornecedor ou do cliente" src="/images/network/ovhcloud-connect/diagrams/occ-l3-az-bgp-light.svg" loading="lazy" />
+<img className="thumbnail only-dark" alt="BGP nas duas extremidades: na zona de disponibilidade, o seu router no vRack mantém uma sessão BGP com cada router OVHcloud Connect; no PoP, o router OVHcloud Connect mantém uma sessão BGP com o router do fornecedor ou do cliente" src="/images/network/ovhcloud-connect/diagrams/occ-l3-az-bgp-dark.svg" loading="lazy" />
+
+O seu router no vRack mantém uma sessão BGP com cada router OVHcloud da AZ, que distribui as rotas pelos seus serviços OVHcloud. Precisa do seu ASN (consulte [ASN aceites](/guides/network/ovhcloud-connect/limits#asn)).
+
+1. No separador <code className="action">Configurar</code>, no cartão da configuração AZ, clique em <code className="action">Adicionar rota</code> (ou em <code className="action">⋮</code> > <code className="action">Adicionar rota</code>).
+2. Na janela **Adicionar rota**, defina o **Tipo de rota** como **BGP**, introduza o **ASN do vizinho** (o número AS do seu router) e o **IP vizinho** (o IP do seu router na sub-rede da AZ) e clique em <code className="action">Adicionar</code>.
+
+No **seu router**, configure as sessões BGP correspondentes e anuncie os prefixos que pretende alcançar a partir da OVHcloud.
+
+:::warning
+O BGP ao nível da AZ **desativa o VRRP** nessa configuração AZ: é o BGP que assegura o failover. Estabeleça uma sessão BGP com o Router one **e** com o Router two (até 4 pares BGP por AZ). O BFD (Bidirectional Forwarding Detection) está sempre ativo nos routers OVHcloud: ative-o também no seu router para uma convergência mais rápida.
+
+:::
+
+#### Encaminhamento estático
+
+1. No separador <code className="action">Configurar</code>, no cartão da configuração AZ, clique em <code className="action">Adicionar rota</code> (ou em <code className="action">⋮</code> > <code className="action">Adicionar rota</code>).
+2. Na janela **Adicionar rota**, defina o **Tipo de rota** como **Estático**, introduza as seguintes informações e clique em <code className="action">Adicionar</code>:
+
+   | Informação | Descrição |
+   |---|---|
+   | Sub-rede de destino | O prefixo de destino, em notação CIDR |
+   | Próximo salto (next hop) | O endereço IP do equipamento de próximo salto no seu vRack, dentro da sub-rede da AZ |
+
+3. Repita para cada prefixo.
+
+Com o encaminhamento estático, o **VRRP permanece ativo**: aponte o gateway predefinido dos seus serviços para o IP virtual VRRP (o primeiro IP utilizável da sub-rede da AZ) para obter failover automático entre o Router one e o Router two.
+
+**No seu router no PoP**, não é necessária nenhuma rota estática: a sessão do PoP é sempre BGP. A OVHcloud anuncia ao seu router, através dessa sessão, a sub-rede da AZ e as sub-redes de destino das suas rotas estáticas. Configure-a de acordo com a documentação do seu fabricante, com o ASN, o endereço IP do par e a sub-rede da sua [configuração PoP](/guides/network/ovhcloud-connect/configure-l3-pop).
+
+**Verifique** a partir do seu router, seguindo a documentação do seu fabricante:
+
+| Verificação | Resultado esperado |
+|---|---|
+| **Rotas da AZ recebidas** | Rotas BGP para 172.16.x.x (sub-rede da AZ e destinos das rotas estáticas) aprendidas a partir de 192.0.2.1 na tabela de encaminhamento |
+| **O ping funciona** | Resposta do gateway da sub-rede da AZ OVHcloud |
+| **Traceroute** | O tráfego passa por 192.0.2.1 (PoP OVHcloud) |
+
+Na Console OVHcloud, separador <code className="action">Configurar</code>, verifique as colunas **Estado da ligação** e **Estado BGP** da configuração PoP, e o **Estado** de cada rota estática no cartão da configuração AZ.
+
+:::warning
+O encaminhamento estático tem limitações significativas em comparação com o BGP:
+
+- **Atualizações manuais necessárias.** Quando adiciona ou altera sub-redes, tem de atualizar tanto as rotas estáticas na Console OVHcloud como a configuração do seu router.
+- **Sem balanceamento de carga na AZ.** Uma rota estática tem um único próximo salto: não há ECMP nem engenharia de tráfego do lado da AZ. Entre PoPs, o ECMP continua a aplicar-se, uma vez que as sub-redes das AZ são anunciadas através das sessões BGP dos PoPs.
+- **Não recomendado em Multi-AZ.** Para configurações Multi-AZ resilientes, o BGP é fortemente recomendado — consulte [Multi-AZ](/guides/network/ovhcloud-connect/multi-az).
+
+:::
+
+### Eliminar o encaminhamento e a configuração da AZ
+
+1. **Rotas**: no separador <code className="action">Configurar</code>, no cartão da configuração AZ, clique em <code className="action">⋮</code> na linha da rota e depois em <code className="action">Remover rota</code>.
+2. **Configuração AZ**: clique em <code className="action">⋮</code> no cartão e depois em <code className="action">Remover configuração AZ</code>.
+3. **Todo o serviço L3**: elimine em seguida a configuração PoP — consulte [Configurar o PoP L3](/guides/network/ovhcloud-connect/configure-l3-pop#eliminar-a-configuração-pop).
+
+:::warning
+Eliminar uma configuração AZ interrompe imediatamente o tráfego privado de e para essa AZ. Remova primeiro as respetivas rotas.
+
+:::
+
+## Quer saber mais?
+
+- [Configurar o PoP L3](/guides/network/ovhcloud-connect/configure-l3-pop)
+- [Associar um vRack](/guides/network/ovhcloud-connect/associate-vrack)
+- [Regiões Multi-AZ](/guides/network/ovhcloud-connect/multi-az)
+- [Monitorizar um serviço](/guides/network/ovhcloud-connect/monitor)
+
+[[fragment:professional-services]]
+
+Fale com a nossa [comunidade de utilizadores](/links/community).
