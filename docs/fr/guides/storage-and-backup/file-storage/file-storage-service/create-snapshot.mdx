@@ -1,8 +1,10 @@
 ---
 title: File Storage Service - Gestion des snapshots de partage
 description: "Découvrez comment répertorier, créer et supprimer des snapshots de partage NFS dans le service File Storage d'OVHcloud à l'aide de l'API. Garantissez la cohérence des données et gérez efficacement les snapshots."
-lastUpdated: 2026-11-05
+lastUpdated: 2026-12-01
 ---
+
+import { Tab, Tabs } from '@rspress/core/theme';
 
 import Api from '@components/Api';
 
@@ -19,7 +21,7 @@ Les snapshots permettent de sauvegarder l'état d'un partage de fichiers NFS à 
 ## Prérequis
 
 - Un [projet Public Cloud](https://www.ovhcloud.com/fr/public-cloud/) avec le service File Storage activé.
-- Un partage existant dans un état `available`.
+- Un partage existant dans l'état `READY`.
 - Des identifiants API disposant des autorisations suffisantes pour gérer les partages et les snapshots.
 - Une compréhension des concepts clés de l'API : `serviceName` (ID de projet), `regionName`, `shareId` et `snapshotId` facultatif.
 
@@ -35,16 +37,16 @@ Vous pouvez également gérer les snapshots de partage depuis la console OVHclou
 
 Répertoriez tous les partages dans votre région cible pour trouver l'ID du partage :
 
-<Api version="v1" section="/cloud" method="GET" route={"/cloud/project/\{serviceName\}/region/\{regionName\}/share"} />
+<Api version="v2" section="/publicCloud" method="GET" route={"/publicCloud/project/\{projectId\}/storage/file/share"} />
 
 
-Vérifiez que le partage est dans l'état `available` avant de créer des snapshots.
+Vérifiez que le partage est `READY` (`resourceStatus`) avant de créer des snapshots.
 
 ### Étape 2 : Répertorier les snapshots existants
 
-Récupérez tous les snapshots d'un partage donné :
+Récupérez tous les snapshots du projet (filtrez sur le `share.id` de leur `targetSpec` pour garder ceux d'un partage donné) :
 
-<Api version="v1" section="/cloud" method="GET" route={"/cloud/project/\{serviceName\}/region/\{regionName\}/share/\{shareId\}/snapshot"} />
+<Api version="v2" section="/publicCloud" method="GET" route={"/publicCloud/project/\{projectId\}/storage/file/snapshot"} />
 
 
 Utilisez la réponse pour obtenir les identifiants et les états des snapshots avant de les supprimer ou d'automatiser ces opérations.
@@ -53,10 +55,20 @@ Utilisez la réponse pour obtenir les identifiants et les états des snapshots a
 
 Créez un snapshot avec une charge utile JSON spécifiant un nom lisible (et une description facultative) :
 
-<Api version="v1" section="/cloud" method="POST" route={"/cloud/project/\{serviceName\}/region/\{regionName\}/share/\{shareId\}/snapshot"} />
+<Api version="v2" section="/publicCloud" method="POST" route={"/publicCloud/project/\{projectId\}/storage/file/snapshot"} />
+
+```json
+{
+  "targetSpec": {
+    "name": "my-snapshot",
+    "description": "Before upgrade",
+    "share": { "id": "<SHARE_ID>" }
+  }
+}
+```
 
 
-- Interrogez les points de terminaison `list/detail` jusqu'à ce que le snapshot atteigne l'état `available`.
+- Interrogez le point de terminaison de détail jusqu'à ce que le snapshot soit `READY` (`resourceStatus`).
 - Le temps de création d'un snapshot dépend de la capacité allouée, de l'activité d'E/S et de la charge de la plateforme.
 - Planifiez les snapshots pendant les périodes d'activité d'E/S faible pour garantir la cohérence.
 
@@ -69,7 +81,7 @@ Créez un snapshot avec une charge utile JSON spécifiant un nom lisible (et une
 
 Récupérez un seul snapshot par ID :
 
-<Api version="v1" section="/cloud" method="GET" route={"/cloud/project/\{serviceName\}/region/\{regionName\}/share/\{shareId\}/snapshot/\{snapshotId\}"} />
+<Api version="v2" section="/publicCloud" method="GET" route={"/publicCloud/project/\{projectId\}/storage/file/snapshot/\{snapshotId\}"} />
 
 
 Utilisez cet appel pour des vérifications automatisées après sauvegardes ou pour consulter les métadonnées du snapshot.
@@ -78,13 +90,74 @@ Utilisez cet appel pour des vérifications automatisées après sauvegardes ou p
 
 Libérez l'espace de stockage occupé par un snapshot :
 
-<Api version="v1" section="/cloud" method="DELETE" route={"/cloud/project/\{serviceName\}/region/\{regionName\}/share/\{shareId\}/snapshot/\{snapshotId\}"} />
+<Api version="v2" section="/publicCloud" method="DELETE" route={"/publicCloud/project/\{projectId\}/storage/file/snapshot/\{snapshotId\}"} />
 
 
 :::warning
 La suppression est irréversible. Assurez-vous que le snapshot n'est plus nécessaire.
 :::
 
+
+### Avec la CLI OVHcloud ou Terraform
+
+<Tabs>
+  <Tab label="CLI OVHcloud">
+    Avec la [CLI OVHcloud](/guides/manage-and-operate/cli/getting-started) :
+
+    ```bash
+    ovhcloud cloud storage file share list --cloud-project <PROJECT_ID>
+    ovhcloud cloud storage file snapshot create <SHARE_ID> --cloud-project <PROJECT_ID> --name my-snapshot --wait
+    ovhcloud cloud storage file snapshot list --cloud-project <PROJECT_ID> --share-id <SHARE_ID>
+    ovhcloud cloud storage file snapshot get <SNAPSHOT_ID> --cloud-project <PROJECT_ID>
+    ovhcloud cloud storage file snapshot delete <SNAPSHOT_ID> --cloud-project <PROJECT_ID>
+    ```
+  </Tab>
+  <Tab label="Terraform">
+    Déclarez la ressource `ovh_cloud_storage_file_share_snapshot`. La supprimer supprime le snapshot. Consultez le guide [Utiliser Terraform](/guides/public-cloud/cross-functional/how-to-use-terraform) pour la configuration du provider.
+
+    ```hcl
+    resource "ovh_cloud_storage_file_share_snapshot" "snapshot" {
+      service_name = "<PROJECT_ID>"
+      share_id     = "<SHARE_ID>"
+      name         = "my-snapshot"
+    }
+    ```
+  </Tab>
+</Tabs>
+
+### Créer un share à partir d'un snapshot
+
+Un snapshot peut servir à créer un nouveau share, avec le même contenu. Avec l'API OVHcloud, renseignez `createFrom.snapshotId` : le nouveau share est créé dans la région du snapshot, et reprend le share network, le type et le chiffrement du share source. `size` est facultatif : s'il est omis, la taille du snapshot est utilisée.
+
+<Api version="v2" section="/publicCloud" method="POST" route={"/publicCloud/project/\{projectId\}/storage/file/share"} />
+
+```json
+{
+  "targetSpec": {
+    "name": "my-restored-share",
+    "location": { "region": "<REGION_NAME>" },
+    "protocol": "NFS",
+    "createFrom": { "snapshotId": "<SNAPSHOT_ID>" }
+  }
+}
+```
+
+Avec Terraform, renseignez `create_from.snapshot_id` sur la ressource `ovh_cloud_storage_file_share` :
+
+```hcl
+resource "ovh_cloud_storage_file_share" "restored" {
+  service_name = "<PROJECT_ID>"
+  name         = "my-restored-share"
+  region       = "<REGION_NAME>"
+  protocol     = "NFS"
+
+  create_from = {
+    snapshot_id = "<SNAPSHOT_ID>"
+  }
+}
+```
+
+La CLI OVHcloud ne propose pas encore cette opération.
 
 ## Aller plus loin
 
