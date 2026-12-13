@@ -1,7 +1,7 @@
 ---
 title: Déployer un service avec Terraform pour Public Cloud Databases pour MongoDB
 description: Découvrez comment configurer un service MongoDB managé OVHcloud via Terraform au sein d'un vRack, ainsi que comment y accéder depuis d'autres parties de votre infrastructure.
-lastUpdated: 2026-05-05
+lastUpdated: 2026-12-08
 ---
 
 ## Objectif
@@ -40,7 +40,7 @@ terraform {
   required_providers {
     ovh = {
       source = "ovh/ovh"
-      version = "~> 0.35.0"
+      version = ">= 2.26.0"
     }
     openstack = {
       source = "terraform-provider-openstack/openstack"
@@ -136,31 +136,24 @@ Vous devrez également l'attacher à un `service_name`, qui, dans ce cas, corres
 Une différence importante entre un déploiement en réseau privé et un déploiement en réseau public est qu'à cette étape, vous devez indiquer à Terraform que chaque nœud fera partie du réseau privé en spécifiant les variables `subnet_id` et `network_id` comme suit :
 
 ```bash
-resource "ovh_cloud_project_database" "service" {
+resource "ovh_cloud_managed_database" "service" {
   service_name = var.product.project_id
   description  = "terraform-hello-world"
   engine       = "mongodb"
-  version      = "6.0"
+  version      = "8.2"
   plan         = "production"
-  flavor       = "db2-2"
+  region       = var.product.region
+  flavor       = "b3-8"
+  nodes_count  = 3
 
-  nodes {
-    region = var.product.region
-    subnet_id  = openstack_networking_subnet_v2.my_subnet.id
+  network = {
     network_id = openstack_networking_network_v2.my_private_network.id
-  }
-  nodes {
-    region = var.product.region
     subnet_id  = openstack_networking_subnet_v2.my_subnet.id
-    network_id = openstack_networking_network_v2.my_private_network.id
-  }
-  nodes {
-    region = var.product.region
-    subnet_id  = openstack_networking_subnet_v2.my_subnet.id
-    network_id = openstack_networking_network_v2.my_private_network.id
   }
 }
 ```
+
+`region` prend le format de l'API v2, par exemple `eu-west-gra`. Les identifiants du réseau et du sous-réseau OpenStack sont utilisés tels quels.
 
 Le service MongoDB devrait maintenant être créé et disponible au sein du réseau privé, mais il ne sera pas possible de s'y connecter directement.
 Pour des raisons de sécurité, vous devez achever le déploiement en réalisant une dernière étape.
@@ -173,13 +166,20 @@ Ajoutez donc la plage d'IP `192.168.12.0/24`, que vous avez choisie et utilisée
 Ainsi, toutes les instances Public Cloud hébergées sur ce réseau pourront accéder directement au service MongoDB.
 
 ```bash
-resource "ovh_cloud_project_database_ip_restriction" "iprestriction" {
-  service_name = ovh_cloud_project_database.service.service_name
-  engine       = ovh_cloud_project_database.service.engine
-  cluster_id   = ovh_cloud_project_database.service.id
-  ip           = "192.168.12.0/24"
+resource "ovh_cloud_managed_database" "service" {
+  # ...
+  network = {
+    network_id = openstack_networking_network_v2.my_private_network.id
+    subnet_id  = openstack_networking_subnet_v2.my_subnet.id
+
+    authorized_ips = {
+      rules = [{ cidr = "192.168.12.0/24" }]
+    }
+  }
 }
 ```
+
+Avec la ressource `ovh_cloud_managed_database`, les IP autorisées font partie du bloc `network` du service. Sans elles, aucun client ne peut se connecter.
 
 Bien entendu, vous pouvez être plus restrictif et fournir séparément plusieurs adresses IP en /32, afin de ne cibler que certaines sources autorisées.
 
@@ -191,9 +191,9 @@ Par défaut, le cluster sera livré avec l'utilisateur `admin@admin`, dont vous 
 Vous pouvez également ajouter un autre utilisateur via Terraform, avec des permissions complètes de lecture/écriture sur toutes les bases de données, comme suit :
 
 ```bash
-resource "ovh_cloud_project_database_mongodb_user" "tf_user" {
-  service_name = ovh_cloud_project_database.service.service_name
-  cluster_id   = ovh_cloud_project_database.service.id
+resource "ovh_cloud_managed_database_mongodb_user" "tf_user" {
+  service_name = ovh_cloud_managed_database.service.service_name
+  service_id   = ovh_cloud_managed_database.service.id
   name         = "tf_mongodb_user"
   roles        = ["readWriteAnyDatabase@admin"]
 }
@@ -210,15 +210,15 @@ Dans notre cas :
 
 ```bash
 output "cluster_uri" {
-  value = ovh_cloud_project_database.service.endpoints.0.uri
+  value = ovh_cloud_managed_database.service.current_state.endpoints[0].uri
 }
 
 output "user_name" {
-  value = ovh_cloud_project_database_mongodb_user.tf_user.name
+  value = ovh_cloud_managed_database_mongodb_user.tf_user.name
 }
 
 output "user_password" {
-  value     = ovh_cloud_project_database_mongodb_user.tf_user.password
+  value     = ovh_cloud_managed_database_mongodb_user.tf_user.password
   sensitive = true
 }
 ```
@@ -228,7 +228,7 @@ output "user_password" {
 ```bash
 $ terraform apply
 […]
-Plan: 5 to add, 0 to change, 0 to destroy.
+Plan: 4 to add, 0 to change, 0 to destroy.
 
 Changes to Outputs:
   + cluster_uri   = (known after apply)
@@ -243,10 +243,10 @@ Do you want to perform these actions?
 
 openstack_networking_network_v2.my_private_network: Creating...
 openstack_networking_subnet_v2.my_subnet: Creating...
-ovh_cloud_project_database.service: Creating...
+ovh_cloud_managed_database.service: Creating...
 […]
 
-Apply complete! Resources: 5 added, 0 changed, 0 destroyed.
+Apply complete! Resources: 4 added, 0 changed, 0 destroyed.
 
 Outputs:
 
