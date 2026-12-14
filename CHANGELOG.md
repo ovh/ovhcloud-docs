@@ -2,6 +2,16 @@
 
 ## 2026.12.11
 
+### Features
+
+#### US
+- **us:** add Customer Managed Keys to Block Storage
+
+### Documentation
+- US: 8 guides across en
+
+## 2026.12.11
+
 ## 2026.12.11
 
 ## 2026.12.11
