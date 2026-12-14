@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026.12.14
+
+### Fixes
+
+#### US
+- **us:** convert the LUKS guide's API widgets and Console links to US
+
+### Documentation
+- US: 1 guides across en
+
 ## 2026.12.11
 
 ### Features
