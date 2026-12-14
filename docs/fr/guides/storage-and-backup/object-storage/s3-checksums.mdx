@@ -1,0 +1,180 @@
+---
+title: "Object Storage - Vérifier l'intégrité avec les checksums"
+description: "Découvrez comment utiliser les checksums pour vérifier que vos objets ne sont pas altérés lors de leur envoi, de leur stockage et de leur téléchargement"
+lastUpdated: 2026-12-10
+---
+
+## Objectif
+
+**Ce guide explique comment utiliser les checksums (sommes de contrôle) pour vérifier l'intégrité des objets que vous envoyez vers OVHcloud Object Storage et que vous en téléchargez, avec l'API S3<sup>1</sup>.**
+
+Un checksum est une valeur courte calculée à partir du contenu d'un objet. Lorsque vous envoyez un checksum avec un upload, Object Storage calcule la même valeur à partir des données reçues et rejette la requête si les deux valeurs diffèrent. Le checksum est ensuite stocké avec l'objet : vous pouvez le récupérer plus tard et vérifier que les données téléchargées sont exactement celles que vous avez envoyées.
+
+## Prérequis
+
+- Disposer d'un [projet Public Cloud](/guides/public-cloud/cross-functional/create-a-public-cloud-project) dans votre compte OVHcloud
+- Avoir créé un [utilisateur Object Storage](/guides/storage-and-backup/object-storage/s3-identity-and-access-management)
+- Disposer de l'[AWS CLI installée et configurée](/guides/storage-and-backup/object-storage/s3-getting-started-with-object-storage)
+
+## En pratique
+
+### Fonctionnement des checksums
+
+1. **Avant l'upload**, votre client calcule un checksum des données avec l'algorithme de votre choix et l'envoie dans un en-tête de requête `x-amz-checksum-<algorithme>`.
+2. **À la réception**, Object Storage calcule le checksum des données reçues avec le même algorithme. Si les valeurs ne correspondent pas, l'upload est rejeté avec une erreur `400 Bad Request` (`BadDigest`) et rien n'est écrit.
+3. **Après l'upload**, l'algorithme et la valeur du checksum sont stockés dans les métadonnées de l'objet. Vous pouvez les récupérer avec `HeadObject`, `GetObject` ou `GetObjectAttributes`, et les comparer à un checksum calculé de votre côté après un téléchargement (consultez la section « [Récupérer le checksum d'un objet](#récupérer-le-checksum-dun-objet) »).
+
+Les valeurs de checksum sont toujours envoyées et renvoyées **encodées en Base64** (les octets bruts de l'empreinte, et non sa représentation hexadécimale).
+
+### Algorithmes pris en charge
+
+OVHcloud Object Storage prend en charge les algorithmes de checksum suivants :
+
+| Algorithme | Valeur API (`ChecksumAlgorithm`) | En-tête de requête et de réponse | Taille de l'empreinte | Famille |
+|---|---|---|---|---|
+| CRC-32 | `CRC32` | `x-amz-checksum-crc32` | 32 bits | CRC |
+| CRC-32C | `CRC32C` | `x-amz-checksum-crc32c` | 32 bits | CRC |
+| CRC-64/NVME | `CRC64NVME` | `x-amz-checksum-crc64nvme` | 64 bits | CRC |
+| SHA-1 | `SHA1` | `x-amz-checksum-sha1` | 160 bits | Hachage cryptographique |
+| SHA-256 | `SHA256` | `x-amz-checksum-sha256` | 256 bits | Hachage cryptographique |
+| SHA-512 | `SHA512` | `x-amz-checksum-sha512` | 512 bits | Hachage cryptographique |
+| MD5 | `MD5` | `x-amz-checksum-md5` | 128 bits | Hachage cryptographique |
+| XXHash64 | `XXHASH64` | `x-amz-checksum-xxhash64` | 64 bits | Hachage non cryptographique |
+| XXHash3 | `XXHASH3` | `x-amz-checksum-xxhash3` | 64 bits | Hachage non cryptographique |
+| XXHash128 | `XXHASH128` | `x-amz-checksum-xxhash128` | 128 bits | Hachage non cryptographique |
+
+:::info
+L'en-tête `x-amz-checksum-md5` est différent de l'en-tête `Content-MD5`. `Content-MD5` protège uniquement la requête pendant le transfert et n'est pas stocké comme checksum de l'objet. `x-amz-checksum-md5` est stocké avec l'objet et peut être récupéré plus tard, comme tout autre algorithme du tableau ci-dessus.
+
+:::
+
+### Choisir un algorithme
+
+Tous les algorithmes détectent les corruptions accidentelles (erreurs réseau, matériel défaillant, fichiers tronqués). Ils diffèrent par leur rapidité et par leur résistance à une altération volontaire :
+
+| Votre besoin | Algorithmes recommandés |
+|---|---|
+| Contrôles d'intégrité rapides sur de gros volumes, y compris les gros uploads multipart | `CRC64NVME`, `CRC32C`, `CRC32` |
+| Hachage rapide dans des pipelines de données qui utilisent déjà XXHash | `XXHASH3`, `XXHASH64`, `XXHASH128` |
+| Preuve cryptographique que le contenu n'a pas été modifié, ou exigence de conformité | `SHA256`, `SHA512` |
+| Compatibilité avec des outils ou inventaires existants basés sur MD5 ou SHA-1 | `MD5`, `SHA1` |
+
+Si vous n'avez pas de contrainte particulière, utilisez `CRC64NVME` : il est rapide et appartient à la famille CRC, la seule qui permet d'obtenir un checksum unique de l'objet entier pour les uploads multipart (consultez la section « [Types de checksum](#types-de-checksum) »).
+
+:::warning
+MD5 et SHA-1 ne sont plus considérés comme sûrs face aux collisions volontaires. Utilisez-les uniquement pour la compatibilité, et non pour prouver qu'un objet n'a pas été altéré.
+
+:::
+
+### Types de checksum
+
+Le checksum d'un objet est de l'un des deux types suivants, renvoyé dans le champ `ChecksumType` :
+
+- **`FULL_OBJECT`** : le checksum est calculé sur l'intégralité du contenu de l'objet. Vous pouvez le comparer directement à un checksum du fichier complet calculé localement. Les objets envoyés en une seule requête (`PutObject`) ont toujours ce type.
+- **`COMPOSITE`** : utilisé uniquement pour les uploads multipart. Chaque partie a son propre checksum, et le checksum de l'objet est un checksum des checksums des parties. Sa valeur se termine par `-<nombre_de_parties>` (par exemple `...Fk2Q=-3`). Vous ne pouvez pas le comparer à un checksum du fichier entier : pour vérifier l'objet, comparez plutôt chaque partie.
+
+Pour un upload multipart, vous choisissez le type lors de la création de l'upload. Tous les algorithmes ne prennent pas en charge les deux types :
+
+| Algorithme | `FULL_OBJECT` | `COMPOSITE` |
+|---|---|---|
+| `CRC64NVME` | Oui | Non |
+| `CRC32`, `CRC32C` | Oui | Oui |
+| `SHA1`, `SHA256`, `SHA512`, `MD5`, `XXHASH64`, `XXHASH3`, `XXHASH128` | Non | Oui |
+
+### Envoyer un objet avec un checksum
+
+Choisissez l'algorithme lors de l'envoi de l'objet. Votre client calcule le checksum et l'envoie avec les données :
+
+```sh
+aws s3api put-object \
+  --bucket <bucket_name> \
+  --key <object_key> \
+  --body <local_file> \
+  --checksum-algorithm SHA256
+```
+
+Si l'upload réussit, la réponse contient le checksum stocké avec l'objet. Si les données reçues ne correspondent pas au checksum, l'upload est rejeté (consultez la section « [Erreurs](#erreurs) »).
+
+Vous pouvez également calculer le checksum vous-même avant l'upload et envoyer sa valeur encodée en Base64 dans l'en-tête `x-amz-checksum-<algorithme>` au lieu de laisser votre client le calculer. La commande de haut niveau `aws s3 cp` accepte la même option `--checksum-algorithm`.
+
+:::info
+**Comportement par défaut des clients récents.** Les versions récentes de l'AWS CLI et des SDK AWS calculent automatiquement un checksum CRC pour chaque upload, même si vous ne précisez aucun algorithme. Pour choisir l'algorithme, utilisez `--checksum-algorithm` (CLI) ou `ChecksumAlgorithm` (SDK). Pour n'envoyer un checksum que lorsque l'opération l'exige, définissez `request_checksum_calculation = when_required` dans votre fichier de configuration AWS, ou la variable d'environnement `AWS_REQUEST_CHECKSUM_CALCULATION=when_required`.
+
+Les algorithmes `SHA512`, `MD5`, `XXHASH64`, `XXHASH3` et `XXHASH128` ont été ajoutés récemment à l'API S3. Si votre CLI ou votre SDK ne les accepte pas, mettez-le à jour vers sa dernière version.
+
+:::
+
+### Envoyer un objet volumineux avec un upload multipart
+
+Un upload multipart envoie un objet volumineux en plusieurs parties. Les checksums fonctionnent comme suit :
+
+- **À la création de l'upload** (`CreateMultipartUpload`), vous choisissez l'algorithme et le type de checksum (`FULL_OBJECT` ou `COMPOSITE`). L'algorithme ne peut être ni ajouté ni modifié par la suite.
+- **Pour chaque partie** (`UploadPart`), votre client envoie un checksum calculé avec le même algorithme. Object Storage le vérifie à la réception et rejette la partie s'il ne correspond pas.
+- **À la finalisation de l'upload** (`CompleteMultipartUpload`), vous listez chaque partie avec son checksum. Object Storage calcule alors le checksum de l'objet :
+  - avec le type `FULL_OBJECT`, un checksum de l'objet entier, que vous pouvez comparer directement à un checksum du fichier local complet ;
+  - avec le type `COMPOSITE`, un checksum des checksums des parties, se terminant par `-<nombre_de_parties>`. Pour vérifier l'objet, comparez le checksum de chaque partie.
+
+:::info
+`SHA512`, `MD5`, `XXHASH64`, `XXHASH3` et `XXHASH128` ne prennent en charge que le type `COMPOSITE` pour les uploads multipart, et doivent être définis à la création de l'upload.
+
+:::
+
+Les outils de haut niveau comme `aws s3 cp` découpent les fichiers volumineux en parties et gèrent ces étapes pour vous : il vous suffit de choisir l'algorithme avec `--checksum-algorithm`.
+
+### Récupérer le checksum d'un objet
+
+Les checksums ne sont pas renvoyés par défaut. Demandez-les en activant le mode checksum :
+
+```sh
+aws s3api head-object \
+  --bucket <bucket_name> \
+  --key <object_key> \
+  --checksum-mode ENABLED
+```
+
+La réponse contient la valeur du checksum, dans un champ nommé d'après l'algorithme (par exemple `ChecksumSHA256`), et son type dans le champ `ChecksumType`. Pour un objet multipart, vous pouvez également récupérer le checksum d'une seule partie en précisant son numéro avec l'option `--part-number`.
+
+Vous pouvez aussi récupérer les checksums avec `GetObjectAttributes`, qui liste le checksum de chaque partie pour les objets avec un checksum `COMPOSITE`. Pour plus de détails, consultez notre guide sur la [récupération des métadonnées d'un objet avec GetObjectAttributes](/guides/storage-and-backup/object-storage/s3-get-object-attributes).
+
+Si un objet a été envoyé sans checksum, aucun champ de checksum n'est renvoyé. Il ne s'agit pas d'une erreur.
+
+### Vérifier un objet lors de son téléchargement
+
+Lorsque vous téléchargez un objet avec le mode checksum activé, l'AWS CLI et les SDK comparent le checksum stocké avec l'objet à un checksum des données reçues, et font échouer le téléchargement si les deux valeurs diffèrent :
+
+```sh
+aws s3api get-object \
+  --bucket <bucket_name> \
+  --key <object_key> \
+  --checksum-mode ENABLED \
+  <local_file>
+```
+
+Pour vérifier un fichier téléchargé avec un autre outil, calculez son checksum localement avec l'algorithme stocké avec l'objet, encodez l'empreinte brute en Base64 (et non sa représentation hexadécimale) et comparez le résultat à la valeur renvoyée par `HeadObject` (consultez la section « [Récupérer le checksum d'un objet](#récupérer-le-checksum-dun-objet) »).
+
+:::info
+La validation automatique au téléchargement ne s'applique qu'aux checksums `FULL_OBJECT`. Pour un objet avec un checksum `COMPOSITE`, comparez plutôt le checksum de chaque partie.
+
+:::
+
+### Erreurs
+
+| Code HTTP | Code d'erreur | Cause |
+|---|---|---|
+| `400 Bad Request` | `BadDigest` | Le checksum envoyé ne correspond pas aux données reçues. Rien n'est écrit : envoyez à nouveau les données. |
+| `400 Bad Request` | `InvalidRequest` | L'algorithme ne prend pas en charge le type de checksum demandé (par exemple `SHA256` avec `FULL_OBJECT`), ou une partie a été envoyée avec un algorithme différent de celui défini dans `CreateMultipartUpload`. |
+| `400 Bad Request` | `InvalidArgument` | La valeur du checksum n'est pas une valeur Base64 valide de la taille attendue pour l'algorithme. |
+
+## Aller plus loin
+
+[Récupérer les métadonnées d'un objet avec GetObjectAttributes](/guides/storage-and-backup/object-storage/s3-get-object-attributes)
+
+[Optimiser l'envoi de vos fichiers vers Object Storage](/guides/storage-and-backup/object-storage/s3-optimise-the-sending-of-your-files)
+
+[Compatibilité API S3](/guides/storage-and-backup/object-storage/s3-s3-compliancy)
+
+[[fragment:professional-services]]
+
+Échangez avec notre [communauté d'utilisateurs](/links/community).
+
+[[fragment:s3-trademark]]
