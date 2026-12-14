@@ -9,6 +9,7 @@
  *     1. Public assets deduplication (moves <locale>/public to dist/public)
  *     1.5. Images deduplication (symlinks dist/{locale}/images -> ../images)
  *     2. Root redirect creation (/ -> /<default locale>/: /fr/ EU, /en/ US)
+ *     2.5. Trailing-slash script injected into each <locale>/404.html
  *     3. Per-locale sitemaps with hreflang + sitemap index
  *     4. robots.txt + sitemap-help.xml placement
  *     5. FlexSearch cleanup
@@ -36,6 +37,7 @@ import { Worker } from 'node:worker_threads';
 import { contentSubdir, htmlLangFor, regionConfig } from '../config/regions';
 import { locales } from '../config/shared';
 import { parseIndexMd } from '../config/sidebar/parser';
+import { injectTrailingSlashScript } from '../config/trailing-slash-script';
 import { generateLlms } from './lib/llms';
 import type { SidebarNode } from './lib/llms/model';
 import { checkMermaidBundle } from './mermaid/check-bundle';
@@ -319,6 +321,29 @@ async function combineMultiLocale(): Promise<void> {
   } else {
     fs.writeFileSync(redirectMapDst, `/ /${rootLocale}/;\n`);
     console.log('   ✓ Created default dist/301.map');
+  }
+  console.log(`   ⏱ Completed in ${Date.now() - sectionStart}ms`);
+
+  // ------------------------------------------------------------------
+  // 2.5 TRAILING-SLASH SCRIPT IN THE 404 PAGES
+  // ------------------------------------------------------------------
+  // The static server answers `/<locale>/…/foo/` with the locale's 404.html,
+  // the only page that needs the script replace()ing to `/foo`
+  // (config/trailing-slash-script.ts).
+  console.log('\n2.5️⃣ Injecting the trailing-slash script into 404 pages...');
+  sectionStart = Date.now();
+
+  for (const locale of builtLocales) {
+    const notFoundPage = path.join(DIST_DIR, locale, '404.html');
+    if (!fs.existsSync(notFoundPage)) {
+      console.warn(`   ⚠ ${locale}/404.html not found, skipped`);
+      continue;
+    }
+    fs.writeFileSync(
+      notFoundPage,
+      injectTrailingSlashScript(fs.readFileSync(notFoundPage, 'utf8')),
+    );
+    console.log(`   ✓ ${locale}/404.html`);
   }
   console.log(`   ⏱ Completed in ${Date.now() - sectionStart}ms`);
 

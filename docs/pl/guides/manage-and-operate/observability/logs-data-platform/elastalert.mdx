@@ -1,1 +1,242 @@
-../../../../../en/guides/manage-and-operate/observability/logs-data-platform/elastalert.mdx
+---
+title: Alerty - Korzystanie z ElastAlert 2 z Logs Data Platform
+description: Wdróż w kilka minut jeden z najbardziej kompletnych systemów alertów.
+lastUpdated: 2026-11-18
+---
+
+## Wprowadzenie
+
+[ElastAlert 2](https://github.com/jertel/elastalert2) to framework do obsługi alertów, pierwotnie zaprojektowany przez firmę Yelp. Potrafi wykrywać anomalie, gwałtowne wzrosty lub inne interesujące wzorce. Jest gotowy do użycia w środowisku produkcyjnym i stanowi dobrze znany standard alertowania w ekosystemie Elasticsearch/OpenSearch. Jego motto brzmi: "If you can see it in your dashboards, ElastAlert 2 can alert on it." (Jeśli widzisz to na swoich dashboardach, ElastAlert 2 może wysłać alert). Z tego przewodnika dowiesz się, jak wdrożyć ten komponent w Logs Data Platform dzięki jego zgodności z OpenSearch za pośrednictwem [aliasów](/guides/manage-and-operate/observability/logs-data-platform/opensearch-dashboards) i [indeksów](/guides/manage-and-operate/observability/logs-data-platform/ldp-index). Logs Data Platform pozwala również hostować metaindeksy ElastAlert w Logs Data Platform.
+
+## Wymagania początkowe
+
+Aby wykonać ten samouczek, musisz spełniać co najmniej następujące warunki:
+
+- [Aktywowane konto Logs Data Platform.](/links/manage-operate/logs-data-platform-order)
+- Maszyna, na której wdrożysz ElastAlert.
+- Dane w aliasie lub indeksie.
+
+[[cpnav:logs-data-platform-console]]
+
+## Przygotowanie
+
+Aby wdrożyć ElastAlert, musisz mieć dane, dla których możesz otrzymywać alerty. Jeśli masz tylko strumień Graylog, możesz użyć aliasów, aby włączyć API OpenSearch dla danych strumienia. Oto jak to zrobić:
+
+1. W konsoli OVHcloud otwórz sekcję **Observability**, przejdź do strony **Zarządzanie logami**, wybierz usługę Logs Data Platform z listy **Usługa**, a następnie kliknij zakładkę <code className="action">Aliasy OpenSearch</code> i przycisk <code className="action">Dodaj alias</code>.
+2. Wprowadź sufiks aliasu (platforma dodaje do niego prefiks) i zdefiniuj opis.
+3. Zapisz wpis, klikając przycisk <code className="action">Dodaj</code>.
+4. Po utworzeniu aliasu użyj przycisku `⋮` po prawej stronie aliasu i wybierz opcję <code className="action">Przypisz zawartość</code>.
+5. W zakładce **strumienie danych** kliknij każdy strumień danych, który chcesz powiązać z aliasem, a następnie kliknij <code className="action">Potwierdź</code>. Alias grupuje albo strumienie danych, albo indeksy OpenSearch, nigdy jedne i drugie jednocześnie.
+6. Alias jest gotowy do użycia.
+
+<img className="thumbnail" alt="Okno przypisywania zawartości z zakładkami strumieni danych i indeksów OpenSearch oraz listami dostępnych i przypisanych elementów" src="/images/manage-and-operate/observability/logs-data-platform/alerting-elastalert/console/os-attach-content.png" loading="lazy" />
+
+Jeśli masz tylko [indeksy](/guides/manage-and-operate/observability/logs-data-platform/index-as-a-service), możesz użyć ich bezpośrednio w konfiguracji ElastAlert.
+
+## W praktyce
+
+Konfiguracja ElastAlert składa się z trzech etapów:
+
+- Instalacja ElastAlert i jego indeksów metadanych.
+- Konfiguracja głównego pliku konfiguracyjnego.
+- Konfiguracja reguł alertów.
+
+### Instalacja
+
+ElastAlert można zainstalować na różne sposoby, opisane w jego [dokumentacji](https://elastalert2.readthedocs.io/en/latest/elastalert.html#running-elastalert). Możesz użyć obrazu Docker lub zainstalować pakiety Python 3. Upewnij się, że Twoja wersja Pythona jest zgodna z ElastAlert. Sprawdź w dokumentacji, która wersja Pythona jest obsługiwana. Przed rozpoczęciem instalacji upewnij się również, że spełniasz wszystkie [wymagania](https://elastalert2.readthedocs.io/en/latest/running_elastalert.html#requirements).
+
+Możesz zainstalować najnowszą wydaną wersję ElastAlert 2 za pomocą pip:
+
+```bash
+$ pip install elastalert2
+```
+
+lub najpierw sklonować repozytorium ElastAlert2, aby uzyskać najnowsze zmiany:
+
+```bash
+$ git clone https://github.com/jertel/elastalert2.git
+```
+
+A następnie zainstalować moduł:
+
+```bash
+$ pip install "setuptools>=11.3"
+$ python setup.py install
+```
+
+Jeśli pojawi się błąd dotyczący brakujących pakietów, zainstaluj je ręcznie. Na przykład:
+
+```bash
+$ pip install setuptools_rust
+```
+
+Kolejnym krokiem jest skonfigurowanie metaindeksów ElastAlert za pomocą dostarczonego narzędzia **elastalert-create-index**.
+Do działania ElastAlert potrzebuje **5** indeksów:
+
+- Indeks **generic** zawierający wszystkie aktywne alerty.
+- Indeks **status** zawierający zapytania uruchamiane w celu wyzwolenia alertów.
+- Indeks **error** ze wszystkimi napotkanymi błędami.
+- Indeks **silence** wskazujący, czy powtarzający się alert ma zostać wyzwolony, czy wyciszony.
+- Indeks **past** ze wszystkimi wyzwolonymi i zamkniętymi alertami.
+
+Poniższe polecenie utworzy indeksy w Logs Data Platform bezpośrednio przez API OpenSearch.
+
+```bash
+$ elastalert-create-index --host <ldp-cluster>.logs.ovh.com --port 9200 --username `<username>` --password <password> --ssl --index <username>-i-`<suffix>`
+```
+
+Zwróć uwagę na następujące kwestie:
+
+- `<ldp-cluster>` musi być klastrem przypisanym do Ciebie (w konsoli OVHcloud jest on wyświetlany jako **Punkt końcowy** w sekcji **Informacje o połączeniu** każdego z Twoich strumieni danych).
+- `<username>` to nazwa użytkownika używana do łączenia się z API lub z interfejsami Logs Data Platform (Graylog lub OpenSearch Dashboards).
+- `<password>` to powiązane z nią hasło. Zamiast pary nazwa użytkownika/hasło możesz używać [tokenów](/guides/manage-and-operate/observability/logs-data-platform/tokens) jako danych uwierzytelniających.
+- Parametr `--index` jest tu najważniejszy, ponieważ **musisz** przestrzegać konwencji nazewnictwa indeksów Logs Data Platform. Użyj przedstawionej formy `<username>-i-` jako nazwy bazowej metaindeksów. `<suffix>` może składać się z dowolnych znaków alfanumerycznych.
+
+Polecenie zada Ci kilka pytań:
+
+```bash
+Verify TLS certificates? t/f: t
+Enter optional OpenSearch URL prefix (prepends a string to the URL of every request):
+Name of existing index to copy? (Default None)
+Reading Elastic 8 index mappings:
+Reading index mapping 'es_mappings/8/silence.json'
+Reading index mapping 'es_mappings/8/elastalert_status.json'
+Reading index mapping 'es_mappings/8/elastalert.json'
+Reading index mapping 'es_mappings/8/past_elastalert.json'
+Reading index mapping 'es_mappings/8/elastalert_error.json'
+New index logs-**-*****-i-***** created
+Done!
+```
+
+Następnie utworzy 5 indeksów i zastosuje do nich mapowanie. Potem wystarczy utworzyć plik konfiguracyjny ElastAlert i kilka reguł.
+
+### Plik konfiguracyjny ElastAlert
+
+Zanim przejdziesz dalej, utwórz katalog konfiguracyjny (na przykład /opt/elastalert/) i katalog reguł (na przykład /opt/elastalert/rules). Katalog reguł zostanie użyty w poniższej konfiguracji.
+Oto przykładowy plik **config.yml**, którego możesz użyć w swoim katalogu konfiguracyjnym:
+
+```yaml
+rules_folder: /opt/elastalert/rules
+run_every:
+  minutes: 5
+buffer_time:
+  hours: 6
+es_host: <ldp-cluster>.logs.ovh.com
+es_port: 9200
+use_ssl: True
+verify_certs: True
+es_username: `<username>`
+es_password: <password>
+writeback_index: `<username>`-i-`<suffix>`
+alert_time_limit:
+  days: 2
+```
+
+Wszystkie dostępne opcje znajdziesz [tutaj](https://elastalert2.readthedocs.io/en/latest/running_elastalert.html#downloading-and-configuring).
+
+- **rules_folder** to katalog, z którego ElastAlert wczytuje pliki konfiguracyjne reguł. Próbuje wczytać każdy plik .yaml w tym katalogu. Bez żadnej prawidłowej reguły w tym katalogu ElastAlert nie uruchomi się.
+- **run_every** określa, jak często ElastAlert wysyła zapytania do OpenSearch.
+- **buffer_time** to rozmiar okna zapytania, liczony wstecz od momentu uruchomienia każdego zapytania.
+- **es_host** to adres klastra OpenSearch, w którym ElastAlert przechowuje dane o swoim stanie, uruchomionych zapytaniach, alertach i błędach. Każda reguła może również wysyłać zapytania do innego hosta OpenSearch.
+- **es_port** to port odpowiadający es\_host.
+- **use_ssl**: określa, czy łączyć się z es\_host przy użyciu TLS. TLS jest obowiązkowy na naszej platformie.
+- **verify_certs** określa, czy weryfikować certyfikaty TLS. Nasza platforma używa certyfikatów uznawanych przez większość systemów operacyjnych i przeglądarek.
+- **es_username** to nazwa użytkownika używana do łączenia się z API OpenSearch.
+- **es_password** to hasło używane do łączenia się z API OpenSearch. Pamiętaj, że zamiast tych danych uwierzytelniających możesz używać tokenów.
+- **writeback_index** to nazwa indeksu, w którym ElastAlert przechowuje dane. Użyj tej samej nazwy, której użyłeś do skonfigurowania indeksów za pomocą `elastalert-create-index`.
+- **alert_time_limit** to okno ponawiania dla alertów, których nie udało się wysłać.
+
+### Konfiguracja reguł
+
+W tym przykładzie utworzymy regułę [frequency.yml](https://elastalert2.readthedocs.io/en/latest/ruletypes.html#frequency), która wyśle e-mail, jeśli pole **user** o wartości **Oles** pojawi się więcej niż **3** razy w czasie krótszym niż **4 godziny**, i użyje loggera debugowania **debug**.
+
+```yaml
+name: Example frequency rule
+
+# (Wymagane)
+# Typ alertu.
+# typ reguły frequency wysyła alert, gdy w przedziale czasu timeframe wystąpi num_events zdarzeń
+type: frequency
+
+# (Wymagane)
+# Indeks do przeszukania, obsługiwane symbole wieloznaczne
+index:  <index-or-alias-to-check>
+
+# (Wymagane, specyficzne dla frequency)
+# Alert, gdy w przedziale czasu wystąpi tyle dokumentów pasujących do zapytania
+num_events: 3
+
+# (Wymagane, specyficzne dla frequency)
+# num_events muszą wystąpić w tym przedziale czasu, aby wyzwolić alert
+timeframe:
+  hours: 4
+
+timestamp_field: timestamp
+timestamp_type: custom
+timestamp_format: '%Y-%m-%d %H:%M:%S.%f'
+timestamp_format_expr:  'ts[:23]'
+timestamp_to_datetime_format_expr: 'ts[:23]'
+
+# (Wymagane)
+# Lista filtrów OpenSearch używanych do wyszukiwania zdarzeń
+# Filtry są łączone operatorem AND i zagnieżdżane w zapytaniu filtrowanym
+# Więcej informacji: https://docs.opensearch.org/latest/opensearch/query-dsl/index/
+filter:
+- term:
+    user: "Oles"
+
+# (Wymagane)
+# Alert jest używany po znalezieniu dopasowania
+alert:
+- "debug"
+
+```
+
+Nie będziemy szczegółowo omawiać wszystkich parametrów, ponieważ większość z nich nie wymaga wyjaśnień. Zwróć jednak uwagę na parametr **index**. Ten indeks lub alias zawiera logi lub dokumenty, dla których chcesz otrzymywać alerty.
+
+Ważne jest również dostosowanie parametrów znacznika czasu do znacznika czasu Twoich logów lub dokumentów. W tym przykładzie ustawiamy niestandardowy (**custom**) znacznik czasu w polu **timestamp_field** `timestamp` w formacie używanym w potoku logów `%Y-%m-%d %H:%M:%S.%f`. Ponieważ ten format może zawierać więcej niż 3 dodatkowe cyfry, musimy je obciąć za pomocą opcji **timestamp_format_expr**. Pamiętaj, że Elastalert nie obsługuje nanosekund, dlatego opcja **timestamp_to_datetime_format_expr** obcina ciąg znacznika czasu do 23 znaków, aby można go było przetworzyć.
+
+## Uruchomienie ElastAlert
+
+Aby uruchomić ElastAlert, użyj następującego polecenia:
+
+```bash
+$ elastalert --config config.yml --debug
+```
+
+config.yml to opisany wcześniej główny plik konfiguracyjny. Opcja **--debug** pozwala upewnić się, że wszystko działa prawidłowo. Możesz ją wyłączyć w środowisku produkcyjnym, gdy ElastAlert jest w pełni skonfigurowany.
+
+Aby przetestować alert, możesz użyć następującego polecenia curl, które wysyła logi do naszego [punktu końcowego OpenSearch](/guides/manage-and-operate/observability/logs-data-platform/ldp-index):
+
+```bash
+$ curl -H 'Content-Type: application/json' -u '`<username>`:<password>' -XPOST https://<ldp-cluster>.logs.ovh.com:9200/ldp-logs/_doc -d '{ "X-OVH-TOKEN" : "<stream-token>" , "test_field" : "OVHcloud" , "user": "Oles", "short_message" : "Hello OpenSearch input", "host" : "OVHcloud_elastalert" }'
+```
+
+Jeśli wyślesz to zdarzenie więcej niż 3 razy, proces elastalert wyświetli wyzwolony alert.
+
+
+```bash
+user01@test:~/rules$ elastalert --config config.yml --debug
+INFO:elastalert:Note: In debug mode, alerts will be logged to console but NOT actually sent.
+To send them but remain verbose, use --verbose instead.
+INFO:elastalert:Note: In debug mode, alerts will be logged to console but NOT actually sent.
+To send them but remain verbose, use --verbose instead.
+INFO:elastalert:1 rules loaded
+INFO:elastalert:Starting up
+INFO:elastalert:Disabled rules are: []
+INFO:elastalert:Sleeping for 299.999899 seconds
+INFO:elastalert:Queried rule Example frequency rule from 2024-08-06 04:03 EDT to 2024-08-06 10:03 EDT: 16 / 16 hits
+INFO:elastalert:Skipping writing to ES: {'exponent': 0, 'rule_name': 'Example frequency rule', '@timestamp': '2024-08-06T14:03:25.155726Z', 'until': '2024-08-06T14:04:25.155713Z'}
+INFO:elastalert:Alert for Example frequency rule at 2024-08-06T13:46:26.335Z:
+INFO:elastalert:Example frequency rule
+```
+
+
+ElastAlert oferuje wiele integracji do wysyłania alertów, w tym e-mail, JIRA, OpsGenie, SNS, HipChat, Slack, MS Teams, PagerDuty, Zabbix, polecenia niestandardowe i [wiele innych](https://elastalert2.readthedocs.io/en/latest/ruletypes.html#alerts).
+
+## Sprawdź również
+
+- Pierwsze kroki: [Szybki start](/guides/manage-and-operate/observability/logs-data-platform/getting-started-quick-start)
+- Dokumentacja: [Przewodniki](/guides/manage-and-operate/observability/logs-data-platform/landing-page-logs-data-platform)
+- Utwórz konto: [Wypróbuj!](/links/manage-operate/ldp)
+- Dołącz do [grona naszych użytkowników](/links/community).

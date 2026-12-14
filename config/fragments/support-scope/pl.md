@@ -15,7 +15,7 @@ Aby uzyskać odpowiednią pomoc w przypadku problemów, postępuj zgodnie z poni
 
 - **Szukasz spersonalizowanej porady lub chcesz omówić temat, który nie został szczegółowo opisany w naszej dokumentacji?**<br />
   Dołącz do [społeczności OVHcloud](/links/community), aby wyszukać swój temat i skontaktować się z innymi użytkownikami.
-- **Musisz zgłosić incydent dotyczący Twojej usługi OVHcloud lub masz trudności w panelu klienta OVHcloud?**<br />
+- **Musisz zgłosić incydent dotyczący Twojej usługi OVHcloud lub masz trudności w konsoli OVHcloud?**<br />
   Utwórz zgłoszenie do wsparcia w naszym [centrum pomocy](/links/support-contact).
 - **Potrzebujesz profesjonalnej pomocy przy swoim projekcie lub wsparcia w zadaniach wykraczających poza zakres naszego wsparcia?**<br />
   Odwiedź nasz [portal partnerów](/links/partner), aby znaleźć ekspertów znających rozwiązania OVHcloud.

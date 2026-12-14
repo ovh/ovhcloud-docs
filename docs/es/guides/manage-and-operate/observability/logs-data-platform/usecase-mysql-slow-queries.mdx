@@ -1,1 +1,194 @@
-../../../../../en/guides/manage-and-operate/observability/logs-data-platform/usecase-mysql-slow-queries.mdx
+---
+title: Monitorizar las consultas lentas de MySQL con Logs Data Platform
+description: ¡Mantenga su base de datos MySQL a alta velocidad con Logs Data Platform!
+lastUpdated: 2024-08-07
+---
+
+## Objetivo
+
+MySQL es una de las opciones más populares en materia de software de bases de datos. Dispone de numerosas funcionalidades y puede responder a consultas complejas con un rendimiento excelente. Sin embargo, con el tiempo, su base de datos crece, su complejidad aumenta y el rendimiento disminuye de forma natural. Existen numerosos trucos para mejorar la velocidad de sus consultas, pero para solucionarlo, primero debe saber qué consultas son lentas.
+
+Esta guía le ayuda a monitorizar sus consultas más lentas y a enviarlas a Logs Data Platform para un análisis más detallado.
+
+## Requisitos
+
+Previamente, debe leer estas tres guías:
+
+- [Primeros pasos con Logs Data Platform.](/guides/manage-and-operate/observability/logs-data-platform/getting-started-quick-start)
+- [¿Cómo configurar un input de Logstash?](/guides/manage-and-operate/observability/logs-data-platform/logstash-input)
+- [Utilizar Filebeat con Logs Data Platform.](/guides/manage-and-operate/observability/logs-data-platform/filebeat-logs)
+
+## Procedimiento
+
+### Configurar los logs de consultas lentas de MySQL
+Para enviar sus logs a Logs Data Platform, primero debe activar los logs de consultas lentas en su configuración de MySQL.
+
+Le recomendamos consultar la [documentación oficial de MySQL](http://dev.mysql.com/doc/) correspondiente a su versión de MySQL. Por ejemplo, esta es una configuración que funciona en MySQL 5.6:
+
+```ini
+# Aquí puede ver las consultas cuya duración es especialmente larga
+slow_query_log = 1
+slow_query_log_file = /var/log/mysql/slow-queries.log
+long_query_time = 0.5
+```
+
+Si añade estas líneas a su archivo de configuración de MySQL y lo reinicia, MySQL registrará en el archivo */var/log/mysql/slow-queries.log* cualquier consulta que tarde más de 0,5 segundos en ejecutarse.
+
+Este es un ejemplo de las líneas generadas por el log de consultas lentas:
+
+```sql
+ # Time: 161223 16:43:49
+ # User@Host: guest[guest] @ localhost []  Id:     2
+ # Query_time: 0.734103  Lock_time: 0.000161 Rows_sent: 72761  Rows_examined: 518199
+ SET timestamp=1482507829;
+ select * from salaries left join employees on salaries.emp_no = employees.emp_no where employees.first_name Like '%ba%' ORDER BY salaries.salary ASC, employees.last_name ASC;
+ # Time: 161223 16:43:52
+ # User@Host: guest[guest] @ localhost []  Id:     2
+ # Query_time: 0.628527  Lock_time: 0.000216 Rows_sent: 72750  Rows_examined: 518199
+ SET timestamp=1482507832;
+ select * from salaries left join employees on salaries.emp_no = employees.emp_no where employees.first_name Like '%yo%' ORDER BY salaries.salary ASC, employees.last_name ASC;
+ # Time: 161223 16:51:08
+ # User@Host: guest[guest] @ localhost []  Id:     2
+ # Query_time: 0.649018  Lock_time: 0.000223 Rows_sent: 72963  Rows_examined: 518199
+ SET timestamp=1482508268;
+ select * from salaries left join employees on salaries.emp_no = employees.emp_no where employees.first_name Like '%er%' ORDER BY salaries.salary ASC, employees.last_name ASC;
+ # Time: 161223 16:51:11
+ # User@Host: guest[guest] @ localhost []  Id:     2
+ # Query_time: 0.609382  Lock_time: 0.000199 Rows_sent: 77524  Rows_examined: 518199
+ SET timestamp=1482508271;
+ select * from salaries left join employees on salaries.emp_no = employees.emp_no where employees.first_name Like '%de%' ORDER BY salaries.salary ASC, employees.last_name ASC;
+```
+
+Los logs de consultas lentas son logs multilínea que proporcionan la siguiente información:
+
+- La hora de creación del log.
+- El usuario, el host y el Id del hilo asociados a la consulta.
+- El tiempo de ejecución de la consulta, con la duración del bloqueo de la tabla, así como el número de filas enviadas y examinadas.
+- El timestamp de la propia consulta.
+- La propia consulta.
+
+### Configurar Filebeat en su sistema
+
+Nuestro método preferido para enviar los logs de consultas lentas de MySQL consiste en enviar los logs directamente a Logs Data Platform mediante [Filebeat](https://www.elastic.co/es/downloads/beats/filebeat-oss).
+Tratamos Filebeat en detalle en [otro tutorial](/guides/manage-and-operate/observability/logs-data-platform/filebeat-logs). Este es un archivo de configuración **filebeat.yml** mínimo.
+
+```yaml
+#=========================== Filebeat inputs =============================
+
+filebeat.inputs:
+
+# Each - is an input. Most options can be set at the input level, so
+# you can use different inputs for various configurations.
+# Below are the input specific configurations.
+
+- type: log
+
+  # Change to true to enable this input configuration.
+  enabled: false
+
+  # Paths that should be crawled and fetched. Glob based paths.
+  paths:
+    - /var/log/*.log
+
+#============================= Filebeat modules ===============================
+
+filebeat.config.modules:
+  # Glob pattern for configuration loading
+  path: ${path.config}/modules.d/*.yml
+
+  # Set to true to enable config reloading
+  reload.enabled: false
+
+#================================ General =====================================
+
+# Optional fields that you can specify to add additional information to the
+# output.
+fields_under_root: true
+fields:
+  X-OVH-TOKEN: '<X-OVH-TOKEN-VALUE>'
+
+
+#----------------------------- Logstash output --------------------------------
+output.logstash:
+  # Boolean flag to enable or disable the output module.
+  enabled: true
+
+  # The Logstash hosts
+  hosts: ["<your_cluster>.logs.ovh.com:5044"]
+
+  # Enable SSL support. SSL is automatically enabled if any SSL setting is set.
+  ssl.enabled: true
+
+```
+
+No olvide sustituir **`<X-OVH-TOKEN-VALUE>`** por el valor del token de escritura de su flujo de logs.
+
+Active el soporte de MySQL de filebeat con el siguiente comando:
+
+```bash
+$ ldp@ubuntu:~$ sudo filebeat modules enable mysql
+```
+
+Esto genera un nuevo archivo de módulo: **/etc/filebeat/modules.d/mysql.yml**. Modifíquelo para incluir todas las rutas de sus archivos de errores/consultas lentas de MySQL:
+
+```yaml
+- module: mysql
+  # Error logs
+  error:
+    enabled: true
+
+    # Set custom paths for the log files. If left empty,
+    # Filebeat will choose the paths depending on your OS.
+    var.paths: ["/var/log/mysqld.log"]
+
+  # Slow logs
+  slowlog:
+    enabled: true
+
+    # Set custom paths for the log files. If left empty,
+    # Filebeat will choose the paths depending on your OS.
+    var.paths: ["/var/log/mysql-slow.log"]
+```
+
+Inicie Filebeat:
+
+Utilice:
+
+```bash
+$ ldp@ubuntu:~$ sudo systemctl restart filebeat.service
+```
+
+o
+
+```bash
+$ ldp@ubuntu:~$ sudo /etc/init.d/filebeat restart
+```
+
+según su distribución.
+
+Pruebe a ejecutar algunas consultas lentas en su base de datos. Para ello, puede utilizar esta [base de datos de ejemplo](https://github.com/datacharmer/test_db) y utilizar consultas join y like. También puede utilizar la consulta Sleep de MySQL:
+
+```
+SELECT SLEEP(2);
+```
+
+### Aprovechar sus resultados en Graylog
+
+Un log completamente analizado tiene este aspecto:
+
+<img className="thumbnail" alt="slow_graylog" src="/images/manage-and-operate/observability/logs-data-platform/usecase-mysql-slow-queries/mysql_slow_graylog.png" loading="lazy" />
+
+- El campo **mysql_slowlog_query_time_sec_num** ya está disponible para un análisis más detallado.
+- Puede monitorizar los campos **mysql_slowlog_user** y **mysql_slowlog_host** que originan las consultas más lentas.
+- Dispone del campo **mysql_slowlog_rows_examined_int**, que indica el número de filas analizadas y devueltas.
+
+Toda esta información puede ayudarle a analizar las consultas más complejas para su base de datos. Sabrá cuándo hacer evolucionar su infraestructura y cuándo su base de datos es demasiado voluminosa para su hardware, o cuándo optimizar sus consultas. Por supuesto, siempre es preferible disponer de un panel atractivo para mostrar sus propios indicadores clave de rendimiento. Una forma de obtener esta información crítica en cuanto llega es utilizar la [funcionalidad de alertas.](/guides/manage-and-operate/observability/logs-data-platform/alerting)
+
+<img className="thumbnail" alt="slow_graylog" src="/images/manage-and-operate/observability/logs-data-platform/usecase-mysql-slow-queries/mysql_slow_dashboard.png" loading="lazy" />
+
+## Más información
+
+- Para empezar: [Primeros pasos](/guides/manage-and-operate/observability/logs-data-platform/getting-started-quick-start)
+- Documentación: [Guías](/guides/manage-and-operate/observability/logs-data-platform/landing-page-logs-data-platform)
+- Crear una cuenta: [¡Pruébelo!](/links/manage-operate/ldp)
+- Hub comunitario: [comunidad de usuarios](/links/community)

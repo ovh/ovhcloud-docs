@@ -1,1 +1,182 @@
-../../../../../en/guides/manage-and-operate/observability/logs-data-platform/apache-logs.mdx
+---
+title: Enviar logs desde un software - Apache
+description: Descubra en tiempo real lo que ocurre en sus sitios web.
+lastUpdated: 2024-07-30
+---
+
+## Objetivo
+
+Los logs de acceso de Apache son muy valiosos. Muestran la actividad de sus visitantes, el tiempo de entrega de las páginas, los códigos de resultado, el agente de usuario que ha accedido a sus sitios web, etc. Logs Data Platform le ayuda a analizar en profundidad esta información clave.
+
+La línea de log de Apache por defecto tiene este aspecto:
+
+```text
+51.255.160.250 - - [23/Jan/2016:19:33:03 +0100] "GET / HTTP/1.1" 200 14211 "-" "Mozilla/5.0 (Windows; U; Windows NT 5.0; en-US; rv:1.7.12) Gecko/20050915 Firefox/1.0.7"
+```
+
+Esta línea ya proporciona mucha información, pero puede resultar difícil extraer datos realmente útiles de logs en texto plano. Es posible que ya sepa que existen muchas formas de exportar sus logs de Apache: logstash, beats, graylog-collector, syslog-ng, rsyslog, el módulo gelf de apache. Pero como todavía queda mucho por explorar en Logs Data Platform, empecemos por algo sencillo.
+
+Esta guía le presenta tres métodos no intrusivos para enviar logs a Logs Data Platform:
+
+- pedir a Apache que envíe las entradas de log directamente a la plataforma.
+- utilizar [syslog-ng](https://www.syslog-ng.com/) para parsear y enviar todos sus logs
+- configurar [filebeat](https://www.elastic.co/es/beats/filebeat) con el módulo apache
+
+## Requisitos
+
+Para seguir esta guía, necesitará:
+
+- El paquete openssl: lo utilizamos para enviar los logs de forma segura.
+- [Haber activado su cuenta de Logs Data Platform.](/links/manage-operate/logs-data-platform-order)
+- [Crear al menos un flujo y obtener su token.](/guides/manage-and-operate/observability/logs-data-platform/getting-started-quick-start)
+
+## Procedimiento
+
+### Utilizar Apache para enviar los logs directamente
+
+:::warning
+El siguiente procedimiento tiene la ventaja de una configuración rápida, pero no se recomienda en absoluto en producción, ya que puede bloquear el proceso de Apache en caso de tráfico elevado.
+En producción, utilice una solución no bloqueante como la segunda solución de esta guía, o esta otra:
+[Enviar logs a Logs Data Platform con Filebeat](/guides/manage-and-operate/observability/logs-data-platform/filebeat-logs)
+:::
+
+
+#### Configuración global de Apache
+
+En primer lugar, configuraremos Apache2 para enviar los logs de todos los Virtual Hosts a un único flujo.
+
+:::warning
+Si tiene una configuración relacionada con los logs en sus virtual hosts, debe eliminarla o ir a la sección siguiente para añadir una configuración específica a un virtual host.
+:::
+
+
+Utilizamos la directiva de formato CustomLog para transformar los logs de Apache al formato LTSV y enviarlos a Logs Data Platform con el token de OVHcloud adecuado. Tenga en cuenta que 3 campos son obligatorios con el formato LTSV: host, message y time (en formato RFC 3339). Consulte los ejemplos a continuación para saber cómo rellenar estos campos. Cree el archivo **/etc/httpd/conf-enabled/ldp.conf** o **/etc/apache2/conf-enabled/ldp.conf** (la ubicación del archivo depende de su distribución y de su versión de Apache) e inserte lo siguiente:
+
+```apache
+ LogFormat "X-OVH-TOKEN:XXXXXXXXXXX\tdomain:%V\thost:%h\tserver:%A\ttime:%{sec}t\tident:%l\tuser:%u\tmethod:%m\tpath:%U%q\tprotocol:%H\tstatus_int:%>s\tsize_int:%b\treferer:%{Referer}i\tagent:%{User-Agent}i\tresponse_time_int:%D\tcookie:%{cookie}i\tset_cookie:%{Set-Cookie}o\tmessage:%h %l %u %t \"%r\" %>s %b\n" combined_ltsv
+ CustomLog "|/usr/bin/openssl s_client -connect <your_cluster>.logs.ovh.com:12201" combined_ltsv
+ ErrorLog syslog:local1
+```
+
+
+Si necesita enviar sus logs a un flujo adicional, deberá repetir este fragmento y cambiar el nombre **combined_ltsv** del LogFormat de su nuevo fragmento por un nombre nuevo.
+Tenga en cuenta que deberá sustituir la dirección y el puerto de `<your_cluster>.logs.ovh.com` por los que se le han asignado (consulte la página **Inicio** para obtenerlos). Asegúrese de que la ruta completa de openssl es correcta para su sistema; de lo contrario, no funcionará. Asegúrese también de que su `X-OVH-TOKEN` está correctamente indicado. Este tutorial solo explica el envío de sus logs de acceso a Logs Data Platform. Para enviar sus logs de error, [debe configurar su plantilla syslog para enviar los logs a Logs Data Platform](/guides/manage-and-operate/observability/logs-data-platform/log-linux). Por último, compruebe que no utiliza ninguna opción CustomLog en su configuración VirtualHost, ya que la configuración VirtualHost tiene prioridad sobre la configuración global.
+
+#### Configuración VirtualHost
+
+Si desea enviar únicamente los logs de un VirtualHost específico, o enviar información específica sobre un VirtualHost, utilice esta configuración para enviar los logs a Logs Data Platform:
+
+```apache
+<VirtualHost *:80>
+   ServerName www.example.com
+   ServerAlias example.com
+   DocumentRoot /var/www/www.example.com
+
+   LogLevel warn
+   ErrorLog /var/log/httpd/www.example.com_error.log
+   CustomLog /var/log/httpd/www.example.com_access.log combined
+   CustomLog "|/usr/bin/openssl s_client -connect `<your_cluster>`.logs.ovh.com:12201" "X-OVH-TOKEN:XXXXXXXXXXXXXX\tdomain:%V\thost:%h\tserver:%A\tident:%l\tuser:%u\ttime:%{sec}t\tmethod:%m\tpath:%U%q\tprotocol:%H\tstatus_int:%>s\tsize_int:%b\treferer:%{Referer}i\tagent:%{User-Agent}i\tresponse_time_int:%D\tcookie:%{cookie}i\tset_cookie:%{Set-Cookie}o\tmessage:%h %l %u %t \"%r\" %>s %b\n"
+   ErrorLog syslog:local1
+</VirtualHost>
+```
+
+Esto es lo que verá en Graylog cuando envíe sus logs. Los logs ya están correctamente parseados y puede lanzar inmediatamente búsquedas específicas sobre ellos:
+
+<img className="thumbnail" alt="Logs de Apache" src="/images/manage-and-operate/observability/logs-data-platform/ingestion-apache/apache-logs.png" loading="lazy" />
+
+### Utilizar una plantilla syslog-ng
+
+Si ya tiene syslog-ng en su host y desea aprovechar sus funcionalidades (rotación de logs, reconexión automática, destinos múltiples), estos son los fragmentos de configuración que le permiten utilizar este software.
+
+#### Configuración de Apache
+
+```apache
+ LogFormat "X-OVH-TOKEN:XXXXXXXXXXX\tdomain:%V\thost:%h\tserver:%A\ttime:%{sec}t\tident:%l\tuser:%u\tmethod:%m\tpath:%U%q\tprotocol:%H\tstatus_int:%>s\tsize_int:%b\treferer:%{Referer}i\tagent:%{User-Agent}i\tresponse_time_int:%D\tcookie:%{cookie}i\tset_cookie:%{Set-Cookie}o\tmessage:%h %l %u %t \"%r\" %>s %b\n" combined_ltsv
+ CustomLog /var/log/httpd/access.log combined_ltsv
+ ErrorLog syslog:local1
+```
+
+La configuración es bastante similar a la utilizada en la primera parte de este documento. El único cambio es la ruta del archivo de log.
+
+#### Configuración de Syslog-ng
+
+```text
+ source s_apache {
+     file("/var/log/httpd/access.log" flags(no-parse));
+ };
+
+ template t_apache_access_log {
+     template("type:apache-access.log\tX-OVH-TOKEN:XXXXXXXXXXXXXXXX\ttime:${APACHE.TIMESTAMP}\thost:${HOST}\tremote_ip:${APACHE.CLIENT_IP}\trequest:${APACHE.REQUEST_URL}\tstatus_code:${APACHE.REQUEST_STATUS}\treponse_size:${APACHE.CONTENT_LENGTH}\treferer:${APACHE.REFERER}\tuser_agent:${APACHE.USER_AGENT}\tmessage:${MSG}\n");
+     template_escape(no);
+ };
+
+ destination dt_apache_access_ldp {
+     tcp("XXX.logs.ovh.com"
+         port(12201)
+         tls(ca_dir("/etc/ssl/certs"))
+         ts_format("rfc3339") template(t_apache_access_log)
+         keep-alive(yes)
+         so_keepalive(yes)
+         log-fifo-size(30000)
+     );
+ };
+
+ parser p_apache {
+     csv-parser(columns("APACHE.CLIENT_IP", "APACHE.IDENT_NAME", "APACHE.USER_NAME",
+ "APACHE.TIMESTAMP", "APACHE.REQUEST_URL", "APACHE.REQUEST_STATUS",
+ "APACHE.CONTENT_LENGTH", "APACHE.REFERER", "APACHE.USER_AGENT")
+     flags(escape-double-char,strip-whitespace)
+     delimiters(" ")
+     quote-pairs('""[]')
+     );
+ };
+
+ log {
+     source(s_apache);
+     parser(p_apache);
+     destination(dt_apache_access_ldp);
+ };
+```
+
+Para ser concisos, este fragmento solo contiene las partes relevantes para el archivo de log de acceso. [El tutorial de syslog-ng](/guides/manage-and-operate/observability/logs-data-platform/log-linux) explica la configuración para cualquier archivo syslog (como el archivo de log de errores). Esta configuración solo es válida para syslog-ng 3.8+.
+
+### Formato de los logs de Apache
+
+Si desea utilizar su propio formato de log e incluir información útil, aquí tiene una chuleta (tenga en cuenta que las etiquetas siguen [las convenciones de nomenclatura de los campos](/guides/manage-and-operate/observability/logs-data-platform/field-naming-conventions)).
+
+|Etiqueta recomendada|Descripción|Cadena de formato Apache mod_log_config|Cadena de formato nginx|
+|---|---|---|---|
+|time|Hora de recepción de la petición|`%t`|$time_local|
+|host|Host remoto|`%h`|$remote_addr|
+|forwardedfor|Cabecera X-Forwarded-For|`%{X-Forwarded-For}i`|$http_x_forwarded_for|
+|ident|Logname remoto|`%l`||
+|user|Usuario remoto|`%u`|$remote_user|
+|req|Primera línea de la petición|`%r`|$request|
+|method|Método de la petición|`%m`|$request_method|
+|uri|URI de la petición|`%U%q`|$request_uri|
+|protocol|Protocolo solicitado (generalmente "HTTP/1.0" o "HTTP/1.1")|`%H`|$server_protocol|
+|status|Código de estado|`%>s`|$status|
+|size_int|Tamaño de la respuesta en bytes, sin incluir las cabeceras HTTP.|`%B` (o '%b' para la compatibilidad con el formato combined)|$body_bytes_sent|
+|reqsize_int|Bytes recibidos, incluidas la petición y las cabeceras.|`%I` (requiere mod_log_io)|$request_length|
+|referer|Cabecera Referer|`%{Referer}i`|$http_referer|
+|ua|Cabecera User-Agent|`%{User-agent}i`|$http_user_agent|
+|vhost|Cabecera Host|`%{Host}i`|$host|
+|reqtime_microsec_int|El tiempo necesario para procesar la petición, en microsegundos|`%D`||
+|reqtime_int|El tiempo necesario para procesar la petición, en segundos|`%T`|$request_time|
+|cache|Cabecera X-Cache|`%{X-Cache}o`|$upstream_http_x_cache|
+|runtime_num|Tiempo de ejecución para el procesamiento de una petición, por ejemplo la cabecera X-Runtime para un servidor de aplicaciones o el tiempo de procesamiento SQL para un servidor de bases de datos.|`%{X-Runtime}o`|$upstream_http_x_runtime|
+|apptime_num|Tiempo de respuesta del servidor upstream|-|$upstream_response_time|
+
+La lista completa de los formatos de log que pueden utilizarse en Apache se describe aquí: [mod_log_config.html](http://httpd.apache.org/docs/current/en/mod/mod_log_config.html)
+
+### Utilizar Filebeat
+
+Las últimas versiones de **Filebeat** disponen de un módulo dedicado para **Apache2**. Esta solución está lista para configurar y es más adecuada para producción.
+El procedimiento completo de instalación se describe [en esta página](/guides/manage-and-operate/observability/logs-data-platform/alerting) en el caso de uso de los logs de Apache.
+
+## Más información
+
+- Para empezar: [Primeros pasos](/guides/manage-and-operate/observability/logs-data-platform/getting-started-quick-start)
+- Documentación: [Guías](/guides/manage-and-operate/observability/logs-data-platform/landing-page-logs-data-platform)
+- Crear una cuenta: [¡Pruébelo!](/links/manage-operate/ldp)
+- Hub comunitario: [comunidad de usuarios](/links/community)

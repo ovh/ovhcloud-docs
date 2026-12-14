@@ -49,7 +49,7 @@ function AIChatbotClient({
         // Load the federated ChatBot module dynamically at runtime
         // Using Function constructor to hide import from bundler static analysis
         const remoteUrl =
-          'https://www.ovhcloud.com/website/assistant_ia/assets/remoteEntry.js';
+          'https://docs.ovhcloud.com/website/assistant_ia/assets/remoteEntry.js';
         const dynamicImport = new Function('url', 'return import(url)');
         const assistantia = await dynamicImport(remoteUrl);
         const factory = await assistantia.get('./ChatBot');

@@ -1,0 +1,195 @@
+---
+title: Cloud HSM - Arquitectura y alta disponibilidad
+description: Descubra cómo funciona OVHcloud Cloud HSM (clústeres, particiones, endpoints, seguridad, control de acceso, alta disponibilidad) y sus límites
+lastUpdated: 2026-12-08
+---
+
+[[fragment:cloud-hsm-beta]]
+
+## Objetivo
+
+Cloud HSM es el servicio gestionado de custodia de claves de OVHcloud. Sus claves criptográficas se crean y almacenan en particiones dedicadas a usted en hardware HSM (Hardware Security Module), y sus aplicaciones las utilizan para cifrar, descifrar, firmar y verificar a través del estándar PKCS#11. Usted nunca opera el hardware HSM.
+
+**Esta guía explica cómo está diseñado Cloud HSM, cómo se protegen sus claves, cómo acceden sus aplicaciones al servicio y cómo se comporta este cuando una parte de la infraestructura deja de estar disponible.**
+
+## Procedimiento
+
+### Conceptos clave
+
+| Término | Definición |
+| --- | --- |
+| **Clúster** | La unidad que usted contrata y que se le factura. Un clúster siempre está compuesto por **tres particiones**, situadas en tres HSM físicos diferentes. Usted elige la región del clúster al contratarlo, y OVHcloud coloca las particiones según una disposición predefinida para esa región. |
+| **Partición** | Un espacio criptográfico dedicado a usted en un HSM compartido con otros clientes. Sus claves y su uso nunca son visibles para los demás clientes. Todas las particiones de un clúster contienen las mismas claves y se comportan de la misma manera. |
+| **Endpoint** | La dirección pública (`host:5697`) a través de la cual sus aplicaciones acceden a una partición. Cada endpoint se indica en los detalles de su clúster. |
+| **Controlador PKCS#11** | La biblioteca de OVHcloud que sus aplicaciones cargan para utilizar Cloud HSM. Traduce las llamadas PKCS#11 estándar en peticiones a los endpoints de Cloud HSM. Consulte la guía "[Instalar y configurar el controlador PKCS#11 de Cloud HSM](/guides/manage-and-operate/cloud-hsm/pkcs11-driver)". |
+
+### Seguridad de los HSM
+
+Cloud HSM se basa actualmente en HSM **Thales Luna**, con certificación **FIPS 140-3 nivel 3**. Para conocer los modelos y firmwares validados, consulte la [documentación FIPS de Thales Luna](https://thalesdocs.com/gphsm/luna/7/docs/pci/Content/compliance/fips.htm). El modelo y el fabricante de cada partición se indican en los detalles de su clúster.
+
+- Cada partición funciona en **modo FIPS**: solo están disponibles los algoritmos y los tamaños de clave aprobados por FIPS.
+- El aislamiento entre las particiones de clientes diferentes en un mismo HSM está cubierto por la certificación.
+- OVHcloud no posee el PIN de sus particiones. Las peticiones sobre sus claves pasan por el servicio Cloud HSM, que comprueba los derechos de cada petición con OVHcloud IAM (consulte la sección "[Autenticación y autorización con OVHcloud IAM](#autenticación-y-autorización-con-ovhcloud-iam)").
+
+### Topología de los clústeres por región
+
+Las tres particiones de un clúster se encuentran siempre en tres HSM físicos diferentes, pero su ubicación depende del tipo de región elegido:
+
+- **Regiones 3-AZ**: cada partición se encuentra en una zona de disponibilidad (AZ) diferente de la región, y cada una dispone de su propio endpoint.
+- **Regiones 1-AZ**: dos particiones se encuentran en la única AZ de la región, cada una con su propio endpoint. La tercera partición es una **partición de respaldo**, alojada en una región remota predefinida. No tiene endpoint: sus aplicaciones no pueden acceder a ella directamente.
+
+| Región | Tipo | Disposición de las particiones |
+| --- | --- | --- |
+| París (`eu-west-par`) | 3-AZ | Una partición en cada una de las tres AZ |
+| Milán (`eu-south-mil`) | 3-AZ | Una partición en cada una de las tres AZ |
+| Gravelines (`eu-west-gra`) | 1-AZ | Dos particiones en Gravelines, partición de respaldo en Roubaix |
+| Roubaix (`eu-west-rbx`) | 1-AZ | Dos particiones en Roubaix, partición de respaldo en Estrasburgo |
+| Estrasburgo (`eu-west-sbg`) | 1-AZ | Dos particiones en Estrasburgo, partición de respaldo en Gravelines |
+| Limburg (`eu-west-lim`), próximamente | 1-AZ | Dos particiones en Limburg, partición de respaldo en Varsovia |
+| Erith (`eu-west-eri`), próximamente | 1-AZ | Dos particiones en Erith, partición de respaldo en Limburg |
+| Varsovia (`eu-central-waw`), próximamente | 1-AZ | Dos particiones en Varsovia, partición de respaldo en Limburg |
+
+No puede elegir ni trasladar las particiones de un clúster: OVHcloud define su ubicación.
+
+```mermaid
+flowchart LR
+    accTitle: Clúster Cloud HSM en una región 3-AZ
+    accDescr: Una aplicación carga el controlador PKCS#11 de OVHcloud, que se conecta al endpoint de una de las tres particiones, una por zona de disponibilidad. OVHcloud mantiene las mismas claves en las tres particiones.
+    APP["Su aplicación<br/>+ controlador PKCS#11 de OVHcloud"]
+    subgraph CLUSTER["Clúster Cloud HSM en una región 3-AZ (operado por OVHcloud)"]
+        direction TB
+        P1["Partición 1<br/>AZ a — endpoint 1"]
+        P2["Partición 2<br/>AZ b — endpoint 2"]
+        P3["Partición 3<br/>AZ c — endpoint 3"]
+    end
+    APP -- "PKCS#11 sobre TLS<br/>token IAM" --> P1
+    APP -. "conmutación por error" .-> P2
+    APP -. "conmutación por error" .-> P3
+    P1 <-. "mismas claves" .-> P2 <-. "mismas claves" .-> P3
+```
+
+```mermaid
+flowchart LR
+    accTitle: Clúster Cloud HSM en una región 1-AZ
+    accDescr: Una aplicación carga el controlador PKCS#11 de OVHcloud, que se conecta al endpoint de una de las dos particiones de la región, ambas en la misma zona de disponibilidad. Una tercera partición, de respaldo, situada en una región remota, contiene las mismas claves pero no tiene endpoint.
+    APP["Su aplicación<br/>+ controlador PKCS#11 de OVHcloud"]
+    subgraph CLUSTER["Clúster Cloud HSM en una región 1-AZ (operado por OVHcloud)"]
+        direction TB
+        subgraph LOCAL["Región del clúster — AZ única"]
+            P1["Partición 1<br/>endpoint 1"]
+            P2["Partición 2<br/>endpoint 2"]
+        end
+        subgraph REMOTE["Región remota"]
+            P3["Partición de respaldo<br/>sin endpoint"]
+        end
+    end
+    APP -- "PKCS#11 sobre TLS<br/>token IAM" --> P1
+    APP -. "conmutación por error" .-> P2
+    P1 <-. "mismas claves" .-> P2
+    P2 <-. "mismas claves" .-> P3
+```
+
+### Cómo acceden sus aplicaciones a Cloud HSM
+
+Sus aplicaciones cargan el controlador PKCS#11 de OVHcloud, que se conecta a uno o varios endpoints de su clúster a través de Internet pública, en el puerto **5697**. El tráfico se cifra con TLS; los endpoints presentan un certificado emitido por una autoridad de certificación pública, por lo que no necesita ningún bundle de CA personalizado.
+
+El acceso por red privada (endpoint VPC) no está disponible durante la beta.
+
+#### Autenticación y autorización con OVHcloud IAM
+
+Cada petición transporta un **token de OVHcloud IAM**, que identifica al llamante, así como el **ID del clúster** de destino. Este token es un token de acceso personal (PAT) de un usuario local de IAM, o bien un token de acceso OAuth2 obtenido con una cuenta de servicio de OVHcloud.
+
+Antes de ejecutar cualquier operación, Cloud HSM comprueba con OVHcloud IAM que el llamante está autorizado a realizarla en el clúster. Cada tipo de operación PKCS#11 corresponde a una acción IAM (`cloudHSM:pkcs11:sign`, `cloudHSM:pkcs11:decrypt`, etc.), lo que le permite conceder a cada aplicación únicamente las operaciones que necesita. Si no es posible contactar con IAM para autorizar una petición, esta se rechaza.
+
+El administrador de la cuenta de OVHcloud dispone de todos los derechos sobre sus clústeres. Las demás identidades necesitan una política IAM: consulte la sección "[Paso 2: Autorizar su aplicación en OVHcloud IAM](/guides/manage-and-operate/cloud-hsm/pkcs11-driver#paso-2-autorizar-su-aplicación-en-ovhcloud-iam)" de la guía "Instalar y configurar el controlador PKCS#11 de Cloud HSM".
+
+Una identidad autorizada en un clúster puede utilizar cualquier endpoint de ese clúster: la elección de un endpoint depende de la proximidad, la carga y la disponibilidad, no del control de acceso.
+
+#### Lista de direcciones IP autorizadas
+
+Puede restringir el acceso a su clúster a determinadas direcciones IP de origen con una lista de direcciones IP autorizadas que incluya hasta 100 rangos IPv4 o IPv6. Cuando la lista está vacía, se autorizan todas las direcciones. Una modificación se aplica en menos de 30 segundos, incluso a las conexiones ya abiertas.
+
+La lista comprueba la dirección de origen de la conexión TCP tal como la ve Cloud HSM. Si sus aplicaciones acceden a Internet a través de una pasarela NAT, autorice la dirección pública de la pasarela, y no las direcciones privadas de sus máquinas.
+
+Para configurarla, consulte la sección "[Paso 8: Restringir el acceso por dirección IP](/guides/manage-and-operate/cloud-hsm/quick-start#paso-8-restringir-el-acceso-por-dirección-ip)" de la guía "Primeros pasos con Cloud HSM".
+
+### Custodia de las claves
+
+Las claves creadas en Cloud HSM se generan y almacenan dentro de los HSM, y el material de las claves privadas y secretas nunca se revela en claro: su lectura a través de PKCS#11 devuelve `CKR_ATTRIBUTE_SENSITIVE`.
+
+- **Exportar una clave**: una clave secreta solo puede salir del HSM **encapsulada** (cifrada por otra clave), y únicamente si es extraíble (`CKA_EXTRACTABLE` a `CK_TRUE`). Para garantizar que una clave nunca pueda salir del HSM, créela con `CKA_EXTRACTABLE` a `CK_FALSE` (el valor por defecto), o cambie este atributo a `CK_FALSE` posteriormente: esta modificación es irreversible. Las particiones no exportan las claves privadas.
+- **Importar una clave**: importe sus claves secretas y privadas existentes **encapsuladas**, con `C_UnwrapKey`. Las particiones rechazan las claves secretas y privadas en claro. Las claves públicas pueden importarse en claro. Consulte la guía "[Importar sus propias claves en Cloud HSM (BYOK)](/guides/manage-and-operate/cloud-hsm/import-keys-byok)".
+
+OVHcloud no ofrece copia de seguridad, exportación ni recuperación de las claves fuera del servicio: las claves de un clúster solo existen en sus particiones. La eliminación de un clúster elimina sus claves.
+
+### Alta disponibilidad y conmutación por error
+
+OVHcloud replica sus claves entre las particiones de su clúster. No tiene que configurar ni gestionar la replicación: una clave creada a través de un endpoint puede utilizarse a través de todos los endpoints del clúster.
+
+**La conmutación por error se realiza en el lado del cliente**, en el controlador PKCS#11: Cloud HSM no tiene un punto de entrada único que redirija sus peticiones. Si un endpoint deja de estar disponible:
+
+1. El controlador se vuelve a conectar al siguiente endpoint configurado, sin cerrar sus sesiones PKCS#11.
+2. Reenvía automáticamente las peticiones que no modifican nada: firma, verificación, cifrado, descifrado, encapsulado, búsqueda y lectura de atributos.
+3. Una creación, eliminación o modificación de clave en curso falla: su aplicación debe comprobar si se ha aplicado antes de volver a lanzarla. Sus claves siguen siendo válidas.
+
+Configure todos los endpoints de su clúster en el controlador, para que pueda conmutar al siguiente cuando un endpoint no responda. Consulte la sección "[Paso 4: Configurar el controlador](/guides/manage-and-operate/cloud-hsm/pkcs11-driver#paso-4-configurar-el-controlador)" de la guía "Instalar y configurar el controlador PKCS#11 de Cloud HSM".
+
+:::warning
+**En una región 1-AZ**, las dos particiones accesibles se encuentran en la misma AZ. Si esa AZ deja de estar disponible, su clúster ya no tiene ningún endpoint accesible hasta que se restablezca la AZ. Sus claves no se pierden: la partición de respaldo situada en la región remota conserva una copia.
+
+:::
+
+Los endpoints también cierran las conexiones inactivas al cabo de 10 minutos y renuevan cada conexión al cabo de aproximadamente una hora; el controlador se vuelve a conectar de forma transparente. Si hay un cortafuegos o una pasarela NAT entre su aplicación y Cloud HSM, consulte la sección "[Conexiones y sesiones](/guides/manage-and-operate/cloud-hsm/pkcs11-driver#conexiones-y-sesiones)" de la guía "Instalar y configurar el controlador PKCS#11 de Cloud HSM".
+
+### Coherencia de las modificaciones
+
+Una clave que usted crea puede utilizarse inmediatamente a través de todos los endpoints del clúster. Una clave que usted elimina o modifica se actualiza inmediatamente en el endpoint que ha procesado la petición, pero los demás endpoints pueden seguir sirviendo su estado anterior durante **unos 30 segundos**:
+
+- una clave eliminada aún puede utilizarse a través de otro endpoint durante ese plazo;
+- una clave cuyo atributo `CKA_EXTRACTABLE` acaba de cambiar a `CK_FALSE` aún puede exportarse, encapsulada, a través de otro endpoint durante ese plazo;
+- las demás modificaciones de atributos (etiqueta, usos, `CKA_ID`) también pueden tardar ese tiempo en aparecer en los demás endpoints.
+
+Tenga en cuenta este plazo en sus procedimientos, por ejemplo cuando elimine una clave que considere comprometida.
+
+### Capacidad
+
+Cloud HSM no fija ningún límite al número de claves ni al número de sesiones.
+
+**Cada endpoint** acepta hasta **500 peticiones por segundo**, con picos de hasta **1000 peticiones por segundo**. Las peticiones que superan este caudal se rechazan: el controlador PKCS#11 devuelve `CKR_FUNCTION_FAILED` y escribe `rate limit exceeded` en sus logs. Vuelva a lanzarlas tras una breve pausa. La mayoría de las operaciones PKCS#11 envían una sola petición; el controlador también envía sus propias peticiones de lectura, cuando su aplicación inicia sesión y la primera vez que utiliza una clave.
+
+Como el límite se aplica a cada endpoint, una aplicación que reparte sus peticiones entre todos los endpoints de su clúster puede alcanzar unas **1500 peticiones por segundo en una región 3-AZ** (tres endpoints) y **1000 peticiones por segundo en una región 1-AZ** (dos endpoints). Consulte la sección "[Capacidad](/guides/manage-and-operate/cloud-hsm/pkcs11-driver#capacidad)" de la guía "Instalar y configurar el controlador PKCS#11 de Cloud HSM" para repartir sus peticiones.
+
+:::warning
+Esta capacidad acumulada no está garantizada. Cuando una partición deja de estar disponible, su tráfico se traslada a los endpoints restantes, y la capacidad del clúster se reduce a la de esos endpoints: unas 1000 peticiones por segundo en una región 3-AZ y 500 en una región 1-AZ. Dimensione sus aplicaciones para la capacidad restante cuando un endpoint no esté disponible.
+
+:::
+
+El tamaño de cada petición también está limitado: una operación puede procesar como máximo 1 MiB − 16 KiB (1.032.192 bytes) de datos. Las firmas y verificaciones con un mecanismo que calcula el hash y luego firma no están limitadas: el controlador calcula el hash localmente y solo envía el hash. Para datos más voluminosos, utilice el cifrado de sobre: cifre los datos con una clave de datos en su aplicación y cifre únicamente la clave de datos con Cloud HSM.
+
+### Limitaciones de la beta
+
+Durante la beta, los siguientes elementos no están disponibles:
+
+- acuerdo de nivel de servicio (SLA);
+- acceso por red privada (endpoint VPC);
+- logs de uso de sus claves: todavía no puede ver qué identidad ha utilizado qué clave, ni transferir estos logs a [Logs Data Platform](/guides/manage-and-operate/observability/logs-data-platform/getting-started-quick-start).
+
+Las limitaciones de PKCS#11 (funciones y mecanismos no compatibles) se enumeran en la sección "[Limitaciones conocidas](/guides/manage-and-operate/cloud-hsm/pkcs11-driver#limitaciones-conocidas)" de la guía "Instalar y configurar el controlador PKCS#11 de Cloud HSM".
+
+### Responsabilidades compartidas
+
+OVHcloud opera el hardware HSM, mantiene el servicio y replica sus claves entre las particiones de su clúster. Usted gestiona sus claves, los derechos de acceso a sus clústeres y la integración de sus aplicaciones, incluida la conmutación por error a otro endpoint cuando uno de ellos deja de estar disponible.
+
+El reparto detallado de las responsabilidades se describe en la guía "[Cloud HSM - Reparto de responsabilidades](/guides/manage-and-operate/cloud-hsm/raci)".
+
+## Más información
+
+[Primeros pasos con Cloud HSM](/guides/manage-and-operate/cloud-hsm/quick-start)
+
+[Instalar y configurar el controlador PKCS#11 de Cloud HSM](/guides/manage-and-operate/cloud-hsm/pkcs11-driver)
+
+[Importar sus propias claves en Cloud HSM (BYOK)](/guides/manage-and-operate/cloud-hsm/import-keys-byok)
+
+[Cómo configurar un token de acceso personal (PAT)](/guides/manage-and-operate/iam/configure-personal-access-token-pat)
+
+Interactúe con nuestra [comunidad de usuarios](/links/community).

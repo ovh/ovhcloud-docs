@@ -4,21 +4,14 @@
  *
  * Interactive CLI to create new documentation pages with:
  * - MDX files for specified locales
- * - Sidebar entry
- * - i18n translations
+ * - A sidebar line in config/sidebar/index.md (public pages)
  *
  * Usage:
  *   pnpm page:create
  */
 
-import { checkbox, confirm, input, select } from '@inquirer/prompts';
-import {
-  addI18nKey,
-  generateI18nKey,
-  hasI18nKey,
-  LOCALES,
-  type Locale,
-} from './lib/i18n-updater.js';
+import { checkbox, confirm, input, search, select } from '@inquirer/prompts';
+import { LOCALES, type Locale } from './lib/i18n-updater.js';
 import {
   createPages,
   type PageType,
@@ -26,11 +19,13 @@ import {
   type Visibility,
 } from './lib/page-creator.js';
 import {
-  addSidebarEntry,
-  detectSidebarConfig,
-  getAvailableSections,
-  type SidebarConfig,
-} from './lib/sidebar-updater.js';
+  findGuidePlacements,
+  insertGuide,
+  listGroups,
+  pagePathToRef,
+  type SidebarGroupInfo,
+  suggestGroups,
+} from './lib/sidebar-index.js';
 
 const LOCALE_LABELS: Record<Locale, string> = {
   fr: 'French (FR)',
@@ -159,78 +154,55 @@ async function main() {
     descriptions[locale] = description;
   }
 
-  // 7. Sidebar configuration (only for public pages)
-  let sidebarConfig: SidebarConfig | null = null;
-  let i18nKey = '';
+  // 7. Sidebar placement (only for public pages)
+  const ref = pagePathToRef(pagePath);
+  let sidebarGroup: SidebarGroupInfo | null = null;
+  // The index.md label is a fallback only: the sidebar shows each locale's
+  // frontmatter title. Labels there are written in English.
+  const sidebarLabel = titles.en || titles.fr;
 
   if (visibility === 'public') {
-    // Auto-detect sidebar config
-    sidebarConfig = detectSidebarConfig(pagePath);
-
-    if (sidebarConfig) {
-      console.log(
-        `\n📂 Detected sidebar: ${sidebarConfig.file} → ${sidebarConfig.section}`,
-      );
-      const useDetected = await confirm({
-        message: 'Use detected sidebar configuration?',
-        default: true,
-      });
-
-      if (!useDetected) {
-        const sections = getAvailableSections();
-        const selectedSection = await select({
-          message: 'Select sidebar section:',
-          choices: sections.map((s) => ({ value: s, name: s })),
-        });
-
-        // Find config for selected section
-        const configs = Object.values(
-          await import('./lib/sidebar-updater.js').then((m) => m.SIDEBAR_MAP),
-        );
-        sidebarConfig =
-          configs.find((c) => c.section === selectedSection) || null;
+    const already = findGuidePlacements(ref);
+    if (already.length > 0) {
+      console.log('\n📂 Already listed in config/sidebar/index.md:');
+      for (const p of already) {
+        console.log(`   - line ${p.lineNo + 1}: ${p.trail}`);
       }
+      console.log('   No sidebar line will be added.');
     } else {
-      console.log('\n⚠️  Could not auto-detect sidebar section.');
-      const sections = getAvailableSections();
-      const selectedSection = await select({
-        message: 'Select sidebar section:',
-        choices: sections.map((s) => ({ value: s, name: s })),
-      });
+      const suggested = suggestGroups(ref);
+      const OTHER = -1;
+      const SKIP = -2;
+      let choice = OTHER;
 
-      const { SIDEBAR_MAP } = await import('./lib/sidebar-updater.js');
-      const configs = Object.values(SIDEBAR_MAP);
-      sidebarConfig =
-        configs.find((c) => c.section === selectedSection) || null;
-    }
-
-    if (sidebarConfig) {
-      // Generate i18n key
-      i18nKey = generateI18nKey(pagePath, sidebarConfig.section);
-
-      // Check if key exists
-      if (hasI18nKey(i18nKey)) {
-        console.log(`\n⚠️  i18n key "${i18nKey}" already exists.`);
-        i18nKey = await input({
-          message: 'Enter a different i18n key:',
-          default: i18nKey,
-          validate: (value) =>
-            hasI18nKey(value) ? 'Key already exists' : true,
+      if (suggested.length > 0) {
+        choice = await select<number>({
+          message: 'Sidebar section (from guides in the same folder):',
+          choices: [
+            ...suggested.map((g) => ({ value: g.lineNo, name: g.trail })),
+            { value: OTHER, name: 'Another section…' },
+            { value: SKIP, name: 'Do not add to the sidebar' },
+          ],
         });
       } else {
-        const useGeneratedKey = await confirm({
-          message: `Use generated i18n key "${i18nKey}"?`,
-          default: true,
-        });
-
-        if (!useGeneratedKey) {
-          i18nKey = await input({
-            message: 'Enter custom i18n key:',
-            validate: (value) =>
-              hasI18nKey(value) ? 'Key already exists' : true,
-          });
-        }
+        console.log(
+          '\n⚠️  No sidebar section holds guides from this folder yet.',
+        );
       }
+
+      const groups = listGroups();
+      if (choice === OTHER) {
+        choice = await search<number>({
+          message: 'Sidebar section (type to filter):',
+          source: (term) => {
+            const t = (term ?? '').toLowerCase();
+            return groups
+              .filter((g) => g.trail.toLowerCase().includes(t))
+              .map((g) => ({ value: g.lineNo, name: g.trail }));
+          },
+        });
+      }
+      sidebarGroup = groups.find((g) => g.lineNo === choice) ?? null;
     }
   }
 
@@ -242,11 +214,9 @@ async function main() {
   console.log(`  Visibility: ${visibility}`);
   console.log(`  Locales:    ${selectedLocales.join(', ')}`);
   console.log(`  Title (FR): ${titles.fr}`);
-  if (visibility === 'public' && sidebarConfig) {
-    console.log(
-      `  Sidebar:    ${sidebarConfig.file} → ${sidebarConfig.section}`,
-    );
-    console.log(`  i18n key:   ${i18nKey}`);
+  if (sidebarGroup) {
+    console.log(`  Sidebar:    ${sidebarGroup.trail}`);
+    console.log(`              + [${sidebarLabel}](${ref})`);
   }
   console.log(`\n${'='.repeat(50)}`);
 
@@ -282,18 +252,11 @@ async function main() {
       console.log(`    ⊘ ${file} (skipped - already exists)`);
     }
 
-    // 2. Add i18n key (only for public pages)
-    if (visibility === 'public' && i18nKey) {
-      console.log('\n  Adding i18n key...');
-      addI18nKey(i18nKey, titles);
-      console.log(`    ✓ Added "${i18nKey}" to i18n.json`);
-    }
-
-    // 3. Add sidebar entry (only for public pages)
-    if (visibility === 'public' && sidebarConfig && i18nKey) {
-      console.log('\n  Adding sidebar entry...');
-      addSidebarEntry(pagePath, i18nKey, sidebarConfig);
-      console.log(`    ✓ Added entry to ${sidebarConfig.file}`);
+    // 2. Add the sidebar line (only for public pages)
+    if (sidebarGroup) {
+      console.log('\n  Updating the sidebar...');
+      const line = insertGuide(sidebarGroup.lineNo, sidebarLabel, ref);
+      console.log(`    ✓ Added to config/sidebar/index.md (line ${line})`);
     }
 
     console.log('\n✅ Page created successfully!\n');

@@ -54,7 +54,7 @@ Universes under each `docs/{locale}/guides/`:
 
 In `ovh/docs`, a guide's slug came from the `meta.yaml` `full_slug` field — typically a long, descriptive string like `public-cloud-compute-getting-started`. In this repo, the slug is just the **filename**, and the convention is to **strip the path prefix** to keep slugs short.
 
-The rule (codified in [scripts/generate-slug-mapping.ts](scripts/generate-slug-mapping.ts)) is:
+The rule is:
 
 1. Take the legacy `full_slug`.
 2. Strip a leading `{universe}-{product}-` prefix if present.
@@ -102,7 +102,7 @@ If you have confirmed with the docs team that a rename is genuinely necessary:
 4. Add a redirect from the old path to the new one in `301.map` so external links don't 404.
 5. Run `pnpm sidebar:check` to confirm nothing is dangling.
 
-There is no one-shot CLI for arbitrary single renames; [scripts/rename-slugs.ts](scripts/rename-slugs.ts) only performs bulk renames driven by an SEO report.
+There is no CLI for renames: follow the steps above.
 
 ## Where images live
 
@@ -546,5 +546,3 @@ DEV_PATH=web-cloud/web-hosting pnpm dev   # scope to one subtree (fallback if de
 
 - Build & dev-server setup → [README.md](README.md)
 - Repo architecture → [CLAUDE.md](CLAUDE.md)
-- Migration history (Pelican → Rspress) → [MIGRATION-TRIAGE.md](MIGRATION-TRIAGE.md)
-- Migration scripts (good reference for the exact format conversions applied) → [scripts/migrate/](scripts/migrate/)

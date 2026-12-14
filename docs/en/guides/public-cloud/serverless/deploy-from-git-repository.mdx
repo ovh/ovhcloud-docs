@@ -1,0 +1,215 @@
+---
+title: "Serverless - Deploy a container from a Git repository"
+description: "Deploy a container on OVHcloud Serverless from a public Git repository that holds a Dockerfile: the platform clones the repository, builds the image and deploys it"
+lastUpdated: 2026-12-08
+---
+
+## Objective
+
+You do not need to build and publish an image yourself to run a container on OVHcloud Serverless. This guide explains how to deploy a container from a public Git repository that holds a Dockerfile: the platform clones the repository, builds the image and deploys it as a revision.
+
+[[fragment:serverless-alpha|en]]
+
+**In this guide, you will learn how to:**
+
+- prepare a repository the platform can build;
+- create a container from this repository;
+- follow the build and the deployment;
+- deploy a new commit;
+- find the cause of a failed build.
+
+## Requirements
+
+- A [Public Cloud project](/guides/public-cloud/cross-functional/create-a-public-cloud-project).
+- A Git repository that can be cloned over `https://` without credentials.
+- A Dockerfile in this repository. The application it builds must meet the requirements listed in [Serverless - Prepare a container image](/guides/public-cloud/serverless/prepare-container-image).
+- A first deployment done with [Serverless - Deploy your first container](/guides/public-cloud/serverless/deploy-first-container).
+
+[[cpnav:publiccloud-serverless-console|en]]
+
+## Instructions
+
+**Contents:**
+
+- [What the platform does](#how)
+- [Source settings](#settings)
+- [Step 1 - Prepare the repository](#prepare)
+- [Step 2 - Create the container](#create)
+- [Step 3 - Follow the build and the deployment](#follow)
+- [Step 4 - Deploy a new commit](#update)
+- [What is not available yet](#limits)
+- [Troubleshooting](#troubleshooting)
+
+### What the platform does <a name="how"></a>
+
+When a container is declared from a repository, each revision that needs a build goes through three steps:
+
+1. **Clone**: the platform clones the repository over HTTPS and checks out the reference you gave (a branch, a tag or a commit), or the default branch of the repository when you gave none.
+2. **Build**: the platform builds the Dockerfile. The repository is the build context, and the Dockerfile is the whole build recipe.
+3. **Deploy**: the platform deploys the image it built as a new revision.
+
+The result is always one complete OCI image per revision, run exactly like an image you would have provided yourself. The rest of the service is unchanged: HTTPS URL, scaling, traffic, triggers, variables and secrets work as described in [Serverless - Key concepts](/guides/public-cloud/serverless/key-concepts).
+
+Each revision records what it was built from:
+
+- the **commit** that was actually built. A branch or a tag moves, so the platform records the commit it resolved, never the name you asked for;
+- the **digest** of the image the platform built.
+
+### Source settings <a name="settings"></a>
+
+A container is created either from an existing image or from a source to build: the two are mutually exclusive. The source of a container built from a repository has the following settings. The API field is given relative to `targetSpec.template.container`.
+
+| Setting | API field | Detail |
+|---|---|---|
+| Repository URL | `source.repository.url` | Required. An `https://` clone URL, 2,048 bytes at most. `ssh://` and `git://` URLs are refused. A URL that carries a password is refused |
+| Reference | `source.repository.ref` | Optional. A branch, a tag or a commit sha, 255 bytes at most. Without a reference, the default branch of the repository is used |
+| Dockerfile path | `source.dockerfilePath` | Optional. Path of the Dockerfile, relative to the root of the build context, 255 bytes at most. Without a path, the Dockerfile at the root is built |
+| Always pull | `alwaysPull` | Optional, off by default, set with the API only. When it is on, every new revision clones the reference again at its head. See [Step 4](#update) |
+
+The same settings, as the API reads them:
+
+```json
+{
+  "source": {
+    "sourceOrigin": "REPO",
+    "repository": {
+      "url": "https://<host>/<owner>/<repository>.git",
+      "ref": "main"
+    },
+    "dockerfilePath": "Dockerfile"
+  },
+  "alwaysPull": false
+}
+```
+
+The routes that carry these fields, the credentials you need and the envelope of a service are explained in [Serverless - Getting started with the API](/guides/public-cloud/serverless/api-getting-started).
+
+The other settings of the service (name, size, scaling, port, triggers, variables and secrets) are the same as for a container created from an existing image.
+
+The build context is always the root of the repository. When the Dockerfile is in a subdirectory, give its path: the paths of its `COPY` instructions are still read from the root of the repository.
+
+### Step 1 - Prepare the repository <a name="prepare"></a>
+
+1. Check that the Dockerfile is at the root of the repository, or note its path.
+2. Check that the image builds on your machine, from the root of the repository:
+
+    ```bash
+    docker build -t my-app:test .
+    ```
+
+    If the Dockerfile is in a subdirectory, keep the root of the repository as the context and give the path of the Dockerfile:
+
+    ```bash
+    docker build -f <path>/Dockerfile -t my-app:test .
+    ```
+
+    To run the image locally the way the platform runs it, follow [Serverless - Prepare a container image](/guides/public-cloud/serverless/prepare-container-image).
+
+3. Commit and push the Dockerfile and the code to the branch you want to deploy.
+4. Check that the repository can be read without credentials. The command below ignores the credentials stored on your machine:
+
+    ```bash
+    GIT_TERMINAL_PROMPT=0 git -c credential.helper= ls-remote https://<host>/<owner>/<repository>.git
+    ```
+
+    The command lists the branches and the tags of a public repository, and fails on a private one.
+
+### Step 2 - Create the container <a name="create"></a>
+
+1. In the project menu, open <code className="action">Serverless</code>, then <code className="action">Containers</code>, and click <code className="action">Create a container</code>.
+2. In **Source**, choose <code className="action">Repository</code> instead of <code className="action">Image</code>, keep <code className="action">Git repository</code>, then enter the `https://` URL of the repository in **Repository URL**.
+3. If needed, enter the **Branch** to build and the **Dockerfile path**. Without them, the platform builds the Dockerfile at the root of the default branch. The **Read token** field, for private repositories, is marked **Not in this alpha yet**.
+4. Fill in the other sections as in [Serverless - Deploy your first container](/guides/public-cloud/serverless/deploy-first-container): the **Name**, the size, the scaling settings, the **Port** and the **Triggers**. The defaults fit a first deployment.
+5. Click <code className="action">Deploy the service</code>.
+
+### Step 3 - Follow the build and the deployment <a name="follow"></a>
+
+As soon as the creation is accepted, the service shows the **Deploying** status while the platform clones the repository, builds the image and deploys the first revision. A build takes longer than the deployment of an existing image.
+
+When the revision is ready, the status changes to **Running** and the <code className="action">Overview</code> tab shows the **HTTPS URL** of the service. Call it:
+
+```bash
+curl https://<your-service-url>/
+```
+
+Each build has its own record, with a status and logs:
+
+| Build status | Meaning |
+|---|---|
+| `PENDING` | The build is accepted and waits to start |
+| `BUILDING` | The build is running |
+| `SUCCEEDED` | The image is built |
+| `FAILED` | No image was produced. The build carries the reason |
+| `CANCELED` | The build was stopped before it produced an image |
+
+A build has limits:
+
+- it lasts 15 minutes at most: beyond that, it fails;
+- it may wait before it starts, up to 15 minutes;
+- a project runs 2 builds at the same time at most.
+
+When neither the source nor the build tool changed, no build runs and the existing result is reused: the build reads `cached: true` and its log is empty.
+
+In the Console, the <code className="action">Source</code> tab lists the builds of the service in the **Builds** table, with their status, their duration and whether they came from the cache; <code className="action">Logs</code> opens the logs of a build. The <code className="action">Revisions</code> tab shows the commit each revision was built from.
+
+If the build fails, the status of the service reads **Failed** and the revision never serves. See [Troubleshooting](#troubleshooting).
+
+### Step 4 - Deploy a new commit <a name="update"></a>
+
+Pushing a commit to the repository deploys nothing by itself: the platform does not fetch new code unless you ask for it. A new revision created by another change, a variable or a size for example, keeps the commit the service already built.
+
+There are three ways to build a new commit:
+
+| You want to | What to do | Result |
+|---|---|---|
+| Deploy the head of the branch now | Click <code className="action">Redeploy</code> in the header of the service | The branch is cloned again at its head and built. The new revision records the new commit |
+| Build another branch, tag or commit | Change the reference, or the URL, of the source, then apply the change | A change of the reference always clones the repository again |
+| Build the head of the branch at every deployment | Set `alwaysPull` to `true` on the source, with the API. The Console has no control for it yet | Every new revision, whatever the change that creates it, clones the reference again at its head |
+
+Good to know:
+
+- A redeploy always creates a new revision, even when nothing changed in the repository.
+- The previous revision keeps serving while the new one is built and deployed. If the clone or the build fails, the new revision never serves.
+- A reference that cannot move, a full commit sha, is rebuilt as it is: neither a redeploy nor the always pull option fetches anything else.
+- In the API, the redeploy action carries a `pull` field, which is `false` by default. With `false`, the new revision keeps the image the service already built and nothing is fetched. With `true`, the branch or the tag is cloned again at its head and built. The <code className="action">Redeploy</code> button of the Console asks for it: on a service built from a repository, its dialog reads <code className="action">Rebuild & redeploy</code>.
+
+:::tip
+To deploy exactly the same code every time, give a tag or a commit sha as the reference. To follow a branch, keep the branch name and redeploy when you want its latest commit.
+
+:::
+
+### What is not available yet <a name="limits"></a>
+
+- **Private repositories**: a repository the platform cannot clone without credentials is refused. Use a public repository during the alpha.
+- **`ssh://` and `git://` URLs**: the platform clones over HTTPS only.
+- **Build on push**: the platform does not watch the repository. A new commit is deployed when you ask for it, as described in [Step 4](#update).
+- **Registry credentials**: they apply to a container created from an existing image only, and are refused on a container built from a source.
+- **Private base images**: a build has no access to your credentials, so a Dockerfile that starts `FROM` a private image fails when the build pulls it. Use a public base image.
+
+The limits of the alpha are listed in [Serverless - Known limits](/guides/public-cloud/serverless/known-limits).
+
+### Troubleshooting <a name="troubleshooting"></a>
+
+When a build or a deployment fails, the status of the service reads **Failed**, and the logs of the build give the step that failed. In the API, the reason is on the service, with a code: `BUILD_FAILED` when the build of the source failed, `DEPLOY_FAILED` when the image was built but the revision could not start.
+
+| What you see | Likely cause | What to do |
+|---|---|---|
+| The creation is refused at once | The URL is not an `https://` URL, it carries a password, or the repository cannot be cloned without credentials | Use the `https://` clone URL of a public repository |
+| The build fails and the reason names the Dockerfile path | The path does not exist in the repository. The reason gives the path that was asked for and the Dockerfiles found near the root | Fix the Dockerfile path, then deploy again |
+| The build fails on a step of the Dockerfile | An instruction of the Dockerfile failed: a dependency that cannot be installed, a file missing from the repository | Read the build logs, fix the Dockerfile or the code, push, then redeploy. Deploying the same commit again gives the same result |
+| The build fails when it pulls the base image | The Dockerfile starts `FROM` a private image, and a build has no access to your credentials | Use a public base image |
+| The build succeeds but the deployment fails | The container stops at startup, runs out of memory, fails its health check, or does not listen on the port of the service | See the troubleshooting section of [Serverless - Prepare a container image](/guides/public-cloud/serverless/prepare-container-image) |
+| A commit you pushed is not deployed | The service keeps the commit it already built | Redeploy the service, or turn on the always pull option with the API. See [Step 4](#update) |
+| The logs of a build are empty | The build was served from the cache, or its log lines are no longer kept: they are kept for a shorter time than the build itself | Read the status and the reason on the build |
+
+To read the logs of the running service, see [Serverless - Read logs and metrics](/guides/public-cloud/serverless/logs-metrics).
+
+## Go further <a name="go-further"></a>
+
+[Serverless - Prepare a container image](/guides/public-cloud/serverless/prepare-container-image)
+
+[Serverless - Manage revisions and traffic](/guides/public-cloud/serverless/revisions-traffic)
+
+[Serverless - Known limits](/guides/public-cloud/serverless/known-limits)
+
+Join our [community of users](/links/community).

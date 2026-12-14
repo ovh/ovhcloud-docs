@@ -1,0 +1,212 @@
+---
+title: "Serverless - Mettre à jour, suspendre et supprimer un service"
+description: "Livrez une deuxième version d'un service OVHcloud Serverless, vérifiez la nouvelle révision, désactivez le service un temps, puis supprimez-le"
+lastUpdated: 2026-12-08
+---
+
+import { Tab, Tabs } from '@rspress/core/theme';
+import Api from '@components/Api';
+
+## Objectif
+
+Ce guide fait suite à votre premier déploiement : vous livrez une deuxième version du service, vérifiez que la nouvelle révision sert le trafic, suspendez le service sans le perdre, puis le supprimez.
+
+[[fragment:serverless-alpha]]
+
+**Dans ce guide, vous apprendrez à :**
+
+- déployer une nouvelle version d'un service ;
+- vérifier quelle révision sert le trafic ;
+- désactiver un service puis le réactiver ;
+- supprimer un service.
+
+## Prérequis
+
+- Un [projet Public Cloud](/guides/public-cloud/cross-functional/create-a-public-cloud-project).
+- Un service au statut **En cours d'exécution** ou **Mise à l'échelle à zéro**, par exemple celui créé dans le guide « [Serverless - Déployer votre premier conteneur](/guides/public-cloud/serverless/deploy-first-container) ».
+- Une deuxième version de votre image, publiée sous un autre tag.
+
+[[cpnav:publiccloud-serverless-console]]
+
+## En pratique
+
+Quand une étape peut aussi être réalisée avec l'API OVHcloud, elle est présentée dans deux onglets. Les onglets API utilisent les routes d'un conteneur : pour une fonction, remplacez `/serverless/container` par `/serverless/function`. Une mise à jour (`PUT`) remplace toute la spécification : elle envoie le `targetSpec` complet, avec le `checksum` de votre dernière lecture du service. Les corps donnés en exemple sont ceux d'un service qui ne déclare qu'une image : ajoutez-y les autres champs que votre service déclare. Les identifiants nécessaires, l'enveloppe d'un service, ses tâches et le checksum sont expliqués dans le guide « [Serverless - Premiers pas avec l'API](/guides/public-cloud/serverless/api-getting-started) ».
+
+**Sommaire :**
+
+- [Étape 1 - Déployer une nouvelle version](#update)
+- [Étape 2 - Vérifier la nouvelle révision](#check)
+- [Étape 3 - Désactiver et réactiver le service](#disable)
+- [Étape 4 - Supprimer le service](#delete)
+
+### Étape 1 - Déployer une nouvelle version <a name="update"></a>
+
+Vous ne modifiez jamais ce qui s'exécute : vous modifiez le service, et la plateforme déploie une nouvelle **révision** à côté de la révision courante.
+
+<Tabs>
+  <Tab label="Console OVHcloud">
+    1. Ouvrez le service, puis l'onglet <code className="action">Source</code>.
+    2. Dans **Image de conteneur**, remplacez le tag par celui de votre nouvelle version, par exemple `1.0.0` par `1.1.0`.
+    3. Le changement est compté comme un changement en attente : rien n'est encore déployé. Dans l'en-tête du service, cliquez sur le bouton <code className="action">Appliquer</code>, qui compte les modifications en attente.
+    4. Le panneau **Vérifier et déployer** affiche ce qui diffère de la révision en service. Confirmez le déploiement.
+  </Tab>
+  <Tab label="API OVHcloud">
+    Lisez le service pour obtenir son `checksum`, puis envoyez la mise à jour avec la référence de la nouvelle image :
+
+    <Api version="v2" section="/publicCloud" method="PUT" route={"/publicCloud/project/\{projectId\}/serverless/container/\{serviceId\}"} regions={['eu']} />
+
+    ```json
+    {
+      "checksum": "<checksum de votre dernière lecture>",
+      "targetSpec": {
+        "name": "my-api-k3x9q",
+        "template": {
+          "container": {
+            "image": "<new image reference>"
+          }
+        }
+      }
+    }
+    ```
+
+    `name` est le nom complet du service, tel que vous l'avez lu. La mise à jour est déployée dès qu'elle est acceptée : l'API n'a pas de changement en attente à appliquer.
+
+    Si vous avez publié la nouvelle version sous le même tag, n'envoyez pas de mise à jour. Utilisez l'action de redéploiement avec `pull` à `true` : la plateforme relit le tag et déploie ce vers quoi il pointe désormais.
+
+    <Api version="v2" section="/publicCloud" method="POST" route={"/publicCloud/project/\{projectId\}/serverless/container/\{serviceId\}/redeploy"} regions={['eu']} />
+
+    ```json
+    {
+      "pull": true
+    }
+    ```
+  </Tab>
+</Tabs>
+
+:::info
+Si vous avez publié la nouvelle version sous le même tag (`latest`, par exemple), il n'y a rien à modifier dans l'onglet <code className="action">Source</code>. Cliquez plutôt sur <code className="action">Redéployer</code> : la plateforme tire de nouveau le tag et déploie ce vers quoi il pointe désormais.
+
+:::
+
+### Étape 2 - Vérifier la nouvelle révision <a name="check"></a>
+
+<Tabs>
+  <Tab label="Console OVHcloud">
+    L'onglet <code className="action">Révisions</code> s'ouvre avec la nouvelle révision en tête, au statut **Déploiement en cours**. La révision précédente continue de servir pendant ce temps : l'URL du service répond sans interruption.
+  </Tab>
+  <Tab label="API OVHcloud">
+    Listez les révisions du service :
+
+    <Api version="v2" section="/publicCloud" method="GET" route={"/publicCloud/project/\{projectId\}/serverless/container/\{serviceId\}/revision"} regions={['eu']} />
+
+    La nouvelle révision a le statut `DEPLOYING` pendant son déploiement, et la précédente continue de servir pendant ce temps : l'URL du service répond sans interruption. `trafficWeight` donne la part du trafic que reçoit chaque révision. Si la nouvelle révision échoue, le service affiche `ERROR`, et `failure.code` et `failure.message` en donnent la raison.
+  </Tab>
+</Tabs>
+
+Quand la nouvelle révision est prête, elle reçoit 100 % du trafic. Appelez l'URL du service pour vérifier que la nouvelle version répond :
+
+```bash
+curl https://<url-de-votre-service>/
+```
+
+Si la nouvelle révision échoue, la précédente continue de servir et la console en affiche la raison. Si elle se déploie mais ne se comporte pas comme prévu, revenez à la révision précédente depuis l'onglet <code className="action">Révisions</code> : consultez le guide « [Serverless - Gérer les révisions et le trafic](/guides/public-cloud/serverless/revisions-traffic) ».
+
+### Étape 3 - Désactiver et réactiver le service <a name="disable"></a>
+
+Pour arrêter un service un temps sans le supprimer, désactivez-le.
+
+<Tabs>
+  <Tab label="Console OVHcloud">
+    1. Sur la page du service, cliquez sur <code className="action">Désactiver</code>, puis confirmez avec <code className="action">Désactiver le service</code>.
+    2. Plus aucune instance ne s'exécute, et l'URL répond par une erreur `503`. Le service n'a pas de statut propre à cet état : il affiche **Mise à l'échelle à zéro**, et un bandeau indique **Service désactivé, l'URL répond 503**.
+  </Tab>
+  <Tab label="API OVHcloud">
+    Un service se désactive par une mise à jour qui passe sa mise à l'échelle en mode `MANUAL` avec `manualInstances` à `0` :
+
+    <Api version="v2" section="/publicCloud" method="PUT" route={"/publicCloud/project/\{projectId\}/serverless/container/\{serviceId\}"} regions={['eu']} />
+
+    ```json
+    {
+      "checksum": "<checksum de votre dernière lecture>",
+      "targetSpec": {
+        "name": "my-api-k3x9q",
+        "template": {
+          "container": {
+            "image": "<new image reference>"
+          }
+        },
+        "scaling": {
+          "mode": "MANUAL",
+          "manualInstances": 0
+        }
+      }
+    }
+    ```
+
+    Aucune instance ne s'exécute : `currentState.readyInstances` vaut `0`, et l'URL répond par une erreur `503`.
+  </Tab>
+</Tabs>
+
+Un service désactivé conserve son URL, ses domaines, ses révisions et sa configuration. Ses déclencheurs cron sont ignorés tant qu'il est désactivé. Il compte toujours dans le quota de services du projet.
+
+<Tabs>
+  <Tab label="Console OVHcloud">
+    Pour le relancer, cliquez sur <code className="action">Activer</code> : le service retrouve les réglages de mise à l'échelle qu'il avait avant sa désactivation.
+  </Tab>
+  <Tab label="API OVHcloud">
+    Pour le relancer, envoyez une mise à jour qui déclare la mise à l'échelle que le service doit avoir : le mode `AUTO`, ou le mode `MANUAL` avec `manualInstances` supérieur à `0`.
+
+    <Api version="v2" section="/publicCloud" method="PUT" route={"/publicCloud/project/\{projectId\}/serverless/container/\{serviceId\}"} regions={['eu']} />
+
+    ```json
+    {
+      "checksum": "<checksum de votre dernière lecture>",
+      "targetSpec": {
+        "name": "my-api-k3x9q",
+        "template": {
+          "container": {
+            "image": "<new image reference>"
+          }
+        },
+        "scaling": {
+          "mode": "AUTO"
+        }
+      }
+    }
+    ```
+
+    Les champs absents de `scaling` prennent leur valeur par défaut : déclarez de nouveau les bornes que votre service avait.
+  </Tab>
+</Tabs>
+
+:::tip
+Désactiver un service est différent de le laisser descendre à zéro instance. Un service descendu à zéro démarre une instance à la requête suivante. Un service désactivé refuse toutes les requêtes jusqu'à sa réactivation. Retirer l'endpoint HTTPS d'un service est encore autre chose : son URL répond alors `404`.
+
+:::
+
+### Étape 4 - Supprimer le service <a name="delete"></a>
+
+<Tabs>
+  <Tab label="Console OVHcloud">
+    1. Sur la page du service, cliquez sur <code className="action">Supprimer</code>.
+    2. Lisez la confirmation : le service, ses révisions, ses déclencheurs et ses domaines sont supprimés, et cette action est irréversible.
+    3. Saisissez le mot de confirmation demandé par la fenêtre (`TERMINATE`), puis cliquez sur <code className="action">Supprimer le service</code>.
+  </Tab>
+  <Tab label="API OVHcloud">
+    <Api version="v2" section="/publicCloud" method="DELETE" route={"/publicCloud/project/\{projectId\}/serverless/container/\{serviceId\}"} regions={['eu']} />
+
+    La suppression est irréversible, et l'API ne demande aucune confirmation. Le conteneur affiche `DELETING` jusqu'à ce qu'il soit retiré.
+  </Tab>
+</Tabs>
+
+Une fois le service supprimé, son URL répond `404`. Le nom d'un service supprimé n'est pas réutilisé : un nouveau service créé avec la même base de nom reçoit un autre identifiant de 5 caractères, donc une autre URL. Si vous aviez ajouté un domaine personnalisé, pensez à retirer ses enregistrements DNS chez votre fournisseur DNS.
+
+## Aller plus loin <a name="go-further"></a>
+
+[Serverless - Gérer les révisions et le trafic](/guides/public-cloud/serverless/revisions-traffic)
+
+[Serverless - Préparer une image de conteneur](/guides/public-cloud/serverless/prepare-container-image)
+
+[Serverless - Concepts clés](/guides/public-cloud/serverless/key-concepts)
+
+Échangez avec notre [communauté d'utilisateurs](/links/community).

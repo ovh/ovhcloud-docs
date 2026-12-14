@@ -1,1 +1,321 @@
-../../../../../en/guides/manage-and-operate/observability/logs-data-platform/extract-logs.mdx
+---
+title: Estrarre i log da Logs Data Platform
+description: Come esportare i tuoi log con Logstash o Elasticdump
+lastUpdated: 2026-11-18
+---
+
+## Obiettivo
+
+Questa guida spiega come **esportare i log memorizzati in Logs Data Platform (LDP)** con strumenti compatibili con l'API OpenSearch.
+Presenta due implementazioni di riferimento:
+
+- **Logstash**, adatto alle pipeline di lunga durata e alle trasformazioni complesse.
+- **Elasticdump**, una utility CLI leggera pensata per esportazioni occasionali o pianificate.
+
+L'esportazione dei log è un'esigenza comune quando vuoi analizzare i dati al di fuori dell'ecosistema LDP o trasmetterli a strumenti di BI esterni. Per l'archiviazione a lungo termine, proponiamo [un'altra soluzione](#export-logs-from-archive).
+
+Le sezioni seguenti spiegano come estrarre i documenti dal tuo alias con **Logstash** o con la CLI **Elasticdump**, in modo che tu possa scegliere lo strumento più adatto al tuo modello operativo.
+
+L'ultima parte spiega come esportare i tuoi log dai tuoi [archivi a freddo](/guides/manage-and-operate/observability/logs-data-platform/archive-cold-storage).
+
+## Prerequisiti
+
+- Invii già dei log su un flusso di tua proprietà: [consulta il tutorial di avvio rapido](/guides/manage-and-operate/observability/logs-data-platform/getting-started-quick-start).
+- Conosci l'endpoint OpenSearch del tuo cluster LDP (`https://<ldp-cluster>.logs.ovh.com:9200`).
+- Il tuo host può raggiungere la porta TCP **9200** dell'endpoint del cluster tramite TLS.
+- Disponi delle credenziali per l'alias che vuoi esportare (autenticazione di base o token bearer IAM).
+- Puoi installare **Logstash ≥ 8.0** o **Elasticdump ≥ 6.0** sull'host che eseguirà l'esportazione.
+
+[[cpnav:logs-data-platform-console]]
+
+## Procedura
+
+### Convenzioni di denominazione degli alias
+
+Quando crei un alias OpenSearch che punta a un flusso Graylog, la **sola parte personalizzabile è il suffisso dopo -a-**, ad esempio `ldp-ti-98765-a-your_suffix`.
+
+Il resto del nome viene generato dalla piattaforma:
+
+| Stato IAM | Parte generata | Esempio di alias completo |
+|------------|----------------|--------------------|
+| **IAM attivato** | l'*identificativo del servizio* (ad esempio `ldp-ti-98765`) | `ldp-ti-98765-a-logs-export` |
+| **IAM disattivato** (prima della migrazione IAM) | il tuo *nome utente* (ad esempio `logs-ab-12345`) | `logs-ab-12345-a-logs-export` |
+
+La parte `<suffix>` (qui `logs-export`) è una stringa libera che scegli per descrivere lo scopo dell'alias.
+
+### Creare un alias di flusso
+
+1. Nella console OVHcloud, apri la sezione **Osservabilità**, vai alla pagina **Gestione dei log** e scegli il servizio Logs Data Platform desiderato nell'elenco **Servizio**.
+1. Seleziona la scheda <code className="action">Alias OpenSearch</code> e clicca su <code className="action">Aggiungi un alias</code>.
+1. Scegli un suffisso, aggiungi una descrizione e clicca su <code className="action">Aggiungi</code>.
+1. Clicca sul pulsante `⋮` a destra dell'alias appena creato e seleziona <code className="action">Associa contenuto</code>.
+1. Nella scheda **flussi di dati**, seleziona il flusso o i flussi Graylog che vuoi esportare e clicca su <code className="action">Conferma</code>. Un alias raggruppa flussi di dati oppure indici OpenSearch, mai entrambi.
+
+L'alias punta ora all'alias OpenSearch sottostante che memorizza i log del flusso scelto.
+
+### Esportare i log con Logstash
+
+#### Prerequisiti
+
+| Prerequisito | Dettagli |
+|-------------|---------|
+| Logstash ≥ 8.0 | Installa Logstash su un host in grado di raggiungere il tuo cluster LDP. |
+| Java 8 o 11 | Richiesto da Logstash. |
+| Endpoint OpenSearch | `https://<ldp‑cluster>.logs.ovh.com:9200` |
+| Autenticazione | Utente/password di base **oppure** token bearer IAM (consulta le [FAQ IAM](/guides/manage-and-operate/observability/logs-data-platform/iam-presentation-faq)). |
+| Nome dell'alias | L'alias creato al passaggio precedente (ad esempio `ldp-ti-98765-a-logs-export`). |
+
+#### Installare Logstash e i plugin OpenSearch
+
+```bash
+# Download Logstash (tarball example)
+wget https://artifacts.elastic.co/downloads/logstash/logstash-8.8.2-linux-x86_64.tar.gz
+tar -zxvf logstash-8.8.2-linux-x86_64.tar.gz
+cd logstash-8.8.2
+
+# Install the required plugins
+bin/logstash-plugin install logstash-input-opensearch
+```
+
+#### Pipeline Logstash
+
+Crea un file `pipeline.conf` (nella posizione che preferisci, ad esempio `config/pipeline.conf`):
+
+```ruby
+input {
+  opensearch {
+    # Nota che viene indicato solo il nome host
+    hosts => ["<ldp-cluster>.logs.ovh.com:9200"]
+    # Utilizza l'autenticazione basic o un token IAM con il nome utente pat_jwt_<prefix>
+    user => "`<username>`"
+    password => "<password>"
+    index => "<alias-name>"
+    schedule => "*/5 * * * *"          # (Optional) Run every 5 minutes
+    query => '{"query":{"bool":{"must":[{"match_all":{}}],"filter":[{"range":{"timestamp":{"gte":"now-1d"}}}]}}}'
+    scroll => "5m" # (Optional) The scroll stays open for 5m
+    ssl => true
+  }
+}
+
+filter {
+  # (Facoltativo) Convertire il timestamp in un formato leggibile
+  date {
+    match => ["timestamp", "ISO8601"]
+    target => "timestamp"
+  }
+}
+
+output {
+  csv {
+    path => "/var/log/ldp/export-%{+YYYY-MM-dd}.csv"
+    fields => ["timestamp", "host", "log.level", "message"]
+    gzip => false # (Optional) Compress the output file.
+    create_if_deleted => true # (Optional) Re‑create the file if it disappears while Logstash runs.
+    flush_interval => 2 # (Optional) How often Logstash flushes data to disk.
+  }
+}
+```
+
+#### Eseguire la pipeline
+
+```bash
+# Dalla directory principale di Logstash
+bin/logstash -f config/pipeline.conf --config.reload.automatic
+```
+
+Logstash si connette all'endpoint OpenSearch, legge i documenti appartenenti all'alias definito sopra e scrive i campi selezionati in un file CSV giornaliero in `/var/log/ldp/`.
+
+### Esportare i log con Elasticdump
+
+#### Prerequisiti
+
+| Prerequisito | Dettagli |
+|-------------|---------|
+| Elasticdump ≥ 6.0 | Installalo su un host in grado di raggiungere il tuo cluster LDP in HTTPS. |
+| Runtime Node.js | Elasticdump è una CLI Node.js: installa Node.js 18 LTS o una versione successiva. |
+| Accesso di rete | Autorizza la connettività TCP in uscita verso `<ldp-cluster>.logs.ovh.com` sulla porta `9200`. |
+| Autenticazione | Utilizza credenziali di autenticazione di base (utenti storici) oppure un token bearer IAM. |
+| Archivio di attendibilità TLS | Assicurati che l'archivio di attendibilità del sistema contenga autorità di certificazione pubbliche, oppure fornisci un bundle CA con `--input-ca`. |
+| Nome dell'alias | L'alias creato in precedenza (ad esempio `ldp-ti-98765-a-logs-export`). |
+
+#### Installare Elasticdump
+
+[Elasticdump](https://github.com/elasticsearch-dump/elasticsearch-dump) è un software open source progettato per esportare dati da ElasticSearch/OpenSearch verso un file o verso un'altra istanza OpenSearch/ElasticSearch. È un ottimo strumento per migrare da ElasticSearch a OpenSearch e per scaricare i dati contenuti nei tuoi alias o indici. È scritto in JavaScript e necessita quindi di un runtime JavaScript per essere eseguito.
+
+```bash
+# Installa Node.js con il metodo che preferisci (esempio per Debian/Ubuntu)
+sudo apt update
+sudo apt install nodejs npm
+
+# Install elasticdump globally
+npm install -g elasticdump
+
+# Validate the installation
+elasticdump --version
+```
+
+Per gli ambienti isolati (air-gapped) o containerizzati, puoi scaricare l'[immagine Docker ufficiale](https://hub.docker.com/r/elasticdump/elasticsearch-dump) ed eseguire gli stessi comandi con `docker run --rm -v "$PWD":/work -w /work elasticdump/elasticsearch-dump`.
+
+#### Autenticarsi su Logs Data Platform
+
+Elasticdump utilizza le intestazioni HTTP per l'autenticazione. Scegli il metodo corrispondente al tuo account:
+
+- **Autenticazione di base**: aggiungi le credenziali nell'URL: `https://<username>:<password>@<ldp-cluster>.logs.ovh.com:9200/<alias>`.
+- **Token bearer IAM**: aggiungi un'intestazione `Authorization`: `--input-headers '{"Authorization":"Bearer <iam-token>"}'`.
+
+Se utilizzi token IAM, non inserire le credenziali nell'URL e affidati esclusivamente all'intestazione. I token hanno una durata breve: prevedi di rinnovarli prima di avviare esportazioni lunghe.
+
+### Esportare un alias in formato JSON
+
+Crea un file JSON (`search-body.json`) che definisce la tua query. L'esempio seguente recupera gli eventi delle ultime 24 ore:
+
+```json
+{
+  "query": {
+    "bool": {
+      "filter": [
+        {
+          "range": {
+            "timestamp": {
+              "gte": "now-24h",
+              "lte": "now"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "sort": [
+    {
+      "timestamp": "asc"
+    }
+  ]
+}
+```
+
+Esegui Elasticdump per esportare i documenti:
+
+```bash
+elasticdump \
+  --input https://<user>:<password>@<ldp-cluster>.logs.ovh.com:9200/<alias-name> \
+  --output ./ldp-export.json \
+  --searchBody @search-body.json \
+  --limit 1000 \
+  --type data
+```
+
+Per autenticarti con IAM, puoi utilizzare il flag dell'intestazione o l'autenticazione ibrida:
+
+```bash
+elasticdump \
+  --input https://<ldp-cluster>.logs.ovh.com:9200/<alias-name> \
+  --input-headers '{"Authorization":"Bearer `<iam-token>`"}' \
+  --output ./ldp-export.json \
+  --searchBody @search-body.json \
+  --type data
+```
+
+```bash
+elasticdump \
+  --input https://pat_jwt_<any_string_here>:`<iam-token>`@<ldp-cluster>.logs.ovh.com:9200/<alias-name> \
+  --output ./ldp-export.json \
+  --searchBody @search-body.json \
+  --type data
+```
+
+Elasticdump trasmette i risultati verso `ldp-export.json` in formato JSON delimitato da ritorni a capo, che può essere caricato in strumenti di analisi o archiviato a fini di conformità.
+
+```bash
+$ elasticdump --input https://<user>:<password>@gra2.logs.ovh.com:9200/<alias-name> --output ./ldp-export.json --searchBody @search-body.json --limit 500 --type data
+Tue, 07 Oct 2025 14:11:30 GMT | starting dump
+Tue, 07 Oct 2025 14:11:30 GMT | got 79 objects from source elasticsearch (offset: 0)
+Tue, 07 Oct 2025 14:11:30 GMT | sent 79 objects, 0 offset, to destination file, wrote 79
+Tue, 07 Oct 2025 14:11:30 GMT | got 0 objects from source elasticsearch (offset: 500)
+Tue, 07 Oct 2025 14:11:30 GMT | Total Writes: 79
+Tue, 07 Oct 2025 14:11:30 GMT | dump complete
+```
+
+#### Gestire i formati, la paginazione e gli intervalli di tempo estesi
+
+Per esportare i dati in formato CSV, utilizza lo schema csv nel file di output:
+
+```bash
+elasticdump \
+  --input https://pat_jwt_<any_string_here>:`<iam-token>`@<ldp-cluster>.logs.ovh.com:9200/<alias-name> \
+  --output csv://./ldp-export.json \
+  --searchBody @search-body.json \
+  --type data
+```
+
+Elasticdump pagina automaticamente i risultati tramite l'API scroll di OpenSearch. Regola l'esportazione con le opzioni seguenti:
+
+- `--limit <n>`: controlla il numero di documenti che Elasticdump recupera per ogni lotto. Riduci il valore (ad esempio `200`) se riscontri dei timeout.
+- `--maxSockets <n>`: regola il numero di connessioni HTTP simultanee. Impostalo su `1` per una limitazione rigorosa della velocità, oppure aumentalo per velocizzare le esportazioni su alias ad alto throughput.
+- `--input-parameters '{"scroll":"10m"}'`: estende il cursore lato server a 10 minuti, utile per i set di dati voluminosi.
+
+Per esportare intervalli di tempo specifici, modifica `search-body.json` con un filtro `range` ed esegui più comandi in successione:
+
+```bash
+elasticdump --input https://<user>:<password>@<cluster>/<alias> \
+  --output ./ldp-2024-05-01.json \
+  --searchBody '{"query":{"range":{"timestamp":{"gte":"2024-05-01","lt":"2024-05-02"}}}}'
+
+elasticdump --input https://<user>:<password>@<cluster>/<alias> \
+  --output ./ldp-2024-05-02.json \
+  --searchBody '{"query":{"range":{"timestamp":{"gte":"2024-05-02","lt":"2024-05-03"}}}}'
+```
+
+Il flag `--transform` ti permette di modificare ogni documento prima di scriverlo sul disco. Ad esempio, per eliminare il campo `_id`:
+
+```bash
+elasticdump --input https://<cluster>/<alias> \
+  --output ./ldp.json \
+  --searchBody @search-body.json \
+  --transform 'delete doc._id; return doc;'
+```
+
+### Esportare i log dagli archivi <a name="export-logs-from-archive"></a>
+
+Per esportare i log dai tuoi archivi, mettiamo a disposizione uno strumento che permette di scaricarli: [ldp-archive-mirror](https://github.com/ovh/ldp-archive-mirror). Questo software richiede Python ≥ 3.6 per funzionare.
+
+Per prima cosa, installa ldp-archive-mirror tramite pip:
+
+```bash
+$ pip3 install -U ldp-archive-mirror
+```
+
+Puoi quindi utilizzare il binario ldp-mirror:
+
+```text
+usage: ldp-mirror [-h] [--app-key KEY] [--app-secret SECRET]
+              [--consumer-key KEY] [--ovh-region REGION] [--db DIR]
+              [--mirror DIR] [--ldp-host HOST] [--ldp-token TOKEN]
+              [--chunk-size CHUNK] [--gpg-passphrase SECRET]
+              STREAM_ID [STREAM_ID ...]
+
+LDP archive Mirror CLI - 0.2.0
+
+positional arguments:
+  STREAM_ID            LDP Stream UUIDs
+
+optional arguments:
+  -h, --help              Show this help message and exit
+  --app-key KEY           OVH application key (default: dcd57be8c9dc53ff)
+  --app-secret SECRET     OVH application secret (default: d37f35c27e60be58746e81e3351a84db)
+  --consumer-key SECRET   OVH consumer key (default: 819fb70c64f91f797daf0ed3990e5ff0)
+  --ovh-region REGION     OVH region (default: ovh-eu)
+  --db DIR                Where to place the local sqlite database (default: /data/db)
+  --mirror DIR            Where to place your archives (default: /data/mirror)
+  --ldp-host HOST         If set, push logs of the current application to given LDP hostname
+  --ldp-token TOKEN       If set, push logs of the current application to associated LDP stream token
+  --chunk-size CHUNK      Download chunk size in bytes (default: 16384)
+  --gpg-passphrase SECRET PGP private key passphrase (default: None)
+```
+
+Visita la [pagina GitHub](https://github.com/ovh/ldp-archive-mirror) per installare questo software e ottenere le informazioni più aggiornate al riguardo.
+
+## Per saperne di più
+
+Per maggiori dettagli sul plugin di input OpenSearch, consulta [la documentazione ufficiale](https://docs.opensearch.org/latest/tools/logstash/read-from-opensearch/).
+Il riferimento del plugin di output CSV è disponibile [qui](https://www.elastic.co/docs/reference/logstash/plugins/plugins-outputs-csv).
+La documentazione di Elasticdump è disponibile [qui](https://github.com/elasticsearch-dump/elasticsearch-dump).

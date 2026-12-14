@@ -244,13 +244,9 @@ Then use `(/links/bare-metal/vps)` in any MDX file — it resolves automatically
 
 If a locale-specific URL is missing, the system falls back: **locale → `en` → first available**.
 
-### Regenerating from legacy source
+### Adding or changing a key
 
-The file `config/links.ts` was originally generated from `base/links/` (the legacy link definitions). To regenerate:
-
-```bash
-npx tsx scripts/convert-links.ts
-```
+`config/links.ts` was generated once from the legacy link definitions at migration time. That source is gone: the file is maintained by hand. Add or edit a key directly in it, with one URL per locale.
 
 ## Internal Links (legacy `/pages/` and `/products/`)
 
