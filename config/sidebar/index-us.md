@@ -246,7 +246,7 @@
                 + [Restore a Bare Metal server with Veeam Enterprise](bare-metal-cloud/dedicated-servers/veeam-enterprise-server-restore)
                 + [Preparing a Bare Metal Server backup with Veeam Enterprise](bare-metal-cloud/dedicated-servers/getting-started-backing-up-bare-metal-server-veeam-enterprise)
                 + [Back up a dedicated Windows server with Veeam Agent](bare-metal-cloud/dedicated-servers/backing-up-bare-metal-server-using-veeam-agent-windows)
-        + [Enterprise File Storage](storage-and-backup-backup-and-disaster-recovery-solutions-enterprise-file-storage){landing=storage-and-backup/file-storage/enterprise-file-storage/overview}
+        + [Enterprise File Storage](storage-and-backup-backup-and-disaster-recovery-solutions-enterprise-file-storage){landing=storage-and-backup/file-storage/enterprise-file-storage/landing-page-efs}
             + [Key concepts](storage-and-backup-backup-and-disaster-recovery-solutions-enterprise-file-storage-key-concepts)
                 + [Enterprise File Storage - Concepts](storage-and-backup/file-storage/enterprise-file-storage/netapp-concepts){label=Concepts}
                 + [Enterprise File Storage - Performance Concepts](storage-and-backup/file-storage/enterprise-file-storage/netapp-concepts-performances){label=Performance Concepts}
@@ -582,7 +582,7 @@
         + [HYCU for OVHcloud](storage-backup-and-disaster-recovery-solution-hycu)
             + [Getting started](storage-backup-and-disaster-recovery-solution-hycu-getting-started)
                 + [Configuring HYCU backup](hosted-private-cloud/nutanix-on-ovhcloud/hycu-backup)
-        + [Enterprise File Storage](storage-and-backup-backup-and-disaster-recovery-solutions-enterprise-file-storage){landing=storage-and-backup/file-storage/enterprise-file-storage/overview}{canonical=false}
+        + [Enterprise File Storage](storage-and-backup-backup-and-disaster-recovery-solutions-enterprise-file-storage){landing=storage-and-backup/file-storage/enterprise-file-storage/landing-page-efs}{canonical=false}
             + [Key concepts](storage-and-backup-backup-and-disaster-recovery-solutions-enterprise-file-storage-key-concepts)
                 + [Enterprise File Storage - Concepts](storage-and-backup/file-storage/enterprise-file-storage/netapp-concepts){label=Concepts}
                 + [Enterprise File Storage - Performance Concepts](storage-and-backup/file-storage/enterprise-file-storage/netapp-concepts-performances){label=Performance Concepts}
