@@ -655,6 +655,7 @@
         + [Security](hosted-private-cloud-hosted-private-cloud-opcp-security)
             + [IAM rights management](hosted-private-cloud/opcp/iam-rights-management)
             + [How to unlock the SED drives on a controller](hosted-private-cloud/opcp/how-to-sed-unlock-controller)
+            + [Power actions on nodes with self-encrypting drives](hosted-private-cloud/opcp/sed-node-power-actions)
         + [Cloud Store](hosted-private-cloud-hosted-private-cloud-opcp-cloud-store)
             + [Getting started with Cloud Store](hosted-private-cloud/opcp/cloudstore-getting-started)
             + [OPCP Admin Console](hosted-private-cloud/opcp/admin-console-getting-started)
