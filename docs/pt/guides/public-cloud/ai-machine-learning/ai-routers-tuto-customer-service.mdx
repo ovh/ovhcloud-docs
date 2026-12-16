@@ -1,0 +1,263 @@
+---
+title: AI Routers - Tutorial - Criar uma plataforma de apoio ao cliente económica
+description: Encaminhe as mensagens do apoio ao cliente para o modelo AI Endpoints certo com o OVHcloud AI Routers, bloqueie os dados bancários antes de qualquer chamada a um modelo e teste um novo modelo numa parte das conversas.
+lastUpdated: 2026-12-15
+---
+import AiRoutersBindProviderKey from '@components/snippets/ai-routers/bind-provider-key.mdx';
+import AiRoutersCreateRouterProject from '@components/snippets/ai-routers/create-router-project.mdx';
+import AiRoutersListModels from '@components/snippets/ai-routers/list-models.mdx';
+import AiRoutersListRouterRequests from '@components/snippets/ai-routers/list-router-requests.mdx';
+import AiRoutersTutoCallRouter from '@components/snippets/ai-routers/tuto-customer-service-call-router.mdx';
+import AiRoutersTutoCreateKey from '@components/snippets/ai-routers/tuto-customer-service-create-key.mdx';
+import AiRoutersTutoCreateRouter from '@components/snippets/ai-routers/tuto-customer-service-create-router.mdx';
+import AiRoutersTutoExplain from '@components/snippets/ai-routers/tuto-customer-service-explain.mdx';
+import AiRoutersTutoSpec from '@components/snippets/ai-routers/tuto-customer-service-spec.mdx';
+import AiRoutersTutoUpdateCanary from '@components/snippets/ai-routers/tuto-customer-service-update-canary.mdx';
+
+[[fragment:ai-routers-alpha]]
+
+## Objetivo
+
+Um assistente de apoio ao cliente recebe mensagens muito diferentes. "Como altero o meu e-mail de faturação?" não precisa do modelo que planeia uma migração de 40 TB. Enviar tudo para o seu melhor modelo custa demasiado; enviar tudo para o mais barato dá respostas fracas às perguntas difíceis.
+
+Neste tutorial, vai construir `support-gateway`, um router que:
+
+- recusa as mensagens que contêm um IBAN ou um número de cartão, antes de qualquer chamada a um modelo;
+- passa para um modelo mais barato quando o débito de pedidos é demasiado elevado;
+- pergunta a um modelo de decisão se o cliente comunica um incidente em curso, e qual a complexidade da pergunta;
+- envia cada mensagem para um nível de modelo: rápido, pequeno, intermédio ou potente;
+- testa um modelo candidato em 10% das conversas complexas (canary);
+- pode ser verificado com `explain` antes de receber qualquer tráfego.
+
+A sua aplicação envia um único nome de modelo, `support-gateway`, e o router escolhe o modelo AI Endpoints para cada pedido. Durante a fase alfa, o routing é gratuito: paga apenas os tokens AI Endpoints consumidos pelos seus pedidos.
+
+![O percurso de um pedido no support-gateway](/images/public-cloud/ai-machine-learning/ai-routers/tuto-flow-pt.svg)
+
+{/* VERIFY: the x-air-deployment, x-air-request-id and x-air-served-router headers are not described in the other AI Routers guides. */}
+
+## Requisitos
+
+- Um [projeto Public Cloud](/links/public-cloud/public-cloud) na sua conta OVHcloud.
+- Um token da API OVHcloud. Consulte [Primeiros passos com as API OVHcloud](/guides/manage-and-operate/api/first-steps).
+- Uma chave API AI Endpoints. Consulte [AI Endpoints - Primeiros passos](/guides/public-cloud/ai-machine-learning/ai-endpoints-getting-started).
+- Para executar os exemplos: cURL e `jq`, ou Python 3 com `requests` e `openai` (`pip install requests openai`), ou Node.js 18 ou posterior (guarde os exemplos num ficheiro `.mjs`), ou PHP 8 com Guzzle (`composer require guzzlehttp/guzzle`).
+
+Os exemplos utilizam estas variáveis de ambiente:
+
+```bash
+export PROJECT_ID="your_public_cloud_project_id"
+export OVH_TOKEN="your_ovhcloud_api_token"
+export AI_ENDPOINTS_TOKEN="your_ai_endpoints_api_key"
+export REGION="eu-west-gra"
+```
+
+Utilizam os modelos `gemma-4-26b-a4b`, `qwen3-8-27b`, `deepseek-v4-1-flash` e `gpt-oss-20b` do AI Endpoints. Se um deles não estiver disponível no seu projeto, substitua-o por um modelo da lista da etapa 2.
+
+{/* VERIFY: the four models are in the AI Endpoints catalogue of eu-west-gra. */}
+
+:::info
+**Porquê a API**: a regra de carga, o canary, os modos `pick` e um Classifier que faz duas perguntas só estão disponíveis através da API durante a fase alfa. O router continua a abrir na Console. Consulte [Utilizar a API](/guides/public-cloud/ai-machine-learning/ai-routers-api#apenas-na-api-por-agora).
+:::
+
+## Instruções
+
+### Etapa 1 - Criar o projeto de router
+
+Um projeto de router contém os seus routers, templates de Classifiers e chaves. É regional: a região não pode ser alterada. Guarde o seu `id` como `$ROUTER_PROJECT_ID`. Se já tiver um em `eu-west-gra`, ignore esta etapa.
+
+<AiRoutersCreateRouterProject />
+
+Aguarde até que o seu `resourceStatus` seja `READY`. O seu `currentState.endpoint` é o URL base que a sua aplicação chama: `https://ai-routers.eu-west-gra.ai.cloud.ovh.net/v1`.
+
+{/* VERIFY: one router project per Public Cloud project (a second creation returns 409). */}
+
+### Etapa 2 - Associar a sua chave AI Endpoints
+
+Obtenha o fornecedor de modelos OVHcloud AI Endpoints, guarde o seu `id` como `$PROVIDER_ID` e envie-lhe a sua chave AI Endpoints. A resposta indica se a chave foi aceite (`accepted`): leia-a. A chave nunca é devolvida.
+
+<AiRoutersBindProviderKey />
+
+Liste os modelos para os quais pode encaminhar:
+
+<AiRoutersListModels />
+
+{/* VERIFY: a refused key is still stored. */}
+
+### Etapa 3 - Compreender como o support-gateway decide
+
+Um router é uma árvore de decisão. Um pedido segue um único caminho a partir do topo:
+
+![Como o support-gateway escolhe um modelo](/images/public-cloud/ai-machine-learning/ai-routers/tuto-tree-pt.svg)
+
+Se nenhuma etapa se aplicar, o pool de fallback, `routing.fallback`, envia o pedido para `gemma-4-26b-a4b` e depois para `qwen3-8-27b`. A especificação completa encontra-se no fim desta etapa: guarde-a como `support-gateway.json`.
+
+#### Bloquear os dados sensíveis
+
+Duas expressões regulares, um IBAN e um número de cartão de 16 algarismos, são testadas em primeiro lugar. Se houver correspondência, o próprio router recusa o pedido: nenhum modelo é chamado e nada é faturado. A sua aplicação recebe um erro no estilo OpenAI com o código `sensitive_data_blocked`, que escolhe na etapa `refuse`.
+
+```json
+{
+  "if": { "patternAny": ["<IBAN pattern>", "<card number pattern>"] },
+  "then": { "refuse": { "status": 400, "code": "sensitive_data_blocked", "message": "Your message contains banking data. Please remove it and try again." } }
+}
+```
+
+{/* VERIFY: patternAny regular expressions are case-insensitive. */}
+
+#### Proteger o seu orçamento nos picos de carga
+
+Acima de 300 pedidos por minuto neste router, todos os pedidos vão para o modelo mais barato e o Classifier é ignorado. O débito é medido no último minuto, sem suavização: o router muda quando o débito ultrapassa o limiar e volta à rota normal quando desce abaixo dele. Acima do limiar, o canary também não se aplica.
+
+```json
+{ "if": { "routerRateAbove": 300 }, "then": { "use": { "targets": [{ "model": "gemma-4-26b-a4b" }] } } }
+```
+
+#### Perguntar a um modelo de decisão
+
+O Classifier `triage` envia a mensagem para um router de decisão integrado da plataforma, que responde a duas perguntas numa única chamada:
+
+- `state`, uma pergunta `CHOICE`: o cliente comunica um incidente que está a acontecer agora (`incident`), ou outra coisa (`normal`)?
+- `complexity`, uma pergunta `SCORE`: uma boa resposta exige pouca reflexão (`simple`), várias etapas (`medium`), compromissos (`complex`) ou um raciocínio passo a passo (`reasoning`)?
+
+Escreva as `instructions` e cada `description` como um prompt: seja concreto e indique o que não conta. Uma resposta só conta acima de `minProbability` (por predefinição 0,5) e com uma vantagem de `minMargin` sobre a segunda (por predefinição 0,1); caso contrário, a pergunta fica sem resposta e a árvore segue o seu ramo `default`. `complexity` utiliza um `minMargin` de 0, porque os níveis vizinhos estão frequentemente próximos. O router de decisão responde aos mesmos tipos de perguntas que os [AI Endpoints Decision Models](/guides/public-cloud/ai-machine-learning/ai-endpoints-decision-models).
+
+Na especificação, `"@decision"` representa o ID do router integrado chamado `decision`, listado por `GET …/builtin/router`. O código da etapa 4 substitui-o.
+
+{/* VERIFY: the built-in decision router is named "decision" (kind DECISION). */}
+
+#### Encaminhar para o nível certo
+
+Uma etapa `read` executa o Classifier; um `switch` ramifica consoante uma das suas respostas. Um incidente vai para o modelo com o tempo até ao primeiro token mais curto recentemente (`LOWEST_TTFT`). As outras mensagens são encaminhadas consoante a complexidade: o modelo mais barato para `simple`, um modelo intermédio para `medium`, um modelo potente para `complex` e `reasoning`. Em cada lista, o modelo seguinte é tentado se o primeiro falhar.
+
+| `pick` | Escolhe |
+|---|---|
+| `IN_ORDER` (por predefinição) | O primeiro modelo disponível da lista |
+| `CHEAPEST` | O preço mais baixo |
+| `FASTEST` | O débito recente mais elevado |
+| `LOWEST_TTFT` | O tempo até ao primeiro token mais curto recentemente: adequado para um chat em direto |
+| `LEAST_BUSY` | O menor número de pedidos em curso |
+
+#### Testar um candidato com um canary
+
+`trafficShare` envia uma parte das conversas para `then`. A escolha é feita uma única vez por conversa: um cliente não muda de modelo a meio de uma discussão. Aqui, 10% das conversas complexas experimentam `gpt-oss-20b`.
+
+```json
+{
+  "if": { "trafficShare": 10 },
+  "then": { "use": { "targets": [{ "model": "gpt-oss-20b" }, { "model": "deepseek-v4-1-flash" }] } },
+  "else": { "use": { "targets": [{ "model": "deepseek-v4-1-flash" }, { "model": "qwen3-8-27b" }] } }
+}
+```
+
+Em volumes pequenos, a parte é aproximada. Quando a aumenta, as conversas que já estão no canary continuam nele: todos os testes `trafficShare` de um router baseiam-se no mesmo bucket.
+
+{/* VERIFY: all trafficShare tests of a router share the same bucket per conversation. */}
+
+#### A especificação completa
+
+<details>
+
+<summary>support-gateway.json</summary>
+
+<AiRoutersTutoSpec />
+
+</details>
+
+### Etapa 4 - Criar o router
+
+O código lista os routers integrados, substitui `"@decision"` pelo ID de `decision` e envia o ficheiro como `targetSpec` de um novo router.
+
+<AiRoutersTutoCreateRouter />
+
+Guarde o `id` do router como `$ROUTER_ID`. O seu estado é `CREATING` e depois `READY`. Se passar a `ERROR`, `currentState.error` indica o motivo, por exemplo um nome de modelo desconhecido.
+
+### Etapa 5 - Verificar o routing com explain
+
+`explain` é uma simulação: o router indica-lhe para onde enviaria um prompt, e porquê. Nenhum modelo responde e nada é registado. O router de decisão de um Classifier é, ainda assim, consultado gratuitamente. `explain` lê uma única mensagem do utilizador e não mede o débito de pedidos: a regra de carga nunca se aplica.
+
+Os exemplos em Python, Node.js e PHP enviam seis mensagens típicas e mostram, para cada uma, o resultado, o modelo e as respostas do Classifier:
+
+<AiRoutersTutoExplain />
+
+```text title="Saída (exemplo)"
+REFUSED  sensitive_data_blocked   {}
+SERVED   qwen3-8-27b              {'state': 'incident', 'complexity': 'simple'}
+SERVED   gemma-4-26b-a4b          {'state': 'normal', 'complexity': 'simple'}
+SERVED   qwen3-8-27b              {'state': 'normal', 'complexity': 'medium'}
+SERVED   deepseek-v4-1-flash      {'state': 'normal', 'complexity': 'complex'}
+SERVED   deepseek-v4-1-flash      {'state': 'normal', 'complexity': 'reasoning'}
+```
+
+A resposta completa contém também uma lista `decision`, uma linha por etapa percorrida, com a probabilidade de cada resposta do Classifier. Utilize-a para compreender uma rota:
+
+- a mensagem com o IBAN é recusada antes de qualquer chamada ao Classifier;
+- sem medição recente, `LOWEST_TTFT` não tem dados e escolhe o primeiro modelo da lista;
+- uma mensagem próxima da fronteira entre dois níveis pode ir para um lado ou para o outro: uma formulação ligeiramente diferente pode fazer passar a pergunta sobre a newsletter de `medium` para `simple`. Teste com as suas próprias mensagens anonimizadas antes de enviar tráfego.
+
+{/* VERIFY: the field names of the classifiers entries in the explain answer ("question" and "value"). The Automate with the API guide shows "classifier" and "value". Also: explain shows the load rule as "unmeasured". */}
+
+### Etapa 6 - Criar uma chave AI Routers e chamar o router
+
+A sua aplicação nunca deve conter o seu token da API OVHcloud. Crie uma chave AI Routers que só possa chamar `support-gateway`, com uma data de expiração. O `token` só aparece nesta resposta: guarde-o como `$AI_ROUTER_KEY`.
+
+<AiRoutersTutoCreateKey />
+
+Chame o router no URL base, com o seu nome em `model`, como qualquer API compatível com OpenAI:
+
+<AiRoutersTutoCallRouter />
+
+```text title="Saída do exemplo Python (exemplo)"
+<the answer of the model>
+served by : gemma-4-26b-a4b
+request id: req_xxxxxxxxxxxxxxxxxxxxxxxx
+```
+
+O router acrescenta estes cabeçalhos a cada resposta:
+
+| Cabeçalho | Valor |
+|---|---|
+| `x-air-deployment` | O modelo que respondeu |
+| `x-air-request-id` | O ID do pedido no registo dos pedidos |
+| `x-air-served-router` | O router cujo routing serviu o pedido |
+
+Registe-os na sua aplicação: mostram que nível respondeu a cada conversa. Com streaming, o campo `model` de cada chunk é o nome do router, por isso utilize antes o cabeçalho.
+
+:::info
+**Os modelos de raciocínio** gastam primeiro tokens a pensar. Com um `max_tokens` pequeno, um pedido complexo pode não devolver nenhum texto visível: reserve alguns milhares de tokens para estes níveis.
+:::
+
+### Etapa 7 - Ler o registo dos pedidos
+
+O registo dos pedidos tem uma entrada por pedido: resultado, modelo, tokens, duração, custo estimado, respostas dos Classifiers e linhas de decisão, nunca as mensagens. `$REQUEST_ID` é o valor do cabeçalho `x-air-request-id`.
+
+<AiRoutersListRouterRequests />
+
+Numa pergunta curta, o registo mostra o custo estimado de cada candidato antes da escolha. Nos nossos testes, `gemma-4-26b-a4b` custou cerca de nove vezes menos do que `qwen3-8-27b` para a mesma mensagem: é isto que o nível `simple` poupa em cada pergunta fácil. O custo é uma estimativa, sem as chamadas aos Classifiers; a sua fatura AI Endpoints é a referência.
+
+{/* VERIFY: the "nine times less" ratio (€0.000023 against €0.000208 in the original tests). */}
+
+### Etapa 8 - Aumentar o canary
+
+Quando o candidato tiver bons resultados, aumente a sua parte. Um `PUT` substitui toda a especificação: leia o router, altere a parte e reenvie tudo com o `checksum`. Se alguém tiver alterado o router entretanto, a atualização é recusada com um conflito.
+
+<AiRoutersTutoUpdateCanary />
+
+Verifique se o estado voltou a ser `READY`. Se a nova configuração não compilar, a anterior continua a ser servida e o estado é `ERROR`: os seus clientes podem não se aperceber. Mantenha `support-gateway.json` sob controlo de versões e aplique-o a partir daí: a API não guarda nenhum histórico de um router, por isso reverter significa reenviar o ficheiro anterior.
+
+## Limites
+
+- `explain` lê uma única mensagem do utilizador e não mede o débito de pedidos.
+- Um Classifier lê no máximo `maxPromptChars` caracteres (1500 por predefinição, no máximo 32 000) e espera no máximo `timeoutMs` (4000 ms por predefinição, no máximo 10 000). Quando é lento, está indisponível ou não tem confiança suficiente, o pedido segue o ramo `default`.
+- `trafficShare` decide por conversa, por isso em volumes pequenos a parte não é exata. `routerRateAbove` não tem suavização e pode alternar em torno do seu limiar.
+- Os padrões são uma rede de segurança, não um sistema de prevenção de perda de dados: não detetam os formatos que não escreveu, e podem bloquear uma mensagem que apenas se parece com um número de cartão.
+- O registo dos pedidos não contém as mensagens. A sua retenção durante a fase alfa ainda não está definida: exporte os dados que precisa de conservar.
+- A qualidade do routing depende da clareza das suas descrições e limiares.
+
+Consulte também [Faturação e limites](/guides/public-cloud/ai-machine-learning/ai-routers-billing).
+
+## Saiba mais
+
+- [AI Routers - Utilizar a API](/guides/public-cloud/ai-machine-learning/ai-routers-api)
+- [AI Endpoints - Decision Models](/guides/public-cloud/ai-machine-learning/ai-endpoints-decision-models)
+
+[[fragment:ai-routers-feedback]]
