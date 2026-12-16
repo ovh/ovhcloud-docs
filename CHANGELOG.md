@@ -13,7 +13,7 @@
 - **build:** upgrade Rspress to 2.2.0 (#1515)
 
 ### Documentation
-- EU: 200 guides across de, en, es, fr, it, pl, pt
+- EU: 202 guides across de, en, es, fr, it, pl, pt
 
 ## 2026.12.14
 
