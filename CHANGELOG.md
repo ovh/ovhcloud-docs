@@ -2,6 +2,11 @@
 
 ## 2026.12.15
 
+### Maintenance
+
+#### All regions
+- **build:** upgrade Rspress to 2.2.0 (#1515)
+
 ### Documentation
 - EU: 116 guides across de, en, es, fr, it, pl, pt
 
