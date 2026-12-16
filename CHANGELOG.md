@@ -2,13 +2,18 @@
 
 ## 2026.12.15
 
+### Features
+
+#### EU
+- **backup agent v8:** console wording, servers tab and cpnav twin (#1335)
+
 ### Maintenance
 
 #### All regions
 - **build:** upgrade Rspress to 2.2.0 (#1515)
 
 ### Documentation
-- EU: 144 guides across de, en, es, fr, it, pl, pt
+- EU: 193 guides across de, en, es, fr, it, pl, pt
 
 ## 2026.12.14
 
