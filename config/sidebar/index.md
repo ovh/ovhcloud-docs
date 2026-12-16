@@ -265,6 +265,7 @@
         + [Migration](bare-metal-cloud-dedicated-servers-migration)
             + [Migrate data from one dedicated server to another](bare-metal-cloud/dedicated-servers/migrate-a-server-to-another)
             + [Copying data from one dedicated server to another using rsync](bare-metal-cloud/dedicated-servers/how-to-copy-data-from-one-dedicated-server-to-another-using-rsync)
+            + [End of Plesk and cPanel support for dedicated servers - Ensuring continuity of your services](bare-metal-cloud/dedicated-servers/eos-cpanel-plesk)
         + [Tutorials](bare-metal-cloud-dedicated-servers-tutorials)
             + [How to use PuTTY for SSH connections and authentication](web-cloud/web-hosting/ssh-using-putty-on-windows)
             + [Tutorial - Configuring pfSense network bridge](bare-metal-cloud/dedicated-servers/pfsense-bridging)
