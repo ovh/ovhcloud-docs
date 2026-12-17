@@ -1,14 +1,14 @@
 ---
 title: "How to restart an OPCP node"
 description: "Learn how to safely restart an OPCP bare metal node, which power operations are supported, and how to recover from a PXE loop"
-lastUpdated: 2026-12-16
+lastUpdated: 2026-12-17
 ---
 
 ## Objective
 
 This guide explains how to restart an OPCP bare metal node, which power operations are supported, and how to recover a node that loops through PXE or remains at the BIOS/UEFI stage.
 
-On nodes with encrypted disks, **a reboot from inside the guest operating system is the recommended path**. A forced reboot (`sudo reboot -f`) is also supported. The decisive factor is not whether the command is forced, but whether it cuts the node's power.
+On nodes with encrypted disks, **a reboot from inside the guest operating system is recommended for an OS restart**. A forced reboot (`sudo reboot -f`) is also supported. For a full power cycle of a node carrying an instance, use `openstack server stop` and `openstack server start` through Nova.
 
 ## Why a power operation can block a node
 
@@ -16,9 +16,11 @@ At startup, the firmware attempts a network boot before trying the local disk. T
 
 Seeing PXE activity before the operating system starts is therefore expected. It does not, by itself, mean that the node has failed to boot.
 
-A power cut locks self-encrypting disks again. If the node powers back on without Ironic controlling the power cycle, the rescue and disk-unlocking sequence may not run. The locked disks are then not identified as bootable devices. The firmware can continue through the remaining PXE and HTTP boot entries and restart repeatedly, producing a boot loop.
+A power cut locks self-encrypting disks again. If the node powers back on without Ironic controlling the power cycle, for example after an out-of-band IPMI or BMC action, the rescue and disk-unlocking sequence may not run. The locked disks are then not identified as bootable devices. The firmware can continue through the remaining PXE and HTTP boot entries and restart repeatedly, producing a boot loop.
 
-The risk therefore comes from **bypassing the platform-controlled startup sequence after a power loss**, not from the forced nature of a reboot.
+A guest OS shutdown or power-off behaves differently on the OPCP configurations covered by this guide. After `sudo shutdown -h now` or `sudo poweroff -f`, Ironic detects that the actual power state differs from the expected state and powers the node back on. It then runs the controlled sequence that unlocks the disks. The delay is expected to be short, estimated to be on the order of a minute. Neither command leaves the node in a PXE loop.
+
+The risk therefore comes from **bypassing the platform-controlled startup sequence after a power loss**, not from a shutdown or power-off command on its own.
 
 ## The criterion: is the power cut?
 
@@ -28,12 +30,12 @@ For the encrypted-disk OPCP configurations covered by this guide, use this table
 |---|---|---|---|
 | `sudo reboot` | Yes | No | Boots normally |
 | `sudo reboot -f` | No | No | Boots normally |
-| `sudo shutdown -h now` | Yes | Yes | PXE loop |
-| `sudo poweroff -f` | No | Yes | PXE loop |
+| `sudo shutdown -h now` | Yes | Yes | Node powers off, then Ironic powers it back on and unlocks the disks |
+| `sudo poweroff -f` | No | Yes | Same behaviour |
 
 **Clean stop** refers to the orderly stopping of operating system services and applications. `sudo reboot -f` skips that orderly stop, but it does **not** cut power: the disks remain unlocked and the node boots normally.
 
-By contrast, `sudo shutdown -h now` and `sudo poweroff -f` cut power. The disks lock again, and an automatic power-on that is not controlled by Ironic can leave the node in a PXE loop.
+By contrast, `sudo shutdown -h now` and `sudo poweroff -f` temporarily cut power. They do not provide a lasting stop: Ironic detects the state mismatch and powers the node back on after a short delay, on the order of a minute. This restart triggers the disk-unlocking sequence rather than a PXE loop.
 
 For routine restarts, prefer `sudo reboot`. Use `sudo reboot -f` only when an immediate forced reboot is required, because applications can lose data when services are not stopped cleanly.
 
@@ -41,17 +43,28 @@ For routine restarts, prefer `sudo reboot`. Use `sudo reboot -f` only when an im
 
 | Operation | Command | Supported |
 |---|---|---|
-| Guest OS reboot | `sudo reboot` | **Yes** — recommended for routine restarts |
-| Forced guest OS reboot | `sudo reboot -f` | **Yes** — services and applications are not stopped cleanly |
-| Bare metal power cycle | `openstack baremetal node power off <node>`, then `openstack baremetal node power on <node>` | **Yes** — follow the mandatory wait below |
+| Guest OS reboot | `sudo reboot` | **Yes**, recommended for routine restarts |
+| Forced guest OS reboot | `sudo reboot -f` | **Yes**, but services and applications are not stopped cleanly |
+| Instance power control through Nova | `openstack server stop`, then `openstack server start` | **Yes**, preferred for a node carrying an instance |
+| Instance stop, to leave a node powered off | `openstack server stop` | **Yes** |
+| Bare metal power cycle | `openstack baremetal node power off <node>`, then `openstack baremetal node power on <node>` | **Yes**, for direct node operations and recovery. Follow the mandatory wait below |
+| Bare metal reboot | `openstack baremetal node reboot <node>` | **No**, use power off and power on instead |
+| Bare metal soft reboot | `openstack baremetal node reboot --soft <node>` | **No**, use power off and power on instead |
 | Instance reboot from Horizon | Horizon: **Reboot** on the instance | **No** |
-| Instance reboot through the API | `openstack server reboot` | **No** — a known issue can leave the node at BIOS/UEFI |
-| Guest OS shutdown | `sudo shutdown -h now` | **No** — cuts power and can cause a PXE loop |
-| Forced guest OS power-off | `sudo poweroff -f` | **No** — cuts power and can cause a PXE loop |
+| Instance soft reboot through the API | `openstack server reboot` | **No** |
+| Instance hard reboot through the API | `openstack server reboot --hard` | **No** |
+| Guest OS shutdown | `sudo shutdown -h now` | **Not recommended, but recoverable** |
+| Forced guest OS power-off | `sudo poweroff -f` | **Not recommended, but recoverable** |
 
-A reboot from the guest OS and a platform-controlled bare metal power cycle are different procedures. Use the guest OS reboot for normal operating system maintenance. Use the bare metal power cycle when a platform-controlled power-off/power-on sequence is required or when recovering a blocked node.
+Use `sudo reboot` for normal operating system maintenance. When a node carries an instance and you want to perform a full power cycle, **use `openstack server stop`, then `openstack server start`**. These commands act through Nova, where the instance is registered.
+
+To leave a node powered off intentionally, use `openstack server stop`. A `sudo shutdown -h now` or `sudo poweroff -f` from inside the guest OS does not have the same effect: these commands bypass the OpenStack APIs, so Ironic still has `power on` in its database while the node is actually `power off`. This mismatch can lead Ironic to power the node back on, unlock the disks, and let the node boot. These commands do not create a PXE loop, but they do not leave the node intentionally powered off through the control plane.
+
+The bare metal power cycle serves a different purpose. Use it when the target is the node itself rather than the instance, when no instance is available, or when recovering a blocked node. The two power-cycle paths are not interchangeable. For everyday operations on an instance, Nova stop/start is the preferred path.
 
 ## The bare metal power cycle
+
+If the node carries an instance, use `openstack server stop` and `openstack server start` rather than bare metal power commands. Use this bare metal procedure when acting directly on the node itself, when no instance is available, or when recovering a blocked node.
 
 Run the following commands from an environment with access to the OPCP bare metal CLI. Replace `<node>` with the node identifier. The shell example uses `jq` to read the reported power state.
 
@@ -77,29 +90,25 @@ PXE attempts and disk unlocking can make a boot appear slow even when it is proc
 ## What to avoid
 
 - **Do not use `sudo reboot -ff`.** It does not unmount filesystems. This is different from `sudo reboot -f`, which is supported but still skips the orderly shutdown of services.
-- **Avoid out-of-band power cycles through IPMI or the BMC.** Use the bare metal power commands so that Ironic controls the complete sequence, including disk unlocking.
-- **Do not use Horizon or `openstack server reboot` to restart an OPCP node.** A known issue can leave the node at BIOS/UEFI. If this happens, use the recovery procedure below.
-- **Avoid shutting down or powering off from the guest OS** on the encrypted-disk configurations described here. These commands cut power and can leave the node in a PXE loop when it powers back on outside an Ironic-controlled cycle.
+- **Avoid out-of-band power cycles through IPMI or the BMC.** Use Nova for routine instance power operations. When recovering a blocked node, use the bare metal power cycle so that Ironic controls the complete sequence, including disk unlocking.
+- **Do not use Horizon, `openstack server reboot`, or `openstack server reboot --hard` to restart an OPCP instance.** These operations are not supported.
+- **Do not use `sudo shutdown -h now` or `sudo poweroff -f` to leave a node powered off or to perform a controlled power operation.** These commands bypass the OpenStack APIs, leaving Ironic's recorded state as `power on` while the node is actually `power off`. This mismatch can lead Ironic to power the node back on and trigger disk unlocking so that it boots. These commands do not create a PXE loop, but they do not leave the node powered off through the control plane.
+- **Do not use `sudo poweroff -f` when services and applications must be stopped cleanly.** It bypasses their orderly shutdown.
 - **Do not send `power on` before the node is reported as `power off`**, and do not interrupt a slow power cycle.
 
 ## If a node stays blocked
 
-If a node remains at BIOS/UEFI or loops through PXE and HTTP boot attempts, use the [bare metal power cycle](#the-bare-metal-power-cycle):
+If a node is powered back on outside Ironic control, for example through an out-of-band IPMI or BMC action, and then remains at BIOS/UEFI or loops through PXE and HTTP boot attempts, follow the [bare metal power cycle](#the-bare-metal-power-cycle) procedure.
 
-1. Send `openstack baremetal node power off <node>`.
-2. Wait until `openstack baremetal node show <node> -f json` reports the `power_state` as `power off`.
-3. Send `openstack baremetal node power on <node>`.
-4. Wait until the `power_state` is `power on`, then allow the full boot sequence to finish.
-
-This Ironic-controlled cycle is also the recovery path for a node that stops at BIOS/UEFI after `openstack server reboot`.
+Use the same recovery procedure if `openstack server reboot` leaves a node at BIOS/UEFI. A `sudo shutdown -h now` or `sudo poweroff -f` from the guest OS does not require this intervention: Ironic detects the power-state mismatch and powers the node back on, unlocking the disks.
 
 If the node still does not boot after a complete cycle, do not repeat out-of-band power attempts. Keep the command history and console observations, then contact OVHcloud Support.
 
 ## Go further
 
-[OPCP node lifecycle](/guides/hosted-private-cloud/opcp/node-lifecycle) — understand the node states managed by Ironic.
+[OPCP node lifecycle](/guides/hosted-private-cloud/opcp/node-lifecycle) - understand the node states managed by Ironic.
 
-[How to see node inventory](/guides/hosted-private-cloud/opcp/how-to-see-node-inventory) — retrieve node information, including `power_state` and `provision_state`.
+[How to see node inventory](/guides/hosted-private-cloud/opcp/how-to-see-node-inventory) - retrieve node information, including `power_state` and `provision_state`.
 
 [[fragment:professional-services|en]]
 
