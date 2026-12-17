@@ -7,7 +7,7 @@ Add `kafka-python` to the action's Python Requirements (NOT bare `kafka`).
 """
 
 try:
-    from forepaas.dwh.connect import connect  # platform boilerplate; absent locally
+    from ovh_dataplatform.lakehouse import connect  # platform boilerplate; absent locally
 except ImportError:
     connect = None
 import logging
