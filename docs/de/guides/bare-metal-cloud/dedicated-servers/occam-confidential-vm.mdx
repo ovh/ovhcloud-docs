@@ -1,0 +1,375 @@
+---
+title: Attestierte vertrauliche VM auf Bare-Metal-Server betreiben
+description: Erfahren Sie, wie Sie auf einem kompatiblen Server eine vertrauliche VM mit gemessenen Binärdateien und nach Attestierung freigegebenen Schlüsseln betreiben
+lastUpdated: 2026-12-17
+---
+
+## Ziel
+
+**Diese Seite richtet sich an** Teams, die mit ihrem eigenen OVHcloud Bare-Metal-Server an der oCCAM-Alpha teilnehmen. Am Ende verfügen Sie über eine vertrauliche VM (*Confidential VM*, cVM), die aus Ihrem eigenen Ubuntu-Image erstellt ist, auf Ihrem Server unter AMD SEV-SNP oder Intel TDX läuft und deren Disks sich erst öffnen, nachdem oCCAM sie verifiziert hat, und Sie wissen, was die Vertraulichkeit Ihren Workload kostet.
+
+:::info
+oCCAM ist ein Alpha-Dienst von OVHcloud Labs: kostenlos, nur in der EU, ohne SLA, Funktionen können sich ändern. Siehe die [Labs-Seite](https://labs.ovhcloud.com/en/confidential-computing-occam/), ihre Live-Demo und ihre Transparenzseite, auf der Sie den Verifizierungsdienst selbst überprüfen können. Sein Code ist in zwei Repositorys öffentlich: [github.com/ovh/occam-sdk](https://github.com/ovh/occam-sdk), das SDK, das diese Anleitung verwendet, und [github.com/ovh/occam-transparency](https://github.com/ovh/occam-transparency), die Quellen, die jede Version des Verifizierungsdienstes veröffentlicht, damit Sie seine Binärdateien neu erstellen können.
+
+:::
+
+### Wer macht was
+
+Die Beteiligten des [oCCAM SDK-Kits](https://developers.eu.ovhcloud.com/sdks/occam#documentation) und der Host, den Ihr Bare-Metal-Server hinzufügt:
+
+| Rolle | Wer | Aufgabe |
+|---|---|---|
+| **Betreiber** | OVHcloud | erstellt Ihren Tenant, gibt Ihnen dessen ID und einen API-Client, betreibt den Dienst |
+| **Tenant** | Sie, auf Ihrem eigenen Rechner | verwahrt Ihren Tenant-Schlüssel (wird nie an oCCAM gesendet) und Ihren Share Releaser; misst das Image, signiert, was Sie genehmigen |
+| **Host** | Sie, auf Ihrem Bare-Metal-Server | aktiviert die TEE (Schritt 1) und startet die cVM (Schritt 5): der Teil, den das Kit demjenigen überlässt, der die cVM startet |
+| **Agent** | in Ihrer cVM | attestiert und erhält anschließend die Schlüssel Ihrer Disks |
+| **Relying Party** | jeder Dienst, der Ihrem Workload vertrauen muss | verifiziert das Ergebnis ausschließlich mit öffentlichen Anfragen |
+
+### Was dies schützt und was nicht
+
+Ihre Binärdatei kommt auf die **Root-Disk** der cVM, die Teil der Messung des Images ist: Ein Image, das mit einer um ein einziges Byte abweichenden Binärdatei neu erstellt wird, hat eine andere Messung, und oCCAM verweigert ihm die Schlüssel; eine nach dem Build auf dem Host veränderte `root.img` wird von dm-verity abgelehnt. Der private Zustand Ihrer Anwendung kommt verschlüsselt nach **`/data`**. Öffentliche Daten, die Ihre Anwendung selbst verifiziert, können auf ein **Klartext-Volume**, das bei Schreibvorgängen nichts kostet.
+
+| Kriterium | Root | `/data` | Ein Klartext-Volume |
+|---|---|---|---|
+| Was dort abgelegt wird | Ihre Binärdatei, Bibliotheken, Konfiguration | der private Zustand Ihrer Anwendung | öffentliche Daten, die Ihre Anwendung verifiziert |
+| Der Host kann es lesen | nein | nein | **ja** |
+| Der Host kann es unbemerkt ändern | nein | nein | **ja** |
+| Kosten bei Schreibvorgängen | schreibgeschützt | hoch | keine |
+| Code wird von dort ausgeführt | ja | ja | nie |
+
+Welche Volumes existieren, wo jedes eingehängt ist und mit welchen Optionen, ist Teil der gemessenen Root: Der Host kann keines hinzufügen und keines verschieben.
+
+:::warning
+Der Host **kann** den Start Ihrer cVM verweigern, eine Disk löschen oder `/data` auf eine frühere Kopie zurücksetzen.
+
+Die serielle Konsole gehört dem Host und ist im Klartext: Protokollieren Sie dort keine Geheimnisse.
+
+:::
+
+## Voraussetzungen
+
+**Ein kompatibler Server.** CPU-Familien der Produktreihen [Advance](/links/bare-metal/advance), [Scale](/links/bare-metal/scale) und [High Grade](/links/bare-metal/hg), Stand 23. November 2026:
+
+| Technologie | CPU-Familie | In der Alpha verifiziert |
+|---|---|---|
+| AMD SEV-SNP | Turin (EPYC 9005) | Ja, Single-Socket |
+| AMD SEV-SNP | Genoa (EPYC 9004) | Ja, Single-Socket |
+| Intel TDX | Granite Rapids (Xeon 6) | Ja, Single- und Dual-Socket |
+| Intel TDX | Emerald Rapids (5th Gen Xeon Scalable) | Ja, Single-Socket; Dual-Socket in Kürze |
+
+**Die TCB der Plattform, auf AMD SEV-SNP.** Der Dienst lehnt noch vor jeder Richtlinie eine Plattform ab, deren Firmware unter der Mindest-TCB der Region für ihre Prozessorgeneration liegt: Das Enrollment und die Attestierungen dieser Plattform schlagen mit `OCCAM_ERR_008` fehl, unabhängig von Ihrer Richtlinie, `permissive` eingeschlossen. Jede Generation (Milan, Genoa, Siena, Turin) hat ein Minimum auf einer eigenen Skala, eine Generation, die die Region nicht nennt, wird abgelehnt, und das Minimum steigt, sobald die Hosts der Region eine neuere AMD-Firmware verwenden: Eine heute zugelassene Plattform kann nach der nächsten Anhebung abgelehnt werden. Maßgeblich ist der Wert, den der Dienst veröffentlicht, `snp_tcb_floor.by_generation` in seinem Discovery-Dokument, am oCCAM-Endpoint, der in *What you pin* (siehe unten) angegeben ist:
+
+```bash
+# Ihr Rechner
+curl -s https://<endpoint>/.well-known/attestation-service | python3 -m json.tool
+```
+
+Dieses Minimum ist das, was die Region zulässt, nicht "gepatcht": Eine Plattform auf dem Minimum kann trotzdem hinter einem AMD-Sicherheitsbulletin zurückliegen. [SDK-Kit, Kapitel 4 - Verify results](https://developers.eu.ovhcloud.com/sdks/occam#documentation), Abschnitt *The minimum SEV-SNP TCB per processor generation*, nennt das Minimum jeder Generation und Region und erklärt, wie Sie auf Ihrer Seite eine aktuelle Firmware verlangen.
+
+**Getestete Konfigurationen.** Vier getestete Konfigurationen und wie weit jede von ihnen reicht:
+
+| Konfiguration | Was verifiziert ist | Stufe |
+|---|---|---|
+| **AMD EPYC 9135** (Turin), 1 Socket; MiTAC S8056GM2NE, Ubuntu 24.04 | Alles: Decision Plane, Enrollment, Attestierung, Erneuerung, Schlüsselfreigabe, gebundene Disk, Images vertraulicher VMs (Schlüssel `whole`, `split` und `customer`), vertrauliches Kubernetes. Auf zwei Servern. | Durchgängig validiert |
+| **Intel Xeon Gold 6542Y** (Emerald Rapids, 5th Gen Xeon Scalable), 1 Socket, 24 Kerne; ASRockRack SPC741D8QM3, Ubuntu 25.10, QEMU 10.1 | Eine TDX-Labor-VM, TDX-Images (Schlüssel `whole` und `split`), eine aus dem Build berechnete Messung (`source = build`), ein vertraulicher Kubernetes-Knoten, die TDX-VM der Live-Demo. Das Urteil von Intel lautet derzeit `UpToDate`, und das Ergebnis ist `pass`. | Durchgängig validiert |
+| **Intel Xeon 6767P** (Granite Rapids, Xeon 6), 2 Sockets; Supermicro X14DBG-LC, Ubuntu 26.04 | Eine TDX-VM mit acht NVIDIA B300 GPUs, enrollt und mit `UpToDate` attestiert (CPU und GPUs). Der Schlüssel der Modellgewichte wird auf Grundlage des GPU-Nachweises freigegeben. | Validiert, Messung nur `observed` (die TD-Firmware von Ubuntu 26.04 ist nicht modelliert) |
+| **Intel Xeon 6527P** (Granite Rapids, Xeon 6), 1 Socket; ASRockRack GNRD8UD-2Q (Advance-5), Ubuntu 26.04 als Gast | Eine TDX-VM, deren Quote vom Verifier mit `UpToDate` akzeptiert und als Testvektor aufbewahrt wird. Kein Enrollment durch den Dienst. | Nur Quote verifiziert |
+
+Klartext-Volumes (Schritt 3) sind nur mit Startprofilen für AMD SEV-SNP verfügbar.
+
+**Ein Host-Betriebssystem.** Die obige Tabelle gibt das System an, mit dem jede getestete Konfiguration lief. Auf Bare-Metal-Servern wurde die Alpha im Oktober 2026 außerdem mit Ubuntu 26.04 und mit Proxmox VE 9 als Host-Betriebssystem ausgeführt. Diese Durchläufe, die OVHcloud mit einer früheren Version des SDK durchgeführt hat, sind keine Zeilen der Tabelle und wurden mit Version 1.1.1 nicht wiederholt:
+
+- **Auf AMD SEV-SNP** geht das Host-Betriebssystem nicht in die Messung ein: Ein und dasselbe unter Ubuntu erstellte cVM-Image behielt seine Messung und erreichte `verified` unter Ubuntu 26.04 und unter Proxmox VE 9.
+- **Auf Intel TDX** umfasst die Messung die ACPI-Tabellen, die das QEMU des Hosts erzeugt. Daher ist das TDX-Startprofil des SDK für ein cVM-Image (`tdx-u2510-4c-8g`) an ein QEMU-Paket gebunden, das von Ubuntu 25.10, und der Launcher lehnt jedes andere ab. Unter Ubuntu 26.04 liefen die TDX-Images des SDK mit einem Startprofil, das auf diesem Host für dessen QEMU-Paket erzeugt wurde; das SDK liefert weder dieses Profil noch das Tool, das ein solches erzeugt, und sein einziges TDX-Startprofil für Ubuntu 26.04 ist das für acht NVIDIA B300 GPUs. Unter Proxmox VE 9 laufen die TDX-Images des SDK nicht: Eine TDX-VM mit dem oCCAM-Agent wurde dort anhand der aus ihrer Quote gelesenen Messung verifiziert, nachdem diese Messung genehmigt worden war (`observed`, nicht aus dem Image berechnet).
+
+`occam-host` (Schritt 1) unterstützt Ubuntu 24.04 oder höher und akzeptiert auf AMD Debian 12 oder höher. Der Support für Ubuntu 25.10 ist seit Juli 2026 beendet, und die Version gehört nicht zu den Installationsvorlagen von OVHcloud. Auf einem heute installierten Intel-Server gelten die Schritte 1 und 2, aber die TDX-Images des SDK lassen sich darauf nicht mit den Startprofilen starten, die das SDK liefert (Schritt 5 und [Noch nicht verfügbar](#noch-nicht-verfügbar)).
+
+**Von OVHcloud**, nur für Sie:
+
+- Sie erhalten Ihre **Tenant-ID** und einen an Ihren Tenant gebundenen **OAuth-Client** (seine ID, `occam-<your tenant>`, und sein Secret) in zwei Dateien: `onboarding.json` und `client_secret`. Das Secret wird nur einmal übermittelt: Der Dienst zeigt es nie wieder an. Wenn Sie es verlieren, stellt OVHcloud ein neues aus, und das alte funktioniert sofort nicht mehr.
+
+**Von OVHcloud für alle Kunden veröffentlicht**, und zwar im Repository des SDK statt durch den Dienst selbst: [What you pin](https://github.com/ovh/occam-sdk/blob/main/docs/sdk-python/trust-anchors.md), Region für Region. Übernehmen Sie diese Werte von dieser Seite, nicht von dem Dienst, den Sie überprüfen:
+
+- den oCCAM-**Endpoint** und den **Namen der Region**, `eu-west-gra`, in Kleinbuchstaben: Es gibt nirgendwo einen Standardwert;
+- den **Fingerprint des Signaturschlüssels des Agent-Pakets**: `occam-agent fetch` lädt das Agent-Paket herunter, das die Control Plane bereitstellt, und verifiziert es anhand dieses Fingerprints;
+- im Schlüsselmodus `split` oder `customer` das **Freigabeprotokoll** (*release log*) und den **Freigabeschlüssel** (`release-key.pub.pem`), der es signiert.
+
+Wenn ein Wert, den Sie erhalten, oder ein Wert, den der Dienst bereitstellt, von dieser Seite abweicht, halten Sie an und wenden Sie sich an OVHcloud.
+
+**Die Firmware**, auf AMD SEV-SNP: das von OVHcloud erstellte AmdSev-OVMF des Startprofils (`OVMF.fd` in den folgenden Befehlen). Jedes Profil nennt seinen SHA-256; `--firmware` anstelle von `--ovmf OVMF.fd` ruft es von der Control Plane ab und lehnt jede andere Datei ab.
+
+**Das SDK** `occam-sdk` 1.1.1, auf PyPI als `ovhcloud-occam` veröffentlicht (der Importname bleibt `occam`); seine Quellen befinden sich in seinem öffentlichen Repository [github.com/ovh/occam-sdk](https://github.com/ovh/occam-sdk), unter dem Tag `occam-sdk-v1.1.1`. Was es enthält, steht auf der [oCCAM SDK-Seite](https://developers.eu.ovhcloud.com/sdks/occam) des Developer Hub.
+
+**Auf Ihrer Seite:** Sie benötigen einen Linux-Rechner mit Docker, der einen `--privileged`-Container ausführen kann (für den Build; keine TEE erforderlich), Python 3.10+ und Ihre Anwendung als **Ubuntu Cloud QCOW2** mit ihrer gesamten Konfiguration: Das Image deaktiviert cloud-init, sodass beim Start nichts vom Host kommt.
+
+:::warning
+oCCAM ist in einer einzigen Region (`eu-west-gra`) auf einem einzigen Host ohne Hochverfügbarkeit in Produktion: Lesen Sie [SDK-Kit, Kapitel 8 - Limits and guarantees](https://developers.eu.ovhcloud.com/sdks/occam#documentation), bevor Sie einen Workload darauf betreiben.
+
+:::
+
+[[cpnav:baremetal-dedicated-servers-console]]
+
+## In der praktischen Anwendung
+
+### Schritt 1 - Host vorbereiten: BIOS und Betriebssystem
+
+Je nach Produktreihe wird Ihr Server mit im BIOS **deaktivierter** oder bereits **aktivierter** TEE ausgeliefert: Das Audit zeigt es Ihnen an, sobald `configure` ausgeführt wurde (Schritte b und e). Abgesehen von SGX, das die OVHcloud API aktivieren kann, ändern weder die OVHcloud Konsole noch die OVHcloud API diese BIOS-Einstellungen. Ist eine davon deaktiviert, ändern Sie sie selbst über die Remote-Konsole des Servers: **KVM** oder **Serial-over-LAN (SoL)**. Anschließend benötigt das Host-Betriebssystem einen aktuellen Kernel und einige Einstellungen, die der Befehl `occam-host` des SDK prüft und anwendet.
+
+**Was dieser Schritt der Reihe nach tut:**
+
+| Schritt | Wo | Was | Neustart |
+|---|---|---|---|
+| a | auf dem Host, über SSH | ein unterstütztes Host-Betriebssystem und das SDK installieren, dann ein Audit des Hosts durchführen | nein |
+| b | auf dem Host, über SSH | das Betriebssystem konfigurieren (AMD: Kernel, Kommandozeile, Swap, QEMU von AMD; Intel: DCAP-Pakete von Intel, Kommandozeile, Swap, Registrierung der Plattform bei Intel, Quote-Dienst) | ja |
+| c | in der OVHcloud Konsole | die Konsole des Servers öffnen: KVM oder SoL, wenn eine BIOS-Einstellung fehlt | nein |
+| d | in der Konsole | während des Neustarts das BIOS aufrufen, die fehlenden Einstellungen aktivieren, speichern | ja |
+| e | auf dem Host, über SSH | das Audit wiederholen, bis der Host bereit ist, dann den Kernel fixieren | nein |
+
+:::warning
+Planen Sie mindestens zwei Neustarts ein: Die Workloads auf dem Server werden währenddessen angehalten. Lassen Sie die Konsole bei jedem Neustart geöffnet, um zu sehen, wo der Server anhält.
+
+:::
+
+#### a. Host-Betriebssystem und SDK installieren, dann Audit des Hosts durchführen
+
+Installieren Sie das Host-Betriebssystem über die OVHcloud Konsole, loggen Sie sich über SSH ein, installieren Sie das SDK auf dem Server und führen Sie das Audit aus. `occam-host` unterstützt Ubuntu 24.04 oder höher und akzeptiert auf AMD Debian 12 oder höher; zu den Host-Betriebssystemen, mit denen die Alpha auf AMD und auf Intel ausgeführt wurde, siehe *Ein Host-Betriebssystem* unter [Voraussetzungen](#voraussetzungen). Unter Ubuntu benötigt `python3 -m venv` das Paket der Distribution (`sudo apt install python3.<minor>-venv`). `occam-host audit` ändert nichts: Es liest den Hersteller der CPU, prüft die Plattform und gibt sein Urteil aus, `oCCAM READY`, `oCCAM NOT READY` (der Bericht nennt die fehlgeschlagene Prüfung) oder `oCCAM PARTIAL - TEE device not yet available`. Auf AMD listet es anschließend auf, was noch zu tun ist, jeder Punkt mit `OK`, `TODO`, `REBOOT`, `BIOS` oder `REFUSED`; auf Intel ist jede nicht erfüllte Prüfung ein `FAIL` (TDX initialisiert, SGX und seine Launch Control, die Registrierung der Plattform bei Intel mit dem Status `complete`, der Quote-Dienst `qgsd` aktiv). Es startet nie neu und greift nie auf das BIOS zu. Auf AMD nennt es die BIOS-Einstellungen, die laut dem laufenden Kernel fehlen, sobald `configure` die Kernel-Kommandozeile gesetzt hat; auf Intel liest es die Register der CPU, sobald `configure` `msr-tools` installiert hat und das Kernelmodul `msr` geladen ist (`modprobe msr`, was `occam-host` nie selbst ausführt: Ohne dies meldet der Bericht `MSRs not read`).
+
+```bash
+# der TEE-Server, als root
+python3 -m venv /opt/occam-sdk && /opt/occam-sdk/bin/pip install ovhcloud-occam
+ln -s /opt/occam-sdk/bin/occam-host /usr/local/bin/occam-host
+sudo occam-host audit                  # nur lesend
+```
+
+:::warning
+Die Prüfungen und Vorbereitungsschritte, die `occam-host` ausführt, sind diejenigen, mit denen die eigenen SEV-SNP- und Intel-TDX-Hosts des Dienstes vorbereitet und geprüft wurden (das Audit auf Hosts mit AMD EPYC und Intel Xeon, die TDX-Vorbereitung auf Hosts mit Intel Xeon). `occam-host` selbst wurde noch nicht auf einem Server ausgeführt. Siehe [Check and prepare a TEE server](https://github.com/ovh/occam-sdk/blob/main/docs/attestation-service/how-to/check-and-prepare-a-server.md).
+
+:::
+
+#### b. Betriebssystem konfigurieren
+
+`occam-host configure` gibt zuerst seinen Plan aus und ändert ohne `--yes` nichts. Auf AMD SEV-SNP umfasst er den Kernel 6.11 oder höher der Distribution, wenn der laufende älter ist (den HWE-Kernel von Ubuntu 24.04), die Kernel-Kommandozeile (`mem_encrypt=on kvm_amd.sev=1 kvm_amd.sev_es=1`, `iommu=pt` entfernt), die Deaktivierung von Swap und das QEMU von AMD für SEV-SNP-Gäste. Auf Intel TDX umfasst er die DCAP-Pakete von Intel (der Signaturschlüssel von Intel wird nur unter dem Fingerprint akzeptiert, den `occam-host` festlegt, was `gpg` auf dem Host erfordert), die Deaktivierung von Swap und die Kernel-Kommandozeile (`nohibernate kvm_intel.tdx=1`, `iommu=pt` entfernt), das Memory-Lock-Limit, das QEMU für eine TD benötigt, dann die Registrierung der Plattform bei Intel, den Quote-Dienst und einen Watchdog dafür. Auf Intel installiert es keinen Kernel: Der laufende muss TDX-Gäste hosten können, was das Audit prüft.
+
+:::info
+**Auf Intel TDX:** Wenn die Registrierung bei Intel nicht `complete` erreicht, nennt `configure` die zu aktivierenden BIOS-Einstellungen (die SGX-Zeilen der Tabelle in d) und fordert dann einen Neustart und eine weitere Ausführung an: Setzen Sie sie während dieses Neustarts (c und d unten).
+
+:::
+
+```bash
+# der TEE-Server, als root
+sudo occam-host configure --dry-run    # der Plan, nichts wird geändert
+sudo occam-host configure --yes        # ausführen; dann neu starten, wenn es dazu auffordert, und dabei das BIOS einstellen, falls eine Einstellung fehlt
+```
+
+Jeder Schritt ist idempotent: Führen Sie `configure` aus, starten Sie neu, wenn es dazu auffordert, und führen Sie `configure` erneut aus, bis `audit` `oCCAM READY` meldet. Um die Skripte zu lesen, die es ausführt, schreibt `occam-host scripts --out DIR` sie in ein Verzeichnis.
+
+:::danger
+Verwenden Sie niemals `iommu=pt` auf einem vertraulichen Host: Auf AMD deaktiviert der Passthrough-Modus SEV-SNP.
+
+:::
+
+#### c. Konsole des Servers öffnen: KVM oder SoL
+
+Das BIOS ist über den Management-Controller des Servers (seinen BMC) auf zwei Arten erreichbar, beide über die OVHcloud Konsole: Gehen Sie zu <code className="action">Bare Metal Cloud</code> > <code className="action">Dedizierte Server</code>, wählen Sie Ihren Server aus, öffnen Sie den Tab <code className="action">Server</code> und dann den Bereich **Serververbindung**.
+
+| Konsole | Wo im Bereich Serververbindung | Was Sie erhalten |
+|---|---|---|
+| **KVM** (empfohlen) | **KVM over IP** > <code className="action">Auf die Konsole zugreifen (KVM)</code> > <code className="action">Zugriff anfordern</code> > <code className="action">Konsole öffnen</code> | Bildschirm und Tastatur des Servers in einem neuen Tab Ihres Webbrowsers, BIOS-Menüs so, wie sie gezeichnet werden |
+| **SoL** (Serial-over-LAN) | **Serial over LAN** > <code className="action">Über den Browser verbinden (SoL)</code> oder <code className="action">Per SSH-Schlüssel verbinden (SoL)</code> für Ihren eigenen SSH-Client | die serielle Konsole des Servers als Text; das BIOS-Setup erscheint dort, wenn das BIOS seine Konsole an den seriellen Port sendet |
+
+Lesen Sie unsere Anleitung "[Verwendung der IPMI-Konsole für Dedicated Server](/guides/bare-metal-cloud/dedicated-servers/ipmi)".
+
+Wenn SoL beim Starten des Servers leer bleibt, verwenden Sie das KVM.
+
+:::info
+- **Tastatur (KVM):** Das KVM sendet ein US-Tastaturlayout. Das BIOS wird mit den Pfeiltasten, der Eingabetaste, Esc und den Funktionstasten bedient, die mit jedem Layout funktionieren; bei einem anderen Layout muss ein Passwort oder ein Wert mit Buchstaben oder Symbolen wie auf einer US-Tastatur eingegeben werden.
+- **Der Zugriff läuft ab:** Der angeforderte Konsolenzugriff hat eine begrenzte Gültigkeitsdauer (einige Minuten bei SoL, unabhängig davon, was Sie darin tun). Fordern Sie ihn unmittelbar vor dem Neustart an; wenn die Konsole nicht mehr reagiert, fordern Sie den Zugriff erneut an: Der Server ist davon nicht betroffen.
+
+:::
+
+#### d. BIOS aufrufen und TEE aktivieren
+
+Starten Sie den Server neu (über SSH mit `sudo reboot`, wie es Schritt b verlangt, oder mit <code className="action">Power</code> > <code className="action">Reset Server</code> im KVM). Beobachten Sie während des Serverstarts die Konsole und drücken Sie **Del** (Entf), wenn das Logo des Mainboards angezeigt wird (auf manchen Boards **F2** oder **F11** und dann *Enter Setup*). Wenn Sie den Moment verpassen, startet der Server sein Betriebssystem: Starten Sie ihn erneut neu.
+
+Setzen Sie dann je nach CPU:
+
+| TEE | Einstellung | Wert |
+|---|---|---|
+| AMD SEV-SNP | SEV Control, SMEE, SEV-SNP Support, IOMMU, SVM | aktiviert |
+| AMD SEV-SNP | SNP Memory (RMP Table) Coverage | **aktiviert**: *Auto* bedeutet deaktiviert, und dann gibt es kein SNP |
+| AMD SEV-SNP | **SEV-ES ASID Space Limit** (AMI: Chipset › CPU Common Options) oder *Minimum SEV non-ES ASID* | Anzahl gleichzeitiger cVMs + 1. Der Standardwert **1** deaktiviert SEV-ES und SNP. |
+| Intel TDX | TME, TME-MT (oder MKTME), TDX, SEAM Loader | aktiviert (TME-MT, TDX und SEAM Loader erscheinen, sobald TME aktiviert ist) |
+| Intel TDX | TME-MT/TDX key split | größer als 0 |
+| Intel TDX | SGX | **aktiviert**: Die TD Quoting Enclave von Intel ist eine SGX-Enclave, die Quote benötigt sie |
+| Intel TDX | SGX Auto MP Registration | aktiviert: die Registrierung bei Intel, die `configure` ausliest |
+| Intel TDX | SGX Package Info In-Band Access | aktiviert, auf einem Server mit zwei oder mehr Sockets |
+
+Die Menünamen variieren je nach Mainboard-Hersteller und BIOS-Version: Das Audit aus Schritt a nennt, was dem Kernel noch fehlt. Speichern und beenden Sie (**F4** oder **F10** auf den meisten Boards, oder *Save & Exit*): Der Server startet in sein Betriebssystem neu.
+
+:::warning
+- **Ein BIOS-Update setzt diese Einstellungen** auf ihre Standardwerte zurück: Setzen Sie sie nach jedem Flashen erneut.
+- Wenn eine gespeicherte Einstellung nach dem Neustart wieder ihren alten Wert hat, überschreibt das BIOS-Profil des Servers sie bei jedem Start: Fahren Sie auf diesem Server nicht fort und kontaktieren Sie OVHcloud.
+
+:::
+
+#### e. Host prüfen und anschließend Kernel fixieren
+
+Führen Sie das Audit über SSH erneut aus und wiederholen Sie Schritt d, bis nichts mehr fehlt:
+
+```bash
+# der TEE-Server, als root
+sudo occam-host audit
+```
+
+**Erwartet:** Das Urteil des Audits lautet `oCCAM READY - TEE type: SEV_SNP` auf einem AMD-Host (`TDX` auf Intel). Der Exit-Status ist nur bei diesem Urteil 0 (1 bei `NOT READY` und `PARTIAL`). Auf AMD zeigt das Kernel-Log `kvm_amd: SEV-SNP enabled (ASIDs 1 - N)`, und das Audit beurteilt zusätzlich die Firmware des Servers anhand der Sicherheitsbulletins, die oCCAM verfolgt, eine Zeile pro Bulletin (bei installiertem [snphost](https://github.com/virtee/snphost)). Diese Beurteilung ist nicht die Mindest-TCB der Region (siehe [Voraussetzungen](#voraussetzungen)): Ein Host, den der Dienst zulässt, kann dennoch bei einem Bulletin `behind` sein. Auf Intel wird der Stand der Firmware später beurteilt, im Attestierungsergebnis jeder TD: Das Audit kann `oCCAM READY` für einen Host melden, dessen TDs `behind` sind.
+
+:::info
+Fixieren Sie den Kernel, sobald der Host bereit ist: Ein durch automatische Updates (*unattended upgrades*) unbemerkt installierter Kernel ändert das Verhalten des Hosts bei seinem nächsten Neustart. Auf AMD mit Ubuntu fixiert ihn `configure`, wenn es ausgeführt wird, sobald das Audit `oCCAM READY` meldet. Auf AMD mit Debian fixieren Sie den laufenden Kernel manuell (`apt-mark hold`).
+
+:::
+
+Auf Intel fixieren Sie ihn mit dem Host-Skript:
+
+```bash
+# der Intel-TDX-Server, als root: die Host-Skripte, die das SDK mitbringt, dann die Fixierung
+sudo occam-host scripts --out /opt/occam-host
+sudo /opt/occam-host/host-tdx.sh kernel-pin hold
+```
+
+:::warning
+Auf Intel richtet `configure` die Quote-Bibliothek direkt auf den Zertifizierungsdienst von Intel aus, den Intel nur für Tests unterstützt. In der Produktion verlangt Intel einen eigenen Caching-Dienst (PCCS): Legen Sie ihn nach jeder Ausführung von `configure` mit `/opt/occam-host/host-tdx.sh qcnl --pccs https://<your PCCS>/sgx/certification/v4/` fest (vom obigen Befehl `occam-host scripts` geschrieben), da jede Ausführung die Bibliothek wieder auf Intel ausrichtet.
+
+:::
+
+### Schritt 2 - SDK installieren und authentifizieren
+
+Ab hier folgen Sie dem **oCCAM SDK-Kit**, den unter [Documentation](https://developers.eu.ovhcloud.com/sdks/occam#documentation) aufgeführten Kapiteln auf der [oCCAM SDK-Seite](https://developers.eu.ovhcloud.com/sdks/occam) des Developer Hub, wo es als SDK-Leitfaden bezeichnet wird. Der Abschnitt [Getting started](https://developers.eu.ovhcloud.com/sdks/occam#getting-started) dieser Seite verifiziert offline in fünf Minuten einen echten AMD-Bericht und ein signiertes Ergebnis, bevor Sie Ihren Tenant anfassen. Dieselbe Seite nennt die [Voraussetzungen](https://developers.eu.ovhcloud.com/sdks/occam#install) des SDK, seine Module und seine [Kommandozeilen-Tools](https://developers.eu.ovhcloud.com/sdks/occam#commands). Diese Anleitung wiederholt sie nicht: Jeder Schritt gibt an, welchem Kapitel Sie folgen, und nur, was sich auf einem Bare-Metal-Server ändert.
+
+:::info
+**Mit einem KI-Agent.** Die Datei [AGENTS.md](https://github.com/ovh/occam-sdk/blob/main/AGENTS.md) des SDK ist für einen Coding-Agent geschrieben oder für einen Agent, der Aufgaben mit Tools ausführt: was zu installieren ist, was jede Aufgabe aufruft, die Regeln, die er nie bricht, wie jeder Befehl ohne einen Menschen an der Tastatur ausgeführt wird, und die Aktionen, die auf Ihre ausdrückliche Zustimmung warten. Jeder Name, den sie nennt, wird durch einen Test mit dem Code abgeglichen. Geben Sie Ihrem Agent die `AGENTS.md` der SDK-Version, die Sie installiert haben.
+
+:::
+
+Installieren Sie das SDK von PyPI, wo es als `ovhcloud-occam` veröffentlicht ist:
+
+```bash
+# Ihr Rechner
+python3 -m venv .venv && . .venv/bin/activate
+python -m pip install 'ovhcloud-occam[image]'
+```
+
+Folgen Sie dann [SDK-Kit, Kapitel 2 - Install and authenticate](https://developers.eu.ovhcloud.com/sdks/occam#documentation): ein funktionierender `OccamClient` und Ihr **Tenant-Schlüssel**, der signiert, was Sie genehmigen, und Ihren Rechner nie verlässt.
+
+:::info
+Ihr Bare-Metal-Server ist nicht Ihr Rechner im Sinne des Kits. Bewahren Sie den Tenant-Schlüssel und das Client-Secret auf dem Rechner auf, auf dem Sie bauen und signieren, niemals auf dem Host, der die cVM ausführt.
+
+:::
+
+Führen Sie vor Schritt 4 `occam-doctor` aus (Kapitel 2), das Ihre gesamte Einrichtung mit schreibgeschützten Anfragen prüft: Ihr Token, Ihren Tenant, Ihren registrierten Schlüssel und, mit `--key tenant.pem`, ob Ihre Datei dieser Schlüssel ist.
+
+:::danger
+**Sichern Sie Ihren Tenant-Schlüssel und sein Passwort, bevor Sie den Schlüssel registrieren**, getrennt voneinander, und erstellen Sie den Schlüssel auf einem Rechner, den Sie behalten: niemals auf einer Wegwerf-VM oder einem CI-Runner ohne Secret-Speicher. Nach der Registrierung ist der Schlüssel die einzige Möglichkeit, für Ihren Tenant zu signieren, und niemand kann ihn zurücksetzen oder ersetzen, auch OVHcloud nicht. Ein Tenant, dessen Schlüssel verloren ist, führt weiterhin aus, was er bereits genehmigt hat, kann aber nie wieder eine Richtlinie hinzufügen, eine Whitelist signieren oder einen Enrollment-Nachweis ausstellen, sodass sich kein neuer Knoten enrollen kann: Der einzige Ausweg ist ein **neuer Tenant**, der von Grund auf neu eingerichtet wird. Siehe [SDK-Kit, Kapitel 3 - Enrol your enclave](https://developers.eu.ovhcloud.com/sdks/occam#documentation), *If your key is lost*.
+
+:::
+
+### Schritt 3 - Image erstellen
+
+Folgen Sie [SDK-Kit, Kapitel 10 - Build a confidential VM image](https://developers.eu.ovhcloud.com/sdks/occam#documentation), Abschnitt 1 (Build), mit Abschnitt 4c im Modus `customer` und 4d für Klartext-Volumes. Zwei Entscheidungen sind für einen Bare-Metal-Server wichtig:
+
+**Der Schlüsselmodus** legt fest, wer Ihre Disks öffnen kann und wovon jeder Start abhängt.
+
+| Schlüsselmodus | Wer die Disk-Schlüssel hält | Jeder Start benötigt |
+|---|---|---|
+| `whole` | oCCAM, und Sie bestätigen den Zugriff des Betreibers (`--acknowledge-operator-access`) | die Control Plane |
+| `split` | 2-von-2: ein Anteil bei oCCAM, einer in **Ihrem** Share Releaser | die Control Plane und Ihren Releaser |
+| `customer` | Ihr Releaser allein | die Control Plane und Ihren Releaser |
+
+In den Modi `split` und `customer` muss Ihr Share Releaser von der cVM aus erreichbar sein. Betreiben Sie ihn auf einem anderen Ihrer Rechner, **nicht auf dem Host**, der die cVM ausführt: Er stellt Ihre Dateien `keys/*.kept` bereit, die im Modus `customer` die vollständigen Schlüssel sind. Der Modus `customer` ist in vom Betreiber erstellten und ausgeführten Images auf AMD SEV-SNP und auf Intel TDX durchgängig verifiziert (Kapitel 10, Abschnitt 4c): Auf Intel wurde er auf der TDX-VM der Live-Demo in der obigen Konfiguration mit Xeon Gold 6542Y beobachtet. Zwei Dinge wurden noch nicht beobachtet, und diese Anleitung lässt Sie beide durchführen: ein von einem Kunden erstelltes Image im Modus `customer` und ein Releaser auf dem eigenen Rechner eines Kunden, der das Freigabeprotokoll liest. Die bisher beobachteten Images und Releaser sind die des Betreibers.
+
+**Klartext-Volumes** (Kapitel 10, Abschnitt 4d) enthalten öffentliche Daten, die Ihre Anwendung selbst verifiziert, ohne Kosten bei Schreibvorgängen. Sie sind nur mit Startprofilen für AMD SEV-SNP verfügbar.
+
+```bash
+# Ihr Linux-Rechner: der Build aus Kapitel 10, mit einem Klartext-Volume
+occam-image build ... --plain-volume ledger=/var/lib/ledger:200G
+```
+
+:::danger
+**Legen Sie niemals auf ein Klartext-Volume** einen privaten Schlüssel, eine Wallet, ein Passwort, eine ausführbare Datei oder eine Konfigurationsdatei, der Ihre Anwendung vertraut: Der Host kann sie lesen und ändern.
+
+:::
+
+### Schritt 4 - Verifizieren, signieren, registrieren
+
+Folgen Sie [SDK-Kit, Kapitel 10](https://developers.eu.ovhcloud.com/sdks/occam#documentation), Abschnitte 2 (`occam-image verify`), 2a (dieselbe Messung, neu berechnet mit einem Open-Source-Tool, das nicht von oCCAM stammt: `sev-snp-measure` auf AMD SEV-SNP, `tdx-measure` von virtee auf Intel TDX), 2b (der erste signierte Satz eines neuen Tenants) und 3 (`occam-image register`), dann den Abschnitten zu Ihrem Share Releaser: Abschnitt 4 im Modus `split`, Abschnitt 4c im Modus `customer`. Sperre 2 (*Gate 2*) folgt nach `register`: [Kapitel 3 - Enrol your enclave](https://developers.eu.ovhcloud.com/sdks/occam#documentation), Schritt 4, signiert die Whitelist, die `register` befüllt hat, und erzwingt sie dann. Bis dahin hindert nichts den Betreiber daran, Ihre Enrollment-Whitelist zu erweitern.
+
+:::warning
+`register` vernichtet (*shred*) die hochgeladenen Schlüsseldateien nur dort, wo es ausgeführt wird: Vernichten Sie sie auf jeder anderen Kopie (`shred -u out/keys/*.key` oder `*.held` im Modus `split`). **Sichern Sie `keys/*.kept`** in den Modi `split` und `customer`: Diese Dateien existieren nirgendwo sonst. Kopieren Sie `keys/` niemals auf den Host.
+
+:::
+
+### Schritt 5 - Auf dem Host starten
+
+Dies ist der Schritt, den das Kit demjenigen überlässt, der die cVM startet; auf Ihrem Bare-Metal-Server sind Sie der Host.
+
+Kopieren Sie auf den Host `vmlinuz`, `initrd.img`, `cmdline`, `root.img`, eine Kopie von `data.img` pro cVM, jede `plain-<NAME>.img`, `manifest.json`, `image.credential` und die Firmware des Profils (auf AMD SEV-SNP `OVMF.fd`, die `occam-firmware fetch --cp https://<domain> <name or sha256> --out OVMF.fd` abruft und prüft; auf Intel TDX das OVMF von Ubuntu 25.10, Kapitel 10, Abschnitt *Intel TDX*). **Niemals `keys/`.**
+
+Der Start folgt dem Profil (Firmware, vCPUs, SEV-Funktionen; auf TDX dessen QEMU-Version und Geräteliste), bootet `vmlinuz`/`initrd.img` direkt mit `cmdline` (gemessener Direct Boot) und bindet `root.img` als erstes virtio-blk-Laufwerk ein, `data.img` als zweites, das Laufwerk des Nachweises als drittes und jedes Klartext-Volume mit der Seriennummer `occam-pv-<NAME>` (Kapitel 10, Abschnitte 4d und 5). Der Launcher des SDK, `image-guest.sh`, übernimmt das; `occam-host scripts --out DIR` schreibt ihn zusammen mit den Host-Skripten aus Schritt 1 auf den Host.
+
+```bash
+# der TEE-Host, als root, mit den obigen Dateien in OUT/
+sudo occam-host scripts --out /opt/occam-host           # einmalig: die Host-Skripte und image-guest.sh
+sudo /opt/occam-host/image-guest.sh OUT --ovmf OVMF.fd --enrolment-credential image.credential
+```
+
+Vor dem Start lehnt der Launcher ein Artefakt ab, das das Manifest nicht nennt, eine Firmware, deren SHA-256 nicht der des Profils ist, und auf Intel TDX ein anderes QEMU als das des Profils: Jedes davon würde eine cVM booten, deren Messung nicht die von Ihnen registrierte ist, und ihre Schlüssel würden nicht freigegeben.
+
+Auf Intel TDX setzt der Launcher die TD in das User-Netzwerk von QEMU: Der eigene DHCP-Server von QEMU antwortet einem mit `--net dhcp` erstellten Image, und kein Port wird weitergeleitet, sodass Sie sich nicht in die TD einloggen können. Vom Host aus verfolgen Sie sie über ihr Konsolen-Log (`OUT/console.log`): den Boot, dann die Attestierungen des laufenden Agents und seine Ablehnungen. Dass die TD attestiert, zeigt oCCAM selbst (Schritt 6).
+
+Auf AMD SEV-SNP benötigt der Launcher auf dem Host:
+
+- `sev-snp-measure`, mit dem er vor jedem Start die Messung neu berechnet: Installieren Sie das SDK mit seinem Extra `[image]` auf dem Host oder `pip install sev-snp-measure==0.0.13`, und nehmen Sie den Befehl in den `PATH` von root auf;
+- die Host-Bridge `br-snp`, in die er die cVM setzt. Der Launcher richtet keinen DHCP-Server ein: Erstellen Sie das Image mit einer statischen Adresse im Netzwerk dieser Bridge (`--net static:<address>/<prefix>,<gateway>,<resolver>`) oder betreiben Sie einen DHCP-Server auf der Bridge.
+
+Eine cVM, deren Messung Sie nicht genehmigt haben oder die ohne ihren Nachweis gestartet wurde, obwohl Ihr Tenant einen verlangt (das ist bei jedem Tenant seit dem 1. Dezember 2026 der Fall), hält an, bevor sich ihre Disks öffnen, und gibt den Grund auf ihrer seriellen Konsole aus (`occam-init: FATAL: …`). Der Launcher schreibt diese Konsole im Klartext nach `OUT/console.log` auf dem Host.
+
+### Schritt 6 - Attestierung prüfen und das Ergebnis selbst verifizieren
+
+Folgen Sie [SDK-Kit, Kapitel 10, Abschnitt 5](https://developers.eu.ovhcloud.com/sdks/occam#documentation), um zu verfolgen, wie die cVM `verified` erreicht, und dann [Kapitel 4 - Verify results](https://developers.eu.ovhcloud.com/sdks/occam#documentation): Jeder Dienst, der Ihrem Workload vertrauen muss, prüft das Attestierungsergebnis (*Attestation Result*) ausschließlich mit öffentlichen Anfragen. Die kürzeste Form dieser Prüfung ist [Verify a result](https://developers.eu.ovhcloud.com/sdks/occam#verify) auf der Seite des Developer Hub. Wird eine Attestierung abgelehnt, verzweigt [Kapitel 7 - Troubleshooting](https://developers.eu.ovhcloud.com/sdks/occam#documentation) nach ihrem `fail_code`; zu den Meldungen von `occam-image` und zu einer cVM, die anhält, siehe Kapitel 10.
+
+### Schritt 7 - Kosten der Vertraulichkeit für Ihren Workload messen
+
+Die Alpha veröffentlicht keine Leistungswerte für Ihren Workload: Sie messen sie selbst, auf Ihrem Server, mit Ihrem Workload. Ein Vergleich, der jeden Kostenfaktor isoliert:
+
+| Durchlauf | Gleicher Host, gleicher Image-Inhalt | Isoliert |
+|---|---|---|
+| **A** | eine reguläre VM (nicht vertraulich), gleiche vCPUs und gleicher Arbeitsspeicher, Daten auf einer regulären virtio-Disk | die Ausgangsbasis |
+| **B** | die cVM, Daten auf `/data` (verschlüsselt, jeder Block authentifiziert) | Speicherverschlüsselung + Disk-Verschlüsselung |
+| **C** | die cVM, Daten auf einem Klartext-Volume | nur Speicherverschlüsselung |
+
+- B gegenüber A sind die Gesamtkosten; C gegenüber A die Kosten der Speicherverschlüsselung; B gegenüber C die Kosten von `/data`, der Anteil, den ein Klartext-Volume einspart.
+- Führen Sie jeden Fall mehrmals nach einer Aufwärmphase aus und halten Sie die Anzahl der vCPUs und die Last des Hosts identisch. Notieren Sie die Kernel- und BIOS-Versionen des Hosts, das Profil und die Version von `occam-sdk`.
+- Ein synthetischer I/O-Test (`fio`) auf dem Datenpfad unterscheidet die Disk-Kosten vom eigenen Verhalten Ihrer Anwendung.
+
+## Noch nicht verfügbar
+
+Was gemessen wird, was nicht, und was der Betreiber tun kann und was nicht: [SDK-Kit, Kapitel 8 - Limits and guarantees](https://developers.eu.ovhcloud.com/sdks/occam#documentation). Spezifisch für einen Bare-Metal-Server in der Alpha:
+
+- Klartext-Volumes mit Intel-TDX-Profilen.
+- die Intel-TDX-Images des SDK unter Ubuntu 26.04 oder Proxmox VE 9 mit den Startprofilen, die das SDK liefert: Sein TDX-Startprofil für ein cVM-Image ist an das QEMU von Ubuntu 25.10 gebunden, das die Installationsvorlagen von OVHcloud nicht mehr anbieten.
+- AMD-Server mit zwei Sockets; GPU-Server.
+- BIOS-Einstellungen über die OVHcloud Konsole und, außer für SGX, über die API: Schritt 1 erfolgt über KVM oder SoL.
+- `occam-host`, ausgeführt auf einem Server: Es wird anhand der eigenen Test-Fixtures seiner Skripte getestet.
+
+## Weiterführende Informationen
+
+[oCCAM SDK](https://developers.eu.ovhcloud.com/sdks/occam) im Developer Hub: Installation, Verifizierung eines Ergebnisses, Module und Kommandozeilen-Tools des Pakets, Getting started und die dreizehn Kapitel des SDK-Kits.
+
+[AGENTS.md](https://github.com/ovh/occam-sdk/blob/main/AGENTS.md): das oCCAM SDK über einen KI-Agent nutzen, mit den Regeln, die er nie bricht, und den Aktionen, die auf einen Menschen warten.
+
+[Verwendung der IPMI-Konsole für Dedicated Server](/guides/bare-metal-cloud/dedicated-servers/ipmi): KVM und SoL, verwendet in Schritt 1.
+
+[oCCAM auf OVHcloud Labs](https://labs.ovhcloud.com/en/confidential-computing-occam/): die Alpha, ihre Live-Demo und ihre Transparenzseite.
+
+Die oCCAM-Repositorys: [github.com/ovh/occam-sdk](https://github.com/ovh/occam-sdk), das SDK, sein Leitfaden und die Dokumentation des Dienstes; [github.com/ovh/occam-transparency](https://github.com/ovh/occam-transparency), die Quellen, die jede Version des Verifizierungsdienstes veröffentlicht, um seine Binärdateien neu zu erstellen.
+
+Treten Sie unserer [User Community](/links/community) bei.
