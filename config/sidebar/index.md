@@ -609,7 +609,11 @@
                 + [Private VCF as-a-Service - 3-AZ Stretched Cluster concepts](hosted-private-cloud/powered-by-vmware/private-vcf/3az-stretched-cluster-concepts){label=3-AZ Stretched Cluster concepts}
     + [SNC Cloud Platform](hosted-private-cloud-snc-cloud-platform){landing=hosted-private-cloud/cloud-platform/landing-page-snc-cloud-platform}
         + [Getting started](hosted-private-cloud-snc-cloud-platform-getting-started)
+            + [Understanding SNC Cloud Platform organisations and projects](hosted-private-cloud/cloud-platform/snc-cloud-platform-organisations-projects-concepts)
+            + [Ordering an SNC Cloud Platform organisation](hosted-private-cloud/cloud-platform/snc-cloud-platform-order-organisation)
             + [Getting started with your SNC Cloud Platform project](hosted-private-cloud/cloud-platform/getting-started)
+            + [Ordering an SNC Cloud Platform project](hosted-private-cloud/cloud-platform/snc-cloud-platform-order-project)
+            + [Ordering public connectivity for an SNC Cloud Platform project](hosted-private-cloud/cloud-platform/snc-cloud-platform-order-public-connectivity)
             + [Creating an instance and connecting to it](hosted-private-cloud/cloud-platform/snc-cloud-platform-create-instance)
             + [Backing up and cloning an instance](hosted-private-cloud/cloud-platform/snc-cloud-platform-save-instance)
             + [Backing up an SNC Cloud Platform Object Storage bucket](hosted-private-cloud/cloud-platform/snc-cloud-platform-backup-object-storage-bucket)
