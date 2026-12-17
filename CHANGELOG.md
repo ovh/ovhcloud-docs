@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026.12.17.1
+
+### Documentation
+- EU: 135 guides across de, en, es, fr, it, pl, pt
+- US: 2 guides across en
+
 ## 2026.12.17
 
 ### Documentation

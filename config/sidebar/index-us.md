@@ -169,7 +169,7 @@
                 + [How to Connect Your VPS to Your Domain Name](bare-metal-cloud/vps/connect-domain-name)
                 + [How to configure OVHcloud Secondary DNS on a VPS with the OVHcloud API](bare-metal-cloud/vps/configuring-secondary-dns)
             + [Advanced usage](bare-metal-cloud-vps-configuration-advanced-usage)
-                + [How to Set the Root Password for cPanel on VPS](bare-metal-cloud/vps/set-root-password-cpanel)
+                + [How to deploy cPanel on a VPS](bare-metal-cloud/vps/set-root-password-cpanel)
                 + [How to Avoid Kernel Panic With cPanel While Using Automated Backup](bare-metal-cloud/vps/avoid-kernel-panic-cpanel-while-using-automated-backup)
         + [Tutorials](bare-metal-cloud-vps-tutorials)
             + [How to install an OpenClaw agent on a VPS](bare-metal-cloud/vps/install-openclaw-agent)
