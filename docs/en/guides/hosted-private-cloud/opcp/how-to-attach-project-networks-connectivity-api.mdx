@@ -1,0 +1,489 @@
+---
+title: How to attach your project networks to a shared interconnection with the Connectivity API
+description: Find out how, as an OPCP project administrator, to expose the Neutron networks of your project to your upstream network through an interconnection shared by a cloud administrator
+lastUpdated: 2026-12-21
+---
+
+import { Tab, Tabs } from '@rspress/core/theme';
+
+## Objective
+
+By default, a Neutron network only lives inside the OPCP network fabric. The **Connectivity API** lets you expose it to the network of your organisation (your upstream), through an **interconnection**: a link between the OPCP edge switches and your network.
+
+Interconnections are created by the cloud administrators of the platform. When they **share** one, you can, as a project administrator, attach the Neutron networks of your project to it yourself, without their involvement.
+
+**This guide explains how to find a shared interconnection, attach the Neutron networks of your project to it, then detach them, with the OpenStack CLI or the REST API.**
+
+:::info
+This guide is intended for **project administrators** (`connectivity_manager` role on a project). If you are a cloud administrator (`connectivity_admin` role on the system scope) and want to declare ports, create or share an interconnection, see [How to expose Neutron networks outside OPCP with the Connectivity API](/guides/hosted-private-cloud/opcp/how-to-use-connectivity-api).
+
+This feature is available from **OPCP 4.1**.
+:::
+
+## How it works
+
+### Who does what
+
+Connecting a Neutron network to your upstream takes two stages, carried out by two different profiles:
+
+```mermaid
+flowchart LR
+    subgraph ADMIN["Cloud administrator"]
+        S1["1. Declares the<br/>edge ports"]
+        S2["2. Creates the interconnection"]
+        S3["3. Shares the interconnection"]
+        S1 --> S2 --> S3
+    end
+    subgraph PROJECT["Project administrator (you)"]
+        S4["4. Attaches the networks<br/>of the project"]
+        S5["5. Reads the VLAN<br/>allocated by OPCP"]
+        S4 --> S5
+    end
+    S3 --> S4
+```
+
+| Object | What it is | Your rights |
+|---|---|---|
+| **Device** and **interface** | The OPCP edge switches and their physical ports | None: they are managed by the cloud administrators |
+| **Interconnection** | The logical link between OPCP and your upstream, on one or more ports. `l2_trunk`: several networks, each tagged with its own VLAN. `l2_access`: a single network, untagged | Read the **shared** interconnections. You cannot create, change or delete them |
+| **Attached network** | A Neutron network exposed through an interconnection | Attach, read, retry and detach the networks **of your project** |
+
+For details on these objects, see the [Connectivity API concepts](/guides/hosted-private-cloud/opcp/how-to-use-connectivity-api#connectivity-api-concepts) section of the cloud administrator guide.
+
+### What you see
+
+- **Only the shared interconnections.** An interconnection that is not shared answers `404`, as if it did not exist.
+- **Only the networks of your project.** A shared interconnection is shared with every project of the platform: other projects can attach their networks to it, but you do not see them and they do not see yours.
+- **Neither the devices nor the interfaces.** The `openstack border device ...`, `openstack border interface ...` and `openstack border interconnection interface list` commands answer `403`.
+
+### The VLAN is chosen by OPCP
+
+On an `l2_trunk` interconnection, each network is carried with its own VLAN towards your upstream. As a project administrator, **you do not choose this VLAN**: OPCP allocates it when the network is attached, then tells you which one it is. You must then give it to the team that manages the upstream equipment at the other end of the interconnection.
+
+If your network must use a specific VLAN, ask a cloud administrator to attach the network for you.
+
+### Asynchronous changes
+
+Every change is asynchronous. The API accepts a request immediately and the attachment goes to `PENDING_CREATE` or `PENDING_DELETE` while the switches are configured. It then becomes `ACTIVE`, or `ERROR` with the reason in its `status_detail` field. While an attachment of the interconnection is pending, including one of another project, any other change to that interconnection is refused: try again a few moments later.
+
+## Requirements
+
+- An active [OPCP platform](/links/hosted-private-cloud/onprem-cloud-platform), in version **4.1** or later.
+- **A cloud administrator must have configured and shared an interconnection**: edge ports declared, interconnection created, interfaces assigned, then sharing enabled (`--share`). Otherwise, no interconnection is visible from your project. This step is described in [Share the interconnection with the projects](/guides/hosted-private-cloud/opcp/how-to-use-connectivity-api#share-the-interconnection-with-the-projects). Ask them for the name or ID of the interconnection to use, and its type (`l2_access` or `l2_trunk`).
+- The `connectivity_manager` role on your OpenStack project. The OpenStack `admin`, `manager`, `member` and `reader` roles grant nothing on the Connectivity API. On OPCP, roles are assigned through Keycloak: see [IAM rights management](/guides/hosted-private-cloud/opcp/iam-rights-management).
+- **[Configured OpenStack CLI access](/guides/hosted-private-cloud/opcp/how-to-use-api-and-get-credentials)** on your project (`clouds.yaml` or environment variables), with a **project-scoped** token: your usual credentials, with `OS_PROJECT_ID`. Do not use `OS_SYSTEM_SCOPE`.
+- The Connectivity plugin of the OpenStack CLI, `python-connectivityclient`, in version **1.2.1** or later, which adds the `openstack border` commands (see [Install the Connectivity plugin](#install-the-connectivity-plugin)).
+- To reproduce the REST API examples, `curl` and `jq`.
+- The Neutron networks you want to expose, created in your project. See [How to deploy an instance via the OpenStack CLI](/guides/hosted-private-cloud/opcp/how-to-setup-instance-from-cli).
+
+### Install the Connectivity plugin
+
+The plugin is published on PyPI as [python-connectivityclient](https://pypi.org/project/python-connectivityclient/). It requires **Python 3.11** or later. Install it in the same Python environment as the OpenStack CLI:
+
+```bash
+pip install python-connectivityclient
+```
+
+If the plugin is already installed, upgrade it to version **1.2.1** or later, which this guide requires.
+
+```bash
+pip install --upgrade python-connectivityclient
+```
+
+Check that the `openstack border` commands are available:
+
+```bash
+openstack border version show
+```
+
+## Instructions
+
+Each step shows the **OpenStack CLI** command and its **REST API** equivalent. Pick a tab once: the choice applies to the whole page.
+
+The examples attach two networks of the project, `app-net` and `db-net`, to the shared interconnection `corp-it-trunk`.
+
+### Check access to the Connectivity API
+
+<Tabs>
+<Tab label="OpenStack CLI">
+
+Check that the CLI reaches the Connectivity API:
+
+```bash
+openstack border version show
+```
+
+**Example output:**
+
+```bash
++-------------+---------+
+| Field       | Value   |
++-------------+---------+
+| feature     | borders |
+| id          | v1      |
+| max_version | 1.0     |
+| min_version | 1.0     |
+| status      | CURRENT |
++-------------+---------+
+```
+
+</Tab>
+<Tab label="REST API">
+
+The Connectivity API is published in the Keystone catalog under the `connectivity` service type. Get a token of your project and the API URL, then store them in environment variables used by every example of this guide:
+
+```bash
+export OS_TOKEN=$(openstack token issue -f value -c id)
+export CONNECTIVITY_URL=$(curl -sS -H "X-Auth-Token: $OS_TOKEN" "${OS_AUTH_URL%/}/v3/auth/catalog" \
+  | jq -r '.catalog[] | select(.type == "connectivity") | .endpoints[] | select(.interface == "public") | .url')
+export BORDERS_API="${CONNECTIVITY_URL%/}/borders/v1"
+```
+
+If your platform has several regions, add `and .region_id == "<region>"` to the endpoint filter of the second command. The token expires after a while: when a request answers `401` (`connectivity.auth.unauthorized`), run the first command again.
+
+Check that the API answers:
+
+```bash
+curl -sS -H "X-Auth-Token: $OS_TOKEN" "$BORDERS_API/" | jq '.version | {id, status, max_version}'
+```
+
+Changes answer `202 Accepted`: read the resource again (`GET`) until its `provisioning_status` is `ACTIVE` or `ERROR`. Resources are designated by their identifier: the UUID of the interconnection and the UUID of the Neutron network.
+
+</Tab>
+</Tabs>
+
+The version check requires no role: your rights are checked from the next step on.
+
+### Find the shared interconnection
+
+List the interconnections visible from your project. Only the shared ones appear:
+
+<Tabs>
+<Tab label="OpenStack CLI">
+
+```bash
+openstack border interconnection list
+```
+
+**Example output:**
+
+```bash
++--------------------------------------+---------------+-----------+----------+---------------------+
+| ID                                   | Name          | Device ID | Type     | Provisioning Status |
++--------------------------------------+---------------+-----------+----------+---------------------+
+| 5d2c1a8e-3f4b-4c6d-9e1a-7b8c9d0e1f2a | corp-it-trunk | 17        | l2_trunk | ACTIVE              |
++--------------------------------------+---------------+-----------+----------+---------------------+
+```
+
+Show the details of the one the cloud administrator gave you:
+
+```bash
+openstack border interconnection show corp-it-trunk
+```
+
+**Example output:**
+
+```bash
++---------------------+-----------------------------------------------------------+
+| Field               | Value                                                     |
++---------------------+-----------------------------------------------------------+
+| admin_state_up      | True                                                      |
+| created_at          | 2026-10-29T09:30:00Z                                      |
+| description         | Corporate IT network                                      |
+| device_id           | 17                                                        |
+| id                  | 5d2c1a8e-3f4b-4c6d-9e1a-7b8c9d0e1f2a                      |
+| l2                  |                                                           |
+| lacp                | enabled='True', min_links='1', mode='active', rate='slow' |
+| mtu                 | None                                                      |
+| name                | corp-it-trunk                                             |
+| project_id          | 057ac6e82ade49078a5c66f4371eaf22                          |
+| provisioning_status | ACTIVE                                                    |
+| shared              | True                                                      |
+| status_detail       | None                                                      |
+| type                | l2_trunk                                                  |
+| updated_at          | 2026-10-29T09:30:12Z                                      |
++---------------------+-----------------------------------------------------------+
+```
+
+</Tab>
+<Tab label="REST API">
+
+```bash
+curl -sS -H "X-Auth-Token: $OS_TOKEN" "$BORDERS_API/interconnections" \
+  | jq '.interconnections[] | {id, name, type, shared, provisioning_status}'
+```
+
+**Example output:**
+
+```json
+{
+  "id": "5d2c1a8e-3f4b-4c6d-9e1a-7b8c9d0e1f2a",
+  "name": "corp-it-trunk",
+  "type": "l2_trunk",
+  "shared": true,
+  "provisioning_status": "ACTIVE"
+}
+```
+
+Store the ID of the interconnection the cloud administrator gave you:
+
+```bash
+export IC_ID=$(curl -sS -H "X-Auth-Token: $OS_TOKEN" "$BORDERS_API/interconnections?name=corp-it-trunk" | jq -r '.interconnections[0].id')
+```
+
+</Tab>
+</Tabs>
+
+The fields to note are the following:
+
+| Field | What it tells you |
+|---|---|
+| `type` | `l2_trunk`: you can attach several networks to it, each on a VLAN allocated by OPCP. `l2_access`: the interconnection carries a single network, untagged, across all projects |
+| `shared` | Always `True`: you do not see private interconnections |
+| `provisioning_status` | The interconnection must be `ACTIVE` before you attach a network to it |
+| `project_id` | A label chosen by the cloud administrator. It may name a project other than yours: this does not prevent you from using the interconnection |
+
+:::info
+- If the list is empty, no interconnection is shared: contact a cloud administrator of your platform.
+- If the command answers `403` (`connectivity.policy.forbidden`), your token does not have the `connectivity_manager` role on the project.
+- Do not use the `--device` filter: it needs to read the devices, which your role does not allow.
+
+:::
+
+### Attach a network of your project
+
+Attach each Neutron network you want to expose, **without giving a VLAN**:
+
+<Tabs>
+<Tab label="OpenStack CLI">
+
+```bash
+openstack border interconnection add network <interconnection> <network> --wait
+```
+
+**Example:**
+
+```bash
+openstack border interconnection add network corp-it-trunk app-net --wait
+openstack border interconnection add network corp-it-trunk db-net --wait
+```
+
+The command prints nothing on success. With `--wait`, it returns once the attachment is `ACTIVE`.
+
+</Tab>
+<Tab label="REST API">
+
+The API expects the UUID of the Neutron network. Store the IDs of both networks, then attach `app-net`:
+
+```bash
+export APP_NET_ID=$(openstack network show app-net -f value -c id)
+export DB_NET_ID=$(openstack network show db-net -f value -c id)
+curl -sS -X POST -H "X-Auth-Token: $OS_TOKEN" -H "Content-Type: application/json" \
+  -d '{"network": {"network_id": "'"$APP_NET_ID"'"}}' \
+  "$BORDERS_API/interconnections/$IC_ID/networks" | jq
+```
+
+**Example output (`202 Accepted`):**
+
+```json
+{
+  "network": {
+    "network_id": "9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d",
+    "interconnection_id": "5d2c1a8e-3f4b-4c6d-9e1a-7b8c9d0e1f2a",
+    "project_id": "b2c4d6e8f0a1436587a9c0b1d2e3f405",
+    "l2": {
+      "vlan_id": 2000
+    },
+    "provisioning_status": "PENDING_CREATE",
+    "status_detail": null,
+    "created_at": "2026-12-21T09:32:00Z",
+    "updated_at": "2026-12-21T09:32:00Z"
+  }
+}
+```
+
+The `project_id` field is the project that owns the network in Neutron: yours. Once the attachment is `ACTIVE`, repeat the request with `$DB_NET_ID`:
+
+```bash
+curl -sS -H "X-Auth-Token: $OS_TOKEN" "$BORDERS_API/interconnections/$IC_ID/networks/$APP_NET_ID" | jq -r '.network.provisioning_status'
+```
+
+</Tab>
+</Tabs>
+
+:::warning
+- Do not use `--vlan-id` (`l2.vlan_id` in the API): only cloud administrators choose a VLAN. The request would be refused with `403` and the `connectivity.policy.field_forbidden` code.
+- You can only attach the networks **your project owns** in Neutron. A network of another project answers `404` (`connectivity.network.not_found`).
+- An `l2_access` interconnection carries a single network. If another project already uses it, the attachment answers `409` (`connectivity.l2_access.single_network`): ask a cloud administrator for another interconnection.
+- Wait until each attachment is `ACTIVE` before starting the next one.
+
+:::
+
+### Read the allocated VLAN
+
+List the networks of your project attached to the interconnection:
+
+<Tabs>
+<Tab label="OpenStack CLI">
+
+```bash
+openstack border interconnection network list corp-it-trunk
+```
+
+**Example output:**
+
+```bash
++--------------------------------------+----------------+---------------------+
+| Network ID                           | L2             | Provisioning Status |
++--------------------------------------+----------------+---------------------+
+| 9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d | vlan_id='2000' | ACTIVE              |
+| 4e5f6a7b-8c9d-4e0f-9a1b-2c3d4e5f6a7b | vlan_id='2001' | ACTIVE              |
++--------------------------------------+----------------+---------------------+
+```
+
+To show the details of an attachment:
+
+```bash
+openstack border interconnection network show corp-it-trunk app-net
+```
+
+**Example output:**
+
+```bash
++---------------------+--------------------------------------+
+| Field               | Value                                |
++---------------------+--------------------------------------+
+| created_at          | 2026-12-21T09:32:00Z                 |
+| interconnection_id  | 5d2c1a8e-3f4b-4c6d-9e1a-7b8c9d0e1f2a |
+| l2                  | vlan_id='2000'                       |
+| network_id          | 9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d |
+| provisioning_status | ACTIVE                               |
+| status_detail       | None                                 |
+| updated_at          | 2026-12-21T09:32:14Z                 |
++---------------------+--------------------------------------+
+```
+
+</Tab>
+<Tab label="REST API">
+
+```bash
+curl -sS -H "X-Auth-Token: $OS_TOKEN" "$BORDERS_API/interconnections/$IC_ID/networks" \
+  | jq '.networks[] | {network_id, l2, provisioning_status}'
+```
+
+**Example output:**
+
+```json
+{
+  "network_id": "9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d",
+  "l2": {
+    "vlan_id": 2000
+  },
+  "provisioning_status": "ACTIVE"
+}
+{
+  "network_id": "4e5f6a7b-8c9d-4e0f-9a1b-2c3d4e5f6a7b",
+  "l2": {
+    "vlan_id": 2001
+  },
+  "provisioning_status": "ACTIVE"
+}
+```
+
+</Tab>
+</Tabs>
+
+The list contains only the networks of your project, even if other projects use the same interconnection.
+
+On an `l2_trunk` interconnection, give the VLAN of each network (`vlan_id`) to the team that manages the upstream equipment at the other end of the interconnection: the traffic of the network reaches it tagged with this VLAN. On an `l2_access` interconnection, traffic arrives untagged and there is no VLAN to read.
+
+OPCP allocates the VLAN the network already uses on the edge device if it is attached there elsewhere, otherwise the lowest free VLAN of the ranges allowed on the device. The VLAN of a network does not change while it stays attached.
+
+:::info
+While a network is attached, it **cannot be deleted** in Neutron. A port owned by `connectivity:border` appears on the network: it carries no traffic and is deleted when you detach the network. Do not delete it.
+
+:::
+
+### Detach a network
+
+<Tabs>
+<Tab label="OpenStack CLI">
+
+```bash
+openstack border interconnection remove network <interconnection> <network> [<network> ...] --wait
+```
+
+**Example:**
+
+```bash
+openstack border interconnection remove network corp-it-trunk db-net --wait
+```
+
+</Tab>
+<Tab label="REST API">
+
+```bash
+curl -sS -X DELETE -H "X-Auth-Token: $OS_TOKEN" \
+  "$BORDERS_API/interconnections/$IC_ID/networks/$DB_NET_ID"
+```
+
+The request answers `202 Accepted` with no body. The attachment answers `404` once deleted.
+
+</Tab>
+</Tabs>
+
+:::warning
+Detaching a network immediately cuts the traffic between this network and your upstream. If you attach it again, OPCP may allocate it another VLAN.
+
+:::
+
+### Troubleshooting
+
+When an attachment fails, it goes to `ERROR` and its `status_detail` field explains why:
+
+```bash
+openstack border interconnection network show corp-it-trunk app-net -c provisioning_status -c status_detail
+```
+
+To retry:
+
+- After a failed **attachment**, retry it with `openstack border interconnection network set <interconnection> <network> --wait` (REST API: `PUT` with an empty object, `{"network": {}}`), or detach the network.
+- After a failed **detachment**, detach the network again.
+- If `--wait` times out (900 seconds by default, see `--wait-timeout`), the change is **not** cancelled: follow it with `network show`.
+
+API errors state the problem and what to do, followed by the HTTP status, a stable error code and the request ID:
+
+```console
+The roles of this token do not allow setting field network.l2.vlan_id: omit it and the service chooses its value. (HTTP 403 connectivity.policy.field_forbidden; Request-ID: req-...)
+```
+
+| Error code | Possible cause | Solution |
+|---|---|---|
+| `connectivity.policy.forbidden` (403) | Your token does not have the `connectivity_manager` role on the project, or the command is reserved for cloud administrators (devices, interfaces, creating or changing an interconnection). The OpenStack `admin`, `manager`, `member` and `reader` roles grant nothing. | Check your role. For a reserved operation, contact a cloud administrator. |
+| `connectivity.policy.field_forbidden` (403) | You gave a VLAN (`--vlan-id`, `l2.vlan_id`). | Run the command again without this field: OPCP allocates the VLAN. |
+| `connectivity.auth.unauthorized` (401) | Your token is missing or has expired. | Issue a new token with `openstack token issue`. |
+| `connectivity.interconnection.not_found` (404) | The interconnection does not exist, or is not shared. | Check its name or ID with `openstack border interconnection list`. If it is not listed, ask a cloud administrator to share it. |
+| `connectivity.network.not_found` (404) | The network does not exist, or belongs to another project. | Use a network your project owns. |
+| `connectivity.attachment.not_found` (404) | The network is not attached to this interconnection, or the attachment belongs to another project. | List your attachments with `openstack border interconnection network list`. |
+| `connectivity.interconnection.not_shared` (409) | The interconnection is no longer shared, but still carries networks of your project: you can no longer read or detach them. The traffic of these networks is not cut. | Ask a cloud administrator to share the interconnection again, or to detach these networks. |
+| `connectivity.attachment.duplicate` | The network is already attached to this interconnection. | If the attachment is in `ERROR`, retry it with `network set`. |
+| `connectivity.l2_access.single_network` | The `l2_access` interconnection already carries a network, yours or one of another project. | Detach your other network, or ask a cloud administrator for another interconnection. |
+| `connectivity.resource.pending` | The interconnection, or one of its attachments (including one of another project), is still being configured. | Wait a few moments, then try again. |
+| `connectivity.resource.busy` | Another request is changing the same resource. | Try again later. |
+| `connectivity.resource.deleting` | The attachment is being deleted, or its deletion failed. | Wait for the deletion to finish. If it ended in `ERROR`, detach the network again. |
+| `connectivity.attachment.vlan_range_exhausted` | No VLAN of the ranges allowed on the device is free for the network. | Detach the networks you no longer use, or contact a cloud administrator. |
+| `connectivity.attachment.network_not_vlan` | Your platform carries each network on its own Neutron VLAN, and this network is not of type `vlan`. | Contact a cloud administrator: the network must be of type `vlan` to be attached. |
+
+If an error persists, contact a cloud administrator of your platform and give them the full message, with its `Request-ID`.
+
+### References
+
+- [How to expose Neutron networks outside OPCP with the Connectivity API](/guides/hosted-private-cloud/opcp/how-to-use-connectivity-api) (cloud administrator guide)
+- [Network integration and connectivity for OPCP](/guides/hosted-private-cloud/opcp/opcp-network-architecture)
+- [IAM rights management](/guides/hosted-private-cloud/opcp/iam-rights-management)
+
+## Go further
+
+[[fragment:professional-services|en]]
+
+Join our [community of users](/links/community).
