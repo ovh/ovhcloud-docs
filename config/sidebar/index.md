@@ -3178,9 +3178,9 @@
                 + [OVHcloud Connect Logs Forwarding](network/ovhcloud-connect/logs-to-customers)
                 + [OVHcloud Dedicated Servers Logs Forwarding](bare-metal-cloud/dedicated-servers/dedicated-servers-logs-to-customers)
             + [IAM](observability-logs-data-platform-iam)
-                + [IAM Presentation & FAQ](manage-and-operate/observability/logs-data-platform/iam-presentation-faq)
-                + [IAM Access Management](manage-and-operate/observability/logs-data-platform/iam-access-management)
-                + [IAM Migration](manage-and-operate/observability/logs-data-platform/iam-migration)
+                + [IAM for Logs Data Platform - Signing in to Graylog, OpenSearch Dashboards and Grafana](manage-and-operate/observability/logs-data-platform/iam-presentation-faq){label=Web interfaces}
+                + [IAM for Logs Data Platform - Configuring Access Rights](manage-and-operate/observability/logs-data-platform/iam-access-management){label=Managing access rights}
+                + [IAM for Logs Data Platform - Authenticating API calls with tokens](manage-and-operate/observability/logs-data-platform/tokens){label=Authenticating API calls with tokens}
             + [Ingesting your logs](observability-logs-data-platform-ingestion)
                 + [Field naming convention](manage-and-operate/observability/logs-data-platform/field-naming-conventions)
                 + [Mutualized Inputs](manage-and-operate/observability/logs-data-platform/ingestion-inputs-mutualized)
@@ -3211,7 +3211,6 @@
             + [Security and conformity](observability-logs-data-platform-security-conformity)
                 + [Archiving your logs - Cold-storage](manage-and-operate/observability/logs-data-platform/archive-cold-storage)
                 + [Encrypting your logs archives](manage-and-operate/observability/logs-data-platform/cold-storage-encryption)
-                + [Securing Logs Data Platform's APIs with tokens](manage-and-operate/observability/logs-data-platform/tokens)
             + [Use cases](observability-logs-data-platform-usecases)
                 + [Tracking slow MySQL queries with Logs Data Platform](manage-and-operate/observability/logs-data-platform/usecase-mysql-slow-queries)
                 + [Supervising your HAProxy deployment with Logs Data Platform](manage-and-operate/observability/logs-data-platform/haproxy)
