@@ -1,0 +1,301 @@
+---
+title: Private VCF as-a-Service - Configurar la red del clúster
+description: Descubra cómo conectar su clúster Private VCF as-a-Service tras la entrega, y lo que implica la elección del vRack, la VLAN, la subred, las direcciones y el bloque IP
+lastUpdated: 2026-12-17
+---
+
+## Objetivo
+
+**Esta guía le acompaña en la configuración de red de su clúster Private VCF as-a-Service tras la entrega: el vRack, la VLAN, la subred, las direcciones de los hosts y el bloque IP público, y lo que implica cada una de estas elecciones.**
+
+Su Workload Domain ya está entregado: vCenter, NSX Manager y sus hosts ESXi funcionan, y usted accede a vCenter y NSX a través de la **SSL Gateway pública**. Para conectar el clúster a **su red privada de OVHcloud** (Servidores dedicados, Public Cloud, otras nubes privadas, VPN), queda un paso: la configuración de red, en la consola de OVHcloud: <code className="action">Private VCF as-a-Service</code> > su Workload Domain > pestaña <code className="action">Red</code>.
+
+:::info
+La configuración de red no es necesaria para el funcionamiento de vCenter y NSX: puede realizarla más adelante. Pero, mientras tanto, **sus VM no tienen ningún acceso a Internet** ni a sus demás servicios de OVHcloud: es el vRack, con un bloque IP público o su propio router, el que les proporciona una salida.
+
+Elija la VLAN y la subred con cuidado: cambiar de subred más adelante cambia las direcciones de sus hosts. Lea al menos la sección "[La VLAN y la subred](#la-vlan-y-la-subred)" antes de validar.
+
+:::
+
+## Requisitos
+
+- Disponer de un Workload Domain [Private VCF as-a-Service](/links/hosted-private-cloud/private-vcf-aas-3-az) entregado.
+
+[[cpnav:privatecloud-private-vcf]]
+
+## Procedimiento
+
+### Lo que usted configura
+
+Cada host ESXi tiene dos enlaces de red. El primero, el de gestión, pertenece a OVHcloud; el segundo es el que usted configura aquí, y llega a su vRack.
+
+```mermaid
+flowchart LR
+    subgraph OVH["Red de gestión de OVHcloud"]
+        M["gestión ESXi<br/>vCenter, NSX Manager<br/>vSAN, vMotion, overlay"]
+        PUB["SSL Gateway pública<br/>HTTPS vCenter y NSX desde Internet"]
+    end
+    subgraph HOST["Cada host ESXi"]
+        A1["Agregación 1<br/>gestión"]
+        A2["Agregación 2<br/>su trunk vRack"]
+    end
+    subgraph VR["Su vRack"]
+        V0["VLAN 0<br/>bloque IP público, opcional"]
+        V1000["VLAN 1000 · 192.168.100.0/24<br/>.1 su router<br/>.2 SSL Gateway privada<br/>.3 y siguientes: los hosts"]
+        OTH["Sus demás servicios<br/>servidores dedicados, Public Cloud, VPN"]
+    end
+    A1 --- M
+    A2 --- VR
+```
+
+La subred del clúster (aquí en la VLAN 1000) contiene las direcciones de los hosts y de la SSL Gateway privada. Sus VM utilizan las demás VLAN del trunk, como usted desee.
+
+| Campo | Estado | Lo que determina | ¿Modificable después? |
+|---|---|---|---|
+| **vRack** | Obligatorio | La red privada de OVHcloud a la que está conectado el clúster y, por tanto, lo que sus VM y sus hosts pueden alcanzar. | Sí, pero se trata de una reconfiguración completa. |
+| **VLAN ID** | Obligatorio | La VLAN de su vRack en la que los hosts reciben su dirección. Entre 1 y 4094. | Sí, si el clúster está solo en su subred. |
+| **Subred** | Obligatorio | La red IP de esta VLAN. Su primera dirección es su router. | Sí: los hosts cambian de dirección. |
+| **Direcciones del clúster** | Automático por defecto | Las direcciones que toman los hosts y la SSL Gateway privada en esta subred. | Sí, en cualquier momento. |
+| **Bloque IP** | Opcional | Direcciones públicas, asociadas a la VLAN 0 del vRack, para exponer sus edges NSX. | Sí, es posible añadirlo más adelante. |
+
+Sin configuración de red, su clúster:
+
+- funciona: vCenter y NSX son accesibles a través de la SSL Gateway pública;
+- no está conectado a ningún vRack: sus VM no alcanzan ni sus servidores ni sus demás servicios de OVHcloud. Sus segmentos NSX (overlay), en cambio, funcionan sin vRack;
+- **no proporciona ningún acceso a Internet a sus VM**: no hay ni bloque IP público ni router hacia el que hacerlas salir;
+- no tiene SSL Gateway privada: vCenter y NSX solo son accesibles a través de la SSL Gateway pública.
+
+### El vRack
+
+El [vRack](/links/network/vrack) es la red privada de nivel 2 de OVHcloud. Conecta sus servicios entre sí, de un datacenter a otro, sin pasar por Internet. Para más información, consulte la [documentación del vRack](/guides/network/vrack/overview).
+
+| Su situación | Elección recomendada |
+|---|---|
+| Ya dispone de un vRack y de servicios de OVHcloud que el clúster debe alcanzar (Servidores dedicados, Public Cloud, Managed VMware vSphere, almacenamiento NFS, etc.) | Utilice el **vRack en el que se encuentran esos servicios**. |
+| Desea que dos clústeres o dos Workload Domains se comuniquen de forma privada | Utilice el **mismo vRack** para ambos. Un vRack puede dar servicio a varios clústeres y varios Workload Domains. |
+| Desea, por el contrario, aislar este clúster de todo lo demás | Contrate un **vRack dedicado** desde la misma pantalla (<code className="action">Pedir un vRack nuevo</code>). |
+| No tiene ningún vRack | Contrate uno desde la misma pantalla. |
+
+Lo que implica esta elección:
+
+- un clúster está conectado a **un único** vRack a la vez; los clústeres de un mismo Workload Domain pueden estar conectados cada uno a un vRack diferente;
+- todo lo que se encuentra en este vRack comparte un mismo dominio de nivel 2: sus VLAN y sus subredes garantizan la separación;
+- el vRack completo llega a la segunda agregación de cada host, en trunk: todas sus VLAN están disponibles para sus VM. Cree portgroups en vCenter, etiquetados en una VLAN, o utilice el trunk completo (`<cluster>-vrack-trunk`).
+
+Lo que no cambia:
+
+- la red de gestión de OVHcloud (vCenter, NSX, vSAN, vMotion) permanece en la primera agregación, gestionada por OVHcloud;
+- la SSL Gateway pública permanece en su sitio y sigue funcionando;
+- las VLAN y los segmentos NSX que cree después quedan bajo su exclusiva gestión: OVHcloud no interviene.
+
+:::warning
+Cambiar de vRack más adelante borra la VLAN, la subred y las direcciones del clúster: deberá introducirlas de nuevo, y los hosts se desconectan del antiguo vRack antes de conectarse al nuevo. Todos los portgroups (grupos de puertos distribuidos) del switch del vRack, incluidos los que usted haya creado, se eliminan: el cambio se rechaza mientras haya una VM conectada a alguno de ellos, aunque esté apagada. Antes del cambio, conecte las tarjetas de red de **todas** sus VM a otra red (un segmento NSX, por ejemplo): no es necesario eliminarlas. Después del cambio, vuelva a crear sus propios portgroups en el nuevo switch; durante la operación, sus VM no tienen acceso al vRack. Si puede, elija desde ahora el vRack definitivo.
+
+:::
+
+### La VLAN y la subred {#la-vlan-y-la-subred}
+
+Es la elección más importante. OVHcloud coloca los hosts del clúster en esta subred, en esta VLAN de su vRack. Propuesta por defecto: **VLAN 1000** y `192.168.100.0/22`.
+
+| Regla | Detalle |
+|---|---|
+| **VLAN entre 1 y 4094** | La VLAN 0 está reservada al bloque IP público. |
+| **Puerta de enlace = primera dirección** | La primera dirección utilizable de la subred (`.1`) se considera **su router**. Un router situado en otro lugar de la subred no es compatible. |
+| **Al menos 20 direcciones** | La subred debe contener al menos un tramo de 20 direcciones: un `/27` como mínimo. Le recomendamos un `/24` o superior. |
+| **Ningún rango de la plataforma** | Se rechaza si se solapa con `10.0.0.0/8`, `172.16.0.0/16`, `100.64.0.0/15`, `100.68.0.0/14` o `198.18.0.0/15`, utilizados por la infraestructura de OVHcloud. Esta regla solo se aplica a la subred del clúster: OVHcloud no controla el direccionamiento de sus VM en las demás VLAN. |
+| **Ningún solapamiento en el vRack** | En un mismo vRack, dos subredes son o bien idénticas y en la misma VLAN (en ese caso, se comparten), o bien disjuntas. Una misma subred no puede estar en dos VLAN de un vRack. |
+| **Ningún solapamiento en el dominio** | Las subredes de los clústeres de un mismo Workload Domain no se solapan, ni siquiera en vRacks diferentes. Única excepción: la misma subred en el mismo vRack y en la misma VLAN, que en ese caso se comparte. |
+| **Única en su red** | Usted confirma que esta subred no se utiliza en ningún otro lugar (sitios remotos, VPN, otras nubes). OVHcloud no puede comprobarlo por usted. |
+
+#### ¿Qué tamaño?
+
+Cada clúster toma tramos de 20 direcciones. Una subred puede ser compartida por varios clústeres y varios Workload Domains: prevea un margen amplio.
+
+| Subred | Direcciones utilizables | Tramos de 20 | Orden de magnitud |
+|---|---|---|---|
+| `/27` | 30 | 1 | Un clúster de 16 hosts como máximo, nada más |
+| `/24` | 254 | 12 | Una docena de clústeres de tamaño medio |
+| `/22` (por defecto) | 1022 | 51 | Varios dominios y su crecimiento |
+
+Lo que implica esta elección:
+
+- la `.1` está reservada a su router: OVHcloud nunca la asigna;
+- los hosts y la SSL Gateway privada toman aquí sus direcciones. La SSL Gateway privada no tiene ruta: solo responde a las máquinas de esta subred;
+- el resto de la subred, fuera de las direcciones reservadas por OVHcloud, le pertenece: puede colocar en ella sus propias máquinas;
+- sus VM no tienen por qué estar en esta VLAN: utilice las demás VLAN del trunk y sus segmentos NSX;
+- cambiar de subred más adelante cambia las direcciones de los hosts.
+
+### Las direcciones del clúster
+
+Dos modos: <code className="action">Automático</code>, recomendado, en el que OVHcloud reserva tramos de 20 direcciones; o <code className="action">Elijo las direcciones</code>, si su plan de direccionamiento lo exige.
+
+#### Modo automático
+
+OVHcloud reserva tramos de 20 direcciones consecutivas, empezando cada vez por el primer tramo libre de la subred, y asigna las direcciones de los hosts en orden. El clúster toma tantos tramos como sean necesarios para alojar sus hosts, manteniendo 2 direcciones libres de reserva.
+
+Un host añadido más adelante toma la siguiente dirección libre de los tramos del clúster, incluidas las direcciones de reserva. No hay extensión automática: cuando ya no quede ninguna dirección libre, modifique las direcciones del clúster para ampliar sus rangos.
+
+Ejemplo: primer clúster de 6 hosts en `192.168.100.0/24`, VLAN 1000.
+
+| Direcciones | Uso |
+|---|---|
+| `.1` | Su router |
+| `.2` | SSL Gateway privada |
+| `.3` a `.8` | Los 6 hosts |
+| `.9` a `.20` | Libres para el clúster, 2 de ellas de reserva |
+| `.21` a `.254` | Libres: tramos siguientes de OVHcloud |
+
+El tramo `.1` a `.20` está reservado al clúster: 6 hosts hoy, 16 como máximo manteniendo 2 direcciones de reserva.
+
+| Caso | Tramos reservados | Hosts alojados manteniendo 2 direcciones libres |
+|---|---|---|
+| Primer clúster de la subred (router y SSL Gateway en su tramo) | 1 | 16 |
+| Siguiente clúster del mismo Workload Domain en esta subred | 1 | 18 |
+| Primer clúster de otro Workload Domain en esta subred (su propia SSL Gateway) | 1 | 17 |
+| Primer clúster de la subred, contratado con 20 hosts | 2 | 36 |
+
+#### Modo "Elijo las direcciones"
+
+Una única zona de introducción, que acepta todos los formatos, separados por comas o saltos de línea. Los rangos que se solapan o son contiguos se fusionan.
+
+| Formato | Ejemplo | Significa |
+|---|---|---|
+| Dirección | `192.168.100.60` | Esta dirección |
+| Rango | `192.168.100.250-192.168.100.253` | Ambos extremos incluidos |
+| Rango corto | `192.168.100.100-110` | `.100` a `.110` |
+| CIDR | `192.168.100.64/28` | Todas sus direcciones |
+
+- **Mínimo**: número de hosts + 2 direcciones de reserva, + 1 si el clúster es el primero de su Workload Domain en esta subred (la SSL Gateway privada toma entonces la primera dirección de su lista).
+- **Rechazado**: una dirección fuera de la subred, la dirección de red, la puerta de enlace, la dirección de broadcast o una dirección ya ocupada por otro clúster o por una SSL Gateway.
+- **Sin extensión automática**: cuando sus direcciones se agoten, añada más modificando los rangos del clúster.
+
+:::warning
+En ambos modos, los rangos reservados por OVHcloud están reservados a los hosts y a la SSL Gateway privada: **no coloque ninguna máquina en ellos**, aunque esté apagada. El resto de la subred le pertenece, pero en modo automático un nuevo tramo solo tiene en cuenta los rangos ya reservados, no las direcciones de sus máquinas: los tramos se rellenan desde la parte baja de la subred, así que coloque sus máquinas en la parte alta.
+
+:::
+
+### El bloque IP público (opcional)
+
+Un bloque IP proporciona un acceso público a sus edges NSX.
+
+| Su situación | Elección |
+|---|---|
+| Sus edges NSX deben tener un acceso público | Elija un bloque IP que ya posea o contrate uno desde la pantalla. |
+| Su acceso a Internet ya pasa por otro equipo de su vRack (firewall, router) | Ningún bloque IP. |
+| Todavía no lo sabe | Ningún bloque IP: podrá añadirlo más adelante desde la pestaña <code className="action">Red</code>. |
+
+- El bloque se asocia automáticamente a la **VLAN 0** (sin etiquetar) de su vRack, tanto si el vRack ya existía como si se contrató para la ocasión.
+- Con los portgroups por defecto, el portgroup sin etiquetar `<cluster>-vrack-public-vlan0` da acceso a la VLAN 0 en vCenter.
+- Un bloque contratado sigue los plazos y la facturación habituales de los bloques IP de OVHcloud.
+- La VLAN 0 está reservada al bloque IP: la VLAN del clúster no puede ser la 0.
+- El bloque está asociado al vRack, no al clúster.
+
+Ejemplo con un bloque `/24`:
+
+| Dirección | Uso |
+|---|---|
+| `.0` | Dirección de red |
+| `.1` a `.253` | Libres para sus edges NSX y sus VM |
+| `.254` | Puerta de enlace por defecto |
+| `.255` | Broadcast |
+
+A diferencia de Managed VMware vSphere, HSRP (*Hot Standby Router Protocol*) no ocupa ninguna dirección.
+
+### Tras la validación: lo que se crea
+
+Una vez validada la configuración, OVHcloud conecta el vRack al clúster, host por host.
+
+| # | Etapa | Para usted |
+|---|---|---|
+| 1 | Su vRack sustituye a la red de mantenimiento de OVHcloud en la segunda agregación de cada host. | La primera agregación, la de gestión, no se modifica. |
+| 2 | Se crea un switch distribuido dedicado en vCenter: `<cluster>-vrack-vds01`. | El switch de VCF (`<cluster>-vds01`) permanece intacto. No mueva los uplinks de ninguno de los dos switches: `<cluster>-vds01` lleva la gestión, vMotion y vSAN, y `<cluster>-vrack-vds01`, su vRack. |
+| 3 | Cada host recibe una interfaz VMkernel con su dirección, en el portgroup `<cluster>-vrack-vlan<VLAN>`. | Los hosts responden en su dirección de la subred. |
+| 4 | Se despliega la SSL Gateway privada, salvo si su Workload Domain ya tiene una en esta red. | vCenter y NSX pasan a ser accesibles desde la subred del clúster. |
+
+#### Los portgroups listos para usar
+
+Salvo que los haya desactivado durante la configuración, el switch del vRack se entrega con portgroups para conectar sus VM de inmediato:
+
+| Portgroup | VLAN |
+|---|---|
+| `<cluster>-vrack-public-vlan0` | Sin etiquetar: su bloque IP público |
+| `<cluster>-vrack-vlan1` a `<cluster>-vrack-vlan10` | 1 a 10, uno por VLAN. Si la VLAN del clúster está en este rango, su portgroup es el de la última fila: solo existe un `<cluster>-vrack-vlan<VLAN>`. |
+| `<cluster>-vrack-trunk` | 0 a 4094, en trunk |
+| `<cluster>-vrack-vlan<VLAN>` | La VLAN del clúster: contiene los hosts y la SSL Gateway privada |
+
+Puede crear libremente otros portgroups y segmentos NSX. Sin embargo, **un portgroup al que haya una VM conectada nunca se elimina**: un cambio de red o una desconexión que debiera eliminarlo se rechaza, con la lista de las VM afectadas.
+
+#### La SSL Gateway privada
+
+Es el equivalente, en el lado del vRack, de la SSL Gateway pública: una VM gestionada por OVHcloud, que da acceso a vCenter y a NSX desde su red privada de OVHcloud (vRack), sin dirección pública.
+
+| Propiedad | Valor |
+|---|---|
+| Cuántas | Una por Workload Domain **y** por red (subred + VLAN). Dos clústeres de un dominio en la misma red la comparten; un clúster en otra red tiene una segunda. |
+| Dirección | `.2` para el primer dominio de una subred en modo automático; si no, la primera dirección de su tramo o de su lista. |
+| Acceso | Únicamente desde las máquinas de la subred del clúster: la pasarela no tiene ruta. |
+| Servicios | HTTPS hacia vCenter y NSX; DNS. |
+| Nombres | Las mismas URL que en el lado público para vCenter y NSX; solo cambia la respuesta DNS. |
+
+#### Una acción por su parte: el DNS
+
+La SSL Gateway privada responde a los nombres de vCenter, de NSX y de **cada uno de sus ESXi** (un nombre por host, añadido o retirado con él), con direcciones accesibles desde el vRack:
+
+| Nombre | Se resuelve en |
+|---|---|
+| `vcenter.vcf<id>.<dc>.enterprise.ovhcloud.com` | La SSL Gateway privada |
+| `nsx.vcf<id>.<dc>.enterprise.ovhcloud.com` | La SSL Gateway privada |
+| `host<id>.<dc>.enterprise.ovhcloud.com` | La dirección vRack del host |
+
+:::tip
+En sus resolutores DNS, añada un **reenvío condicional** hacia la dirección de la SSL Gateway privada, para que estos nombres se resuelvan en direcciones privadas. El resolutor que consulta una pasarela debe estar en la subred de esa pasarela.
+
+- Con una sola SSL Gateway privada en su red, reenvíele toda la zona `<dc>.enterprise.ovhcloud.com`.
+- Con varias, reenvíe la zona de cada dominio, `vcf<id>.<dc>.enterprise.ovhcloud.com`, y cada nombre `host<id>` hacia la pasarela de la red de su clúster. Una pasarela solo responde a los nombres de su propio dominio y, para los hosts, únicamente a los de los clústeres de su red: envía los demás al DNS público de OVHcloud. Por lo tanto, si un dominio tiene una pasarela en dos redes, necesitará un resolutor en cada una de las dos subredes.
+
+:::
+
+### Modificar la configuración
+
+Todo sigue siendo modificable desde la pestaña <code className="action">Red</code>. Esto es lo que provoca cada cambio.
+
+| Si usted | Lo que ocurre | Impacto en sus VM |
+|---|---|---|
+| **añade un host** | Toma la primera dirección libre de los rangos del clúster; si no queda ninguna, amplíe primero los rangos. Su nombre se añade al DNS de la SSL Gateway privada. | Ninguno. |
+| **retira un host** | Su dirección se libera y su nombre se retira del DNS de la SSL Gateway privada. | Ninguno en la red. |
+| **modifica las direcciones** del clúster | Puede reducir, ampliar o sustituir los rangos, dentro de la subred, sin solaparse con otro clúster, conservando la dirección de cada host y 2 direcciones libres. | Ninguno. |
+| **cambia de VLAN o de subred** (mismo vRack) | Los hosts se trasladan en el sitio, sin desconexión. El clúster abandona la SSL Gateway privada de la antigua red, que se elimina si ningún otro clúster del dominio permanece en ella, y se une a la de la nueva red, que se crea si el dominio aún no tiene ninguna en esa red. El antiguo portgroup se elimina. Cambiar solo la VLAN se rechaza si otros clústeres comparten la subred. | Se rechaza si hay una VM conectada al antiguo portgroup. Los demás portgroups se mantienen. |
+| **cambia de vRack** | Reconfiguración completa: la VLAN, la subred y las direcciones se borran y deben introducirse de nuevo; desconexión y después conexión. El switch y **todos** sus portgroups, incluidos los que usted haya creado, se eliminan, y después se vuelven a crear los portgroups por defecto. | Se rechaza mientras haya una VM, aunque esté apagada, conectada a un portgroup del switch: conecte primero las tarjetas de red de las VM afectadas a otra red. Después, vuelva a crear sus propios portgroups. |
+| **desconecta el vRack** | El switch, **todos** sus portgroups (incluidos los que usted haya creado) y las interfaces de los hosts se eliminan; también la SSL Gateway privada, si ningún otro clúster del dominio utiliza esa red. | Se rechaza mientras haya una VM, aunque esté apagada, conectada a un portgroup del switch. |
+
+Varios clústeres, varios dominios:
+
+- otro clúster puede tomar el mismo vRack, la misma VLAN y la misma subred: recibe el siguiente tramo libre;
+- otro Workload Domain puede compartir la subred: tiene su propia SSL Gateway privada, en su primer tramo;
+- un clúster también puede tomar otra subred, en la misma VLAN (sin solapamiento) o en otra: su dominio recibe entonces una SSL Gateway privada adicional, si aún no tiene ninguna en esa red.
+
+### Errores frecuentes y soluciones {#errores-frecuentes-y-soluciones}
+
+| Mensaje (en esencia) | Qué hacer |
+|---|---|
+| VLAN fuera del rango 1 a 4094 | Elija una VLAN de este rango; la 0 está reservada al bloque IP. |
+| Subred demasiado pequeña | Utilice al menos un `/27`; idealmente, un `/24` o superior. |
+| Subred en conflicto con la plataforma | Elija una subred fuera de `10.0.0.0/8`, `172.16.0.0/16`, `100.64.0.0/15`, `100.68.0.0/14` y `198.18.0.0/15`. |
+| Solapamiento con otra subred del vRack | Utilice exactamente la misma subred, en la misma VLAN, para compartirla; si no, una subred disjunta. |
+| Subred ya presente en otra VLAN del vRack | Utilice la VLAN en la que ya se encuentra u otra subred. |
+| Solapamiento con otra subred del dominio | Elija una subred disjunta de las de los demás clústeres del Workload Domain. |
+| Dirección ya utilizada | Pertenece a otro clúster o a una SSL Gateway: retírela de su lista. |
+| No hay suficientes direcciones | Se necesitan al menos tantas direcciones como hosts, más 2 (más 1 para la SSL Gateway del primer clúster del dominio). |
+| No queda ningún tramo libre | Elija direcciones en los huecos de la subred o utilice otra subred. |
+| No queda ninguna dirección libre en los rangos del clúster | Amplíe los rangos del clúster. |
+| Hay una VM conectada al portgroup | Desconecte o migre las VM indicadas en el mensaje y vuelva a intentarlo. |
+
+## Más información
+
+[Private VCF as-a-Service - Conceptos del Stretched Cluster 3-AZ](/guides/hosted-private-cloud/powered-by-vmware/private-vcf/3az-stretched-cluster-concepts)
+
+[Página de producto de Private VCF as-a-Service 3-AZ](/links/hosted-private-cloud/private-vcf-aas-3-az)
+
+[[fragment:professional-services]]
+
+Interactúe con nuestra [comunidad de usuarios](/links/community).
