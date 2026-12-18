@@ -1,0 +1,123 @@
+---
+title: Power actions on nodes with self-encrypting drives
+description: Find out why powering a deployed node with self-encrypting drives off and on through its BMC (Redfish or IPMI) is not supported, which nodes are concerned and how to recover a node
+lastUpdated: 2026-12-18
+---
+
+## Objective
+
+On an OPCP node with **self-encrypting drives (SED)**, the drives lock every time the node loses power. Ironic, the OpenStack bare metal service, unlocks them before the instance boots, but only when it knows that the node lost power.
+
+**This guide explains why you must not power a deployed node with self-encrypting drives off and on directly through its BMC, using Redfish or IPMI, which nodes are concerned, which commands to use instead, and how to recover a node that cannot boot after such a power cycle.**
+
+:::warning
+Powering such a node off and on through its BMC is **not supported**. This covers the BMC web interface, Redfish, IPMI (for example `ipmitool chassis power cycle`), the power button and the power distribution unit (PDU). Ironic does not receive any signal when the power is cut this way. If the node is powered on again before Ironic notices it was off, the drives stay locked: the instance cannot boot.
+:::
+
+## Requirements
+
+- An active [OPCP](/links/hosted-private-cloud/onprem-cloud-platform) service.
+- Access to the OpenStack APIs of your OPCP, with the OpenStack client installed. See [How to use the APIs and obtain the credentials](/guides/hosted-private-cloud/opcp/how-to-use-api-and-get-credentials).
+- The bare metal client (`pip install python-ironicclient`) and an account with admin rights, to check the properties of a node.
+
+## Instructions
+
+### Which nodes are concerned
+
+The statement of this guide applies to a node when **all** of the following are true:
+
+|Property|Value|How to check it|
+|---|---|---|
+|Encrypted drive interface|`agent`|`baremetal node show <node> -f value -c encrypteddrive_interface`|
+|Provision state|`active`: an instance is deployed on the node|`baremetal node show <node> -f value -c provision_state`|
+|Drives|Self-encrypting drives (TCG Opal) holding the instance|Hardware specification of the node|
+|Power management|Ironic manages the node's power through its BMC, with Redfish or IPMI|`baremetal node show <node> -f value -c power_interface`|
+
+Some explanations:
+
+- **Encrypted drive interface:** with the `agent` interface, Ironic enables the encryption of every internal drive of the node while deploying an instance, before it writes the image. USB devices and SD cards are left out. A node with the `no-encrypteddrive` interface is not concerned.
+- **Provision state:** the encryption is removed when the node is cleaned, after its instance is deleted. A node in `available` or `manageable` state therefore has no locked drives. While Ironic unlocks the drives, the node is in `servicing` or `service wait` state: do not run any power action on it then either.
+- **Power management:** the problem comes from power actions that do not go through Ironic, whatever their origin: BMC web interface, Redfish, IPMI, power button, PDU. A power outage in the room has the same effect.
+
+### Why Ironic cannot unlock the drives in this case
+
+1. The drives lock as soon as the node loses power. Without the unlock, the server firmware finds no bootable drive and falls back to booting from the network. The node then tries to boot from the network again and again, and the instance never boots.
+2. Ironic unlocks the drives when **it** powers on a deployed node. It boots a temporary system on the node, unlocks the drives, then restarts the node without cutting its power, so that the drives stay unlocked while the instance boots.
+3. Ironic only learns about a power action it did not run itself by checking the power state of each node periodically, every 60 seconds by default. Each check only sees the current state: on or off.
+4. If the node is powered off and on again between two checks, Ironic only ever sees a node that is on, as expected. It never starts the unlock, and the node stays in the network boot loop.
+
+If the node stays powered off long enough for Ironic to notice, Ironic powers it on again itself and unlocks the drives. Do not rely on this: you cannot control when the next check happens.
+
+### Power actions to use instead
+
+Run the power actions through OpenStack, so that Ironic knows about them:
+
+|Action|OpenStack instance command|Bare metal command (admin)|
+|---|---|---|
+|Power off|`openstack server stop <server>`|`baremetal node power off <node>`|
+|Power on|`openstack server start <server>`|`baremetal node power on <node>`|
+|Reboot|`openstack server reboot --hard <server>`|`baremetal node reboot <node>`|
+
+:::info
+On these nodes, Ironic reboots without cutting the power, so that the drives stay unlocked. It refuses a soft reboot of the node, because it cannot guarantee that the power is kept. Powering on a node takes several minutes longer than on a node without encrypted drives, because Ironic unlocks the drives first.
+:::
+
+### Power actions from the operating system
+
+You can also reboot or shut down the instance from its own operating system:
+
+|Command in the instance|Effect on the drives|Supported|
+|---|---|---|
+|`reboot`, `systemctl reboot`|The node restarts without losing power. The drives stay unlocked.|Yes|
+|`poweroff`, `systemctl poweroff`, `shutdown -h now`|The node loses power and the drives lock. Ironic detects the power off at its next power state check and unlocks the drives when the node is powered on again through OpenStack.|Yes, if you power the node on again with `openstack server start` or `baremetal node power on`|
+
+:::warning
+After a shutdown from the operating system, do not power the node on again from its BMC or with its power button. Use the OpenStack commands above.
+:::
+
+### Recover a node whose drives stay locked
+
+A node is in this situation when its instance is `ACTIVE` in OpenStack, Ironic shows the node `active` and `power on`, but the instance does not answer and the node console shows repeated network boot attempts.
+
+:::warning
+A hard reboot (`openstack server reboot --hard`) does not help: it does not cut the power, so Ironic does not unlock the drives.
+:::
+
+1. Power off the instance and wait until its status is `SHUTOFF`:
+
+    ```bash
+    openstack server stop <server>
+    openstack server show <server> -f value -c status
+    ```
+
+2. Power the instance on again:
+
+    ```bash
+    openstack server start <server>
+    ```
+
+    Ironic boots the node into a temporary system, unlocks the drives and boots the instance. During the unlock, the node is in the `servicing` and `service wait` states. Follow its progress with:
+
+    ```bash
+    baremetal node show <node> -f value -c provision_state -c power_state
+    ```
+
+    The node is back to normal when it is `active` again and the instance answers.
+
+An admin can also start the unlock without powering the node off first:
+
+```bash
+baremetal node service <node> --service-steps '[{"interface": "encrypteddrive", "step": "unlock_drives"}]'
+```
+
+If the node ends in the `service failed` state, contact the OVHcloud support.
+
+## Go further
+
+[Lifecycle of an OPCP node](/guides/hosted-private-cloud/opcp/node-lifecycle)
+
+[How to unlock the SED drives on a controller](/guides/hosted-private-cloud/opcp/how-to-sed-unlock-controller)
+
+[[fragment:professional-services|en]]
+
+Join our [community of users](/links/community).
