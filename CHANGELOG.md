@@ -4,6 +4,7 @@
 
 ### Documentation
 - EU: 7 guides across de, en, es, fr, it, pl, pt
+- US: 1 guides across en
 
 ## 2026.12.17.2
 
