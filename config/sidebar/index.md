@@ -209,6 +209,7 @@
                 + [Configuring IPv6 on dedicated servers](bare-metal-cloud/dedicated-servers/network-ipv6)
                 + [Configuring an IPv6 address on a virtual machine](bare-metal-cloud/dedicated-servers/configure-an-ipv6-on-a-vm)
                 + [Moving an Additional IP](bare-metal-cloud/dedicated-servers/move-failover-ip)
+                + [Configure Additional IP failover between two dedicated servers](bare-metal-cloud/dedicated-servers/additional-ip-active-passive-failover)
                 + [Configuring Additional IPs in bridge mode on your virtual machines](bare-metal-cloud/dedicated-servers/network-bridging)
                 + [What are the IP addresses of the OVHcloud monitoring?](bare-metal-cloud/dedicated-servers/network-ip-monitoring)
                 + [Configuring IP aliasing](bare-metal-cloud/dedicated-servers/network-ipaliasing)
