@@ -1,7 +1,7 @@
 ---
 title: AI Routers - Tutorial - Crear una plataforma de atención al cliente rentable
 description: Dirija los mensajes de soporte al cliente hacia el modelo de AI Endpoints adecuado con OVHcloud AI Routers, bloquee los datos bancarios antes de llamar a cualquier modelo y pruebe un nuevo modelo con una parte de las conversaciones.
-lastUpdated: 2026-12-15
+lastUpdated: 2026-12-18
 ---
 import AiRoutersBindProviderKey from '@components/snippets/ai-routers/bind-provider-key.mdx';
 import AiRoutersCreateRouterProject from '@components/snippets/ai-routers/create-router-project.mdx';
@@ -33,8 +33,6 @@ Su aplicación envía un único nombre de modelo, `support-gateway`, y el router
 
 ![El recorrido de una petición en support-gateway](/images/public-cloud/ai-machine-learning/ai-routers/tuto-flow-es.svg)
 
-{/* VERIFY: the x-air-deployment, x-air-request-id and x-air-served-router headers are not described in the other AI Routers guides. */}
-
 ## Requisitos
 
 - Un [proyecto de Public Cloud](/links/public-cloud/public-cloud) en su cuenta de OVHcloud.
@@ -63,25 +61,21 @@ Utilizan los modelos `gemma-4-26b-a4b`, `qwen3-8-27b`, `deepseek-v4-1-flash` y `
 
 ### Paso 1 - Crear el proyecto de routers
 
-Un proyecto de routers contiene sus routers, plantillas de Classifiers y claves. Es regional: la región no puede cambiarse. Conserve su `id` como `$ROUTER_PROJECT_ID`. Si ya tiene uno en `eu-west-gra`, omita este paso.
+Un proyecto de routers contiene sus routers, plantillas de Classifiers y claves. Es regional: la región no puede cambiarse. Durante la alfa, un proyecto de Public Cloud contiene un único proyecto de routers: una segunda creación devuelve `409`. Conserve su `id` como `$ROUTER_PROJECT_ID`. Si ya tiene uno en `eu-west-gra`, omita este paso.
 
 <AiRoutersCreateRouterProject />
 
 Espere a que su `resourceStatus` sea `READY`. Su `currentState.endpoint` es la URL base a la que llama su aplicación: `https://ai-routers.eu-west-gra.ai.cloud.ovh.net/v1`.
 
-{/* VERIFY: one router project per Public Cloud project (a second creation returns 409). */}
-
 ### Paso 2 - Asociar su clave de AI Endpoints
 
-Obtenga el proveedor de modelos OVHcloud AI Endpoints, conserve su `id` como `$PROVIDER_ID` y envíele su clave de AI Endpoints. La respuesta indica si la clave ha sido `accepted`: léala. La clave nunca se devuelve.
+Obtenga el proveedor de modelos OVHcloud AI Endpoints, conserve su `id` como `$PROVIDER_ID` y envíele su clave de AI Endpoints. La respuesta indica si la clave ha sido `accepted`: léala, no el código de estado HTTP. Una clave que AI Endpoints rechaza queda asociada de todos modos, y la respuesta incluye entonces `status` y `message`. La clave nunca se devuelve.
 
 <AiRoutersBindProviderKey />
 
 Liste los modelos a los que puede enrutar:
 
 <AiRoutersListModels />
-
-{/* VERIFY: a refused key is still stored. */}
 
 ### Paso 3 - Entender cómo decide support-gateway
 
@@ -93,7 +87,7 @@ Si no se aplica ningún paso, el pool de fallback, `routing.fallback`, envía la
 
 #### Bloquear los datos sensibles
 
-Primero se prueban dos expresiones regulares, una para un IBAN y otra para un número de tarjeta de 16 cifras. Si hay coincidencia, el propio router rechaza la petición: no se llama a ningún modelo y no se factura nada. Su aplicación recibe un error de estilo OpenAI con el código `sensitive_data_blocked`, que usted elige en el paso `refuse`.
+Primero se prueban dos expresiones regulares, una para un IBAN y otra para un número de tarjeta de 16 cifras. En una expresión regular se distinguen mayúsculas y minúsculas: el patrón del IBAN empieza por `(?i)`, así que también se detecta un IBAN escrito en minúsculas. Si hay coincidencia, el propio router rechaza la petición: no se llama a ningún modelo y no se factura nada. Su aplicación recibe un error de estilo OpenAI con el código `sensitive_data_blocked`, que usted elige en el paso `refuse`.
 
 ```json
 {
@@ -102,11 +96,9 @@ Primero se prueban dos expresiones regulares, una para un IBAN y otra para un n�
 }
 ```
 
-{/* VERIFY: patternAny regular expressions are case-insensitive. */}
-
 #### Proteger su presupuesto en los picos de carga
 
-Por encima de 300 peticiones por minuto en este router, todas las peticiones van al modelo más barato y se omite el Classifier. La tasa se mide sobre el último minuto, sin suavizado: el router cambia cuando la tasa supera el umbral y vuelve a la ruta normal cuando baja de él. Por encima del umbral, el canary tampoco se aplica.
+Estrictamente por encima de 300 peticiones por minuto en este router, a partir de la petición 301 del último minuto, todas las peticiones van al modelo más barato y se omite el Classifier. La tasa se mide sobre el último minuto, sin suavizado: el router cambia cuando la tasa supera el umbral y vuelve a la ruta normal cuando baja de él. Por encima del umbral, el canary tampoco se aplica.
 
 ```json
 { "if": { "routerRateAbove": 300 }, "then": { "use": { "targets": [{ "model": "gemma-4-26b-a4b" }] } } }
@@ -137,9 +129,13 @@ Un paso `read` ejecuta el Classifier; un `switch` se ramifica según una de sus 
 | `LOWEST_TTFT` | El menor tiempo reciente hasta el primer token: adecuado para un chat en directo |
 | `LEAST_BUSY` | El menor número de peticiones en curso |
 
+`LOWEST_TTFT` mide el tiempo hasta el primer token solo en las respuestas en streaming. Sin tráfico en streaming, no tiene datos y conserva el orden de la lista: envíe sus peticiones de chat con `stream: true`.
+
 #### Probar un candidato con un canary
 
 `trafficShare` envía una parte de las conversaciones a `then`. La elección se hace una vez por conversación: un cliente no cambia de modelo en mitad de una conversación. Aquí, el 10 % de las conversaciones complejas prueban `gpt-oss-20b`.
+
+El router reconoce una conversación por `prompt_cache_key`, `safety_identifier` o `user`, en este orden, o si no por la conversación hasta su primer mensaje de usuario. Envíe `user` con cada petición, como en el paso 6: sin él, las conversaciones que empiezan con las mismas palabras caen todas del mismo lado, y cambiar su prompt de sistema mueve todas las conversaciones.
 
 ```json
 {
@@ -150,8 +146,6 @@ Un paso `read` ejecuta el Classifier; un `switch` se ramifica según una de sus 
 ```
 
 Con volúmenes pequeños, la proporción es aproximada. Cuando la aumenta, las conversaciones que ya están en el canary permanecen en él: todas las pruebas `trafficShare` de un router se basan en el mismo bucket.
-
-{/* VERIFY: all trafficShare tests of a router share the same bucket per conversation. */}
 
 #### La especificación completa
 
@@ -169,7 +163,7 @@ El código lista los routers integrados, sustituye `"@decision"` por el ID de `d
 
 <AiRoutersTutoCreateRouter />
 
-Conserve el `id` del router como `$ROUTER_ID`. Su estado es `CREATING` y, después, `READY`. Si pasa a `ERROR`, `currentState.error` indica el motivo, por ejemplo un nombre de modelo desconocido.
+Conserve el `id` del router como `$ROUTER_ID`. El router está activo en cuanto la llamada tiene éxito. Un enrutamiento que no se compila, por ejemplo con un nombre de modelo desconocido, se rechaza con `400`: `details.field` indica el paso erróneo, y no se crea nada.
 
 ### Paso 5 - Comprobar el enrutamiento con explain
 
@@ -194,15 +188,13 @@ La respuesta completa incluye también una lista `decision`, con una línea por 
 - sin mediciones recientes, `LOWEST_TTFT` no tiene datos y toma el primer modelo de la lista;
 - un mensaje próximo al límite entre dos niveles puede ir hacia uno u otro: una formulación ligeramente distinta puede hacer pasar la pregunta sobre la newsletter de `medium` a `simple`. Haga pruebas con sus propios mensajes anonimizados antes de enviar tráfico.
 
-{/* VERIFY: the field names of the classifiers entries in the explain answer ("question" and "value"). The Automate with the API guide shows "classifier" and "value". Also: explain shows the load rule as "unmeasured". */}
-
 ### Paso 6 - Crear una clave de AI Routers y llamar al router
 
 Su aplicación nunca debe contener su token de la API de OVHcloud. Cree una clave de AI Routers que solo pueda llamar a `support-gateway`, con una fecha de expiración. El `token` solo aparece en esta respuesta: consérvelo como `$AI_ROUTER_KEY`.
 
 <AiRoutersTutoCreateKey />
 
-Llame al router en la URL base, con su nombre en `model`, como cualquier API compatible con OpenAI:
+Llame al router en la URL base, con su nombre en `model`, como cualquier API compatible con OpenAI. El campo `user` identifica al cliente: el canary mantiene a cada cliente en el mismo lado.
 
 <AiRoutersTutoCallRouter />
 
@@ -212,15 +204,16 @@ served by : gemma-4-26b-a4b
 request id: req_xxxxxxxxxxxxxxxxxxxxxxxx
 ```
 
-El router añade estas cabeceras a cada respuesta:
+El router añade estas cabeceras a sus respuestas:
 
-| Cabecera | Valor |
-|---|---|
-| `x-air-deployment` | El modelo que ha respondido |
-| `x-air-request-id` | El ID de la petición en el registro de peticiones |
-| `x-air-served-router` | El router cuyo enrutamiento ha servido la petición |
+| Cabecera | Valor | Presente |
+|---|---|---|
+| `x-air-request-id` | El ID de la petición en el registro de peticiones | En cada respuesta, errores incluidos |
+| `x-air-deployment` | El modelo que ha respondido | Cuando un modelo ha servido la petición |
+| `x-air-served-router` | El router cuyo enrutamiento ha servido la petición | Cuando un modelo ha servido la petición |
+| `x-air-decision` | `refused` | Cuando el router ha rechazado la petición, como en el caso de un IBAN |
 
-Regístrelas en su aplicación: indican qué nivel ha respondido a cada conversación. Con streaming, el campo `model` de cada fragmento es el nombre del router, así que utilice la cabecera en su lugar.
+Regístrelas en su aplicación: indican qué nivel ha respondido a cada conversación. El campo `model` de la respuesta es siempre el nombre del router: lea la cabecera para saber qué modelo ha respondido.
 
 :::info
 **Los modelos de razonamiento** gastan primero tokens en pensar. Con un `max_tokens` pequeño, una petición compleja puede no devolver ningún texto visible: reserve unos miles de tokens para estos niveles.
@@ -232,9 +225,7 @@ El registro de peticiones tiene una entrada por petición: resultado, modelo, to
 
 <AiRoutersListRouterRequests />
 
-En una pregunta breve, el registro muestra el coste estimado de cada candidato antes de la elección. En nuestras pruebas, `gemma-4-26b-a4b` costaba unas nueve veces menos que `qwen3-8-27b` para el mismo mensaje: eso es lo que ahorra el nivel `simple` en cada pregunta fácil. El coste es una estimación, sin las llamadas a los Classifiers; la referencia es su factura de AI Endpoints.
-
-{/* VERIFY: the "nine times less" ratio (€0.000023 against €0.000208 in the original tests). */}
+En una pregunta breve, el registro muestra el coste estimado de cada candidato antes de la elección. En nuestras pruebas, `gemma-4-26b-a4b` costaba varias veces menos que `qwen3-8-27b` para el mismo mensaje: eso es lo que ahorra el nivel `simple` en cada pregunta fácil. El coste es una estimación, sin las llamadas a los Classifiers; la referencia es su factura de AI Endpoints.
 
 ### Paso 8 - Aumentar el canary
 
@@ -242,15 +233,17 @@ Cuando el candidato da buenos resultados, aumente su proporción. Un `PUT` susti
 
 <AiRoutersTutoUpdateCanary />
 
-Compruebe que el estado vuelve a ser `READY`. Si la nueva configuración no se compila, se sigue sirviendo la anterior y el estado es `ERROR`: es posible que sus clientes no lo noten. Mantenga `support-gateway.json` bajo control de versiones y aplíquelo desde ahí: la API no conserva ningún historial de un router, por lo que volver atrás significa enviar el archivo anterior.
+Si el nuevo enrutamiento no se compila, el `PUT` se rechaza con `400` y el router sigue sirviendo el anterior. Mantenga `support-gateway.json` bajo control de versiones y aplíquelo desde ahí: la API no conserva ningún historial de un router, por lo que volver atrás significa enviar el archivo anterior.
 
 ## Límites
 
 - `explain` lee un único mensaje de usuario y no mide la tasa de peticiones.
 - Un Classifier lee como máximo `maxPromptChars` caracteres (1500 por defecto, 32 000 como máximo) y espera como máximo `timeoutMs` (4000 ms por defecto, 10 000 como máximo). Cuando es lento, no está disponible o no tiene suficiente confianza, la petición toma la rama `default`.
 - `trafficShare` decide por conversación, por lo que con volúmenes pequeños la proporción no es exacta. `routerRateAbove` no tiene suavizado y puede alternar en torno a su umbral.
+- Los patrones leen todos los mensajes de usuario de la conversación. Las aplicaciones de chat reenvían el historial: tras un rechazo, elimine el mensaje del historial, o todos los turnos siguientes se rechazarán también.
 - Los patrones son una red de seguridad, no un sistema de prevención de pérdida de datos: no detectan los formatos que usted no ha escrito y pueden bloquear un mensaje que solo se parece a un número de tarjeta.
-- El registro de peticiones no contiene los mensajes. Su periodo de conservación durante la alfa aún no está definido: exporte los datos que necesite conservar.
+- El registro de peticiones no contiene los mensajes. Las peticiones y su recorrido de decisión se conservan 30 días: exporte los datos que necesite conservar más tiempo.
+- El proyecto de routers tiene límites durante la alfa, entre ellos 1800 peticiones y 450 llamadas a Classifiers de IA por minuto.
 - La calidad del enrutamiento depende de la claridad de sus descripciones y umbrales.
 
 Consulte también [Facturación y límites](/guides/public-cloud/ai-machine-learning/ai-routers-billing).

@@ -1,7 +1,7 @@
 ---
 title: "AI Routers - Use the API"
 description: "Manage OVHcloud AI Routers with the OVHcloud API: rights, resources, conflicts and errors, then the routing of a router: fallback pool, decision tree, conditions, use, refuse and reply leaves, and classifiers."
-lastUpdated: 2026-12-15
+lastUpdated: 2026-12-18
 ---
 
 [[fragment:ai-routers-alpha|en]]
@@ -21,7 +21,7 @@ For a complete example, follow [AI Routers - Tutorial - Build a cost-effective c
 ## Before you start
 
 - **Two URLs.** You manage AI Routers with the OVHcloud API, under `/v2/publicCloud/project/{projectId}/ai/routers`, with your OVHcloud token. Your apps call the [base URL](/guides/public-cloud/ai-machine-learning/ai-routers-endpoint-and-keys) with an AI Routers key.
-- **Rights.** The management routes need the IAM actions `publicCloudProject:apiovh:ai/routers/*` on the Public Cloud project. Give read-only tools the `…/get` actions only.
+- **Rights.** The management routes need the IAM actions `publicCloudProject:apiovh:ai/routers/*` on the Public Cloud project. Give read-only tools the `…/get` actions only. `explain` has its own action: `publicCloudProject:apiovh:ai/routers/router/explain`.
 - **Reference.** Every route, field and value is in the [AI Routers API reference](https://developers.eu.ovhcloud.com/reference/public-cloud/ai/ai-routers). To try the calls, use the <ApiLink section="/publicCloud" version="v2">OVHcloud API console</ApiLink>, under **AI Routers**. During the alpha, the routes may still change.
 
 ## How resources work
@@ -32,14 +32,15 @@ Router projects, routers, classifier templates and keys are OVHcloud API v2 reso
 |---|---|
 | `targetSpec` | What you asked for. You send it to create (`POST`) and to update (`PUT`). |
 | `currentState` | What is served, as AI Routers compiled it. Read-only. |
-| `resourceStatus` | `READY`, or `ERROR` when the latest configuration of the router project fails to compile: the previous one is still served, and `currentState.error` says why. |
+| `resourceStatus` | `READY`, or `ERROR` when a change on the platform side, a model withdrawn for example, breaks a configuration that was accepted: the previous one is still served, and `currentState.error` says why. |
 | `checksum` | Hash of the `targetSpec`. Send it back with a `PUT`: if the resource changed since you read it, the update is refused with a conflict. Without it, the last write wins. |
 | `createdAt`, `updatedAt` | Dates of creation and of the last update. |
 
 - **A `PUT` replaces the whole `targetSpec`**: a field you leave out is cleared, not kept.
 - **Routers are called by name.** A router has an `id` to manage it; apps send its `name` in `model`. Renaming keeps the `id`, and apps then call the new name.
 - **Some IDs are names.** A classifier template and a template by OVHcloud are identified by their name.
-- **Changes are checked as a whole.** A refused routing names the faulty step in `details.field`, for example `targetSpec.routing.tree.else`, and says why in `message`.
+- **Changes are checked as a whole, at once.** A routing that does not compile is refused, and nothing is created or changed. The answer names the faulty step in `details.field`, for example `targetSpec.routing.tree.else`, and says why in `message`.
+- **The model provider needs its key.** While it has no AI Endpoints key, a router that routes to AI Endpoints is refused with `400`.
 
 :::warning
 **Errors**: a refused routing returns `400` with the faulty step in `details.field`. A router name already taken, or a `checksum` that no longer matches, returns a conflict.
@@ -68,6 +69,8 @@ A router's `targetSpec` is its `name` and its `routing`: a **fallback** pool of 
 }
 ```
 
+Models are named as `GET …/provider/{providerId}/deployment` lists them, for example `Mistral-Small-3.2-24B-Instruct-2506`, not with the display names of the Console.
+
 ## Fallback pool
 
 `routing.fallback` is the router's default route: where every request goes when there is no tree, and where a leaf with `useFallback` sends it. A router needs at least this pool.
@@ -93,6 +96,9 @@ A router's `targetSpec` is its `name` and its `routing`: a **fallback** pool of 
 
 A `switch` names a classifier taken by a read step above it (`name`, or `name.question` for a classifier asking several questions), or a built-in signal: `builtin.complexity` or `builtin.modality`. The `default` branch also takes the requests whose classifier gave no usable answer.
 
+- `builtin.complexity` answers `SIMPLE`, `MEDIUM`, `COMPLEX`, `REASONING`, or `UNDECIDED` when the request shows no signal. Without an `UNDECIDED` case, such a request takes `default`, not `SIMPLE`.
+- `builtin.modality` answers `text`, `image`, `audio` or `file`.
+
 ## Conditions
 
 An `if` holds exactly one test. For "and", nest a condition in `then`; for "or", send two branches to the same models.
@@ -102,10 +108,10 @@ An `if` holds exactly one test. For "and", nest a condition in `then`; for "or",
 | `complexity` · `complexityAtLeast` | The estimated complexity is this tier, or this tier or higher | Complexity is · is at least |
 | `codePresent` | The prompt shows code (true) or not (false) | Contains code |
 | `tokensAbove` · `tokensBelow` | The estimated prompt length is above or below this many tokens | Prompt length |
-| `keywordAny` · `patternAny` | The prompt contains one of these words, or matches one of these regular expressions | Prompt text |
+| `keywordAny` · `patternAny` | A user message contains one of these words, or matches one of these regular expressions (case matters: start with `(?i)` to ignore it) | Prompt text |
 | `is` | A classifier read above answered this value: `classifier`, `value`, `orHigher` on an ordered question | A classifier |
 | `trafficShare` | For this share of conversations, in percent (A/B tests) | API only |
-| `routerRateAbove` · `keyRateAbove` · `projectRateAbove` | The request rate of the router, of the calling key or of the project over the last minute is above this many requests per minute | API only |
+| `routerRateAbove` · `keyRateAbove` · `projectRateAbove` | The request rate of the router, of the calling key or of the project over the last minute is strictly above this many requests per minute | API only |
 
 ## Use: send to models
 
@@ -121,7 +127,9 @@ A router declares its classifiers in `routing.classifiers`; its tree reads only 
 
 ### Keywords classifier
 
-Named rules, checked in order: the first rule matching the prompt gives its `name` as the answer. A rule has `keywords` (whole words, any case) or `patterns` (regular expressions), or both. In the Console: Keywords and Regex.
+Named rules, checked in order: the first rule matching the prompt gives its `name` as the answer. A rule has `keywords` (whole words, any case) or `patterns` (RE2 regular expressions: case matters unless the pattern starts with `(?i)`), or both. In the Console: Keywords and Regex.
+
+Keyword rules, `keywordAny` and `patternAny` read every user message of the conversation, not only the last one.
 
 ### Choice classifier
 

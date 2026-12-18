@@ -1,7 +1,7 @@
 ---
 title: "AI Routers - Die API verwenden"
 description: "Verwalten Sie OVHcloud AI Routers mit der OVHcloud API: Rechte, Ressourcen, Konflikte und Fehler, dann das Routing eines Routers: Fallback-Pool, Entscheidungsbaum, Bedingungen, Blätter use, refuse und reply sowie Classifier."
-lastUpdated: 2026-12-15
+lastUpdated: 2026-12-18
 ---
 
 [[fragment:ai-routers-alpha]]
@@ -21,7 +21,7 @@ Ein vollständiges Beispiel finden Sie in [AI Routers - Tutorial - Eine kostenef
 ## Bevor Sie beginnen
 
 - **Zwei URLs.** Sie verwalten AI Routers mit der OVHcloud API unter `/v2/publicCloud/project/{projectId}/ai/routers`, mit Ihrem OVHcloud Token. Ihre Anwendungen rufen die [Basis-URL](/guides/public-cloud/ai-machine-learning/ai-routers-endpoint-and-keys) mit einem AI Routers Schlüssel auf.
-- **Rechte.** Die Verwaltungsrouten benötigen die IAM-Aktionen `publicCloudProject:apiovh:ai/routers/*` auf dem Public Cloud Projekt. Geben Sie Tools mit Lesezugriff nur die Aktionen `…/get`.
+- **Rechte.** Die Verwaltungsrouten benötigen die IAM-Aktionen `publicCloudProject:apiovh:ai/routers/*` auf dem Public Cloud Projekt. Geben Sie Tools mit Lesezugriff nur die Aktionen `…/get`. `explain` hat eine eigene Aktion: `publicCloudProject:apiovh:ai/routers/router/explain`.
 - **Referenz.** Jede Route, jedes Feld und jeder Wert ist in der [API-Referenz von AI Routers](https://developers.eu.ovhcloud.com/reference/public-cloud/ai/ai-routers) beschrieben. Zum Ausprobieren der Aufrufe nutzen Sie die <ApiLink section="/publicCloud" version="v2">OVHcloud API-Konsole</ApiLink> unter **AI Routers**. Während der Alpha-Phase können sich die Routen noch ändern.
 
 ## Funktionsweise der Ressourcen
@@ -32,14 +32,15 @@ Router-Projekte, Router, Classifier-Vorlagen und Schlüssel sind Ressourcen der 
 |---|---|
 | `targetSpec` | Was Sie angefordert haben. Sie senden es zum Erstellen (`POST`) und zum Aktualisieren (`PUT`). |
 | `currentState` | Was ausgeliefert wird, so wie AI Routers es kompiliert hat. Schreibgeschützt. |
-| `resourceStatus` | `READY` oder `ERROR`, wenn die neueste Konfiguration des Router-Projekts nicht kompiliert werden kann: Die vorherige wird weiterhin ausgeliefert, und `currentState.error` nennt den Grund. |
+| `resourceStatus` | `READY` oder `ERROR`, wenn eine Änderung auf Seiten der Plattform, zum Beispiel ein zurückgezogenes Modell, eine bereits akzeptierte Konfiguration ungültig macht: Die vorherige wird weiterhin ausgeliefert, und `currentState.error` nennt den Grund. |
 | `checksum` | Hash der `targetSpec`. Senden Sie ihn mit einem `PUT` zurück: Wurde die Ressource seit Ihrem Lesen geändert, wird die Aktualisierung mit einem Konflikt abgelehnt. Ohne ihn gewinnt der letzte Schreibvorgang. |
 | `createdAt`, `updatedAt` | Datum der Erstellung und der letzten Aktualisierung. |
 
 - **Ein `PUT` ersetzt die gesamte `targetSpec`**: Ein weggelassenes Feld wird geleert, nicht beibehalten.
 - **Router werden über ihren Namen aufgerufen.** Ein Router hat eine `id` für die Verwaltung; Anwendungen senden seinen `name` in `model`. Eine Umbenennung behält die `id` bei, und Anwendungen rufen dann den neuen Namen auf.
 - **Manche IDs sind Namen.** Eine Classifier-Vorlage und eine Vorlage von OVHcloud werden über ihren Namen identifiziert.
-- **Änderungen werden als Ganzes geprüft.** Ein abgelehntes Routing nennt den fehlerhaften Schritt in `details.field`, zum Beispiel `targetSpec.routing.tree.else`, und den Grund in `message`.
+- **Änderungen werden als Ganzes und sofort geprüft.** Ein Routing, das nicht kompiliert werden kann, wird abgelehnt, und nichts wird erstellt oder geändert. Die Antwort nennt den fehlerhaften Schritt in `details.field`, zum Beispiel `targetSpec.routing.tree.else`, und den Grund in `message`.
+- **Der Modellanbieter benötigt seinen Schlüssel.** Solange er keinen AI Endpoints Schlüssel hat, wird ein Router, der an AI Endpoints weiterleitet, mit `400` abgelehnt.
 
 :::warning
 **Fehler**: Ein abgelehntes Routing gibt `400` mit dem fehlerhaften Schritt in `details.field` zurück. Ein bereits vergebener Router-Name oder eine `checksum`, die nicht mehr übereinstimmt, gibt einen Konflikt zurück.
@@ -68,6 +69,8 @@ Die `targetSpec` eines Routers besteht aus seinem `name` und seinem `routing`: e
 }
 ```
 
+Modelle werden so benannt, wie `GET …/provider/{providerId}/deployment` sie auflistet, zum Beispiel `Mistral-Small-3.2-24B-Instruct-2506`, nicht mit den Anzeigenamen der Console.
+
 ## Fallback-Pool
 
 `routing.fallback` ist die Standardroute des Routers: Dorthin geht jede Anfrage, wenn es keinen Baum gibt, und dorthin leitet ein Blatt mit `useFallback` sie weiter. Ein Router benötigt mindestens diesen Pool.
@@ -93,6 +96,9 @@ Die `targetSpec` eines Routers besteht aus seinem `name` und seinem `routing`: e
 
 Ein `switch` nennt einen Classifier, der von einem darüberliegenden Leseschritt übernommen wird (`name` oder `name.question` für einen Classifier, der mehrere Fragen stellt), oder ein integriertes Signal: `builtin.complexity` oder `builtin.modality`. Der Zweig `default` übernimmt auch die Anfragen, deren Classifier keine verwertbare Antwort geliefert hat.
 
+- `builtin.complexity` antwortet `SIMPLE`, `MEDIUM`, `COMPLEX`, `REASONING` oder `UNDECIDED`, wenn die Anfrage kein Signal zeigt. Ohne einen Fall `UNDECIDED` nimmt eine solche Anfrage `default`, nicht `SIMPLE`.
+- `builtin.modality` antwortet `text`, `image`, `audio` oder `file`.
+
 ## Bedingungen
 
 Ein `if` enthält genau einen Test. Für „und“ verschachteln Sie eine Bedingung in `then`; für „oder“ senden Sie zwei Zweige an dieselben Modelle.
@@ -102,10 +108,10 @@ Ein `if` enthält genau einen Test. Für „und“ verschachteln Sie eine Beding
 | `complexity` · `complexityAtLeast` | Die geschätzte Komplexität dieser Stufe entspricht, oder dieser Stufe oder höher | Komplexität ist · ist mindestens |
 | `codePresent` | Der Prompt Code enthält (true) oder nicht (false) | Enthält Code |
 | `tokensAbove` · `tokensBelow` | Die geschätzte Prompt-Länge über oder unter dieser Anzahl Token liegt | Prompt-Länge |
-| `keywordAny` · `patternAny` | Der Prompt eines dieser Wörter enthält oder einem dieser regulären Ausdrücke entspricht | Prompt-Text |
+| `keywordAny` · `patternAny` | Eine Nutzernachricht eines dieser Wörter enthält oder einem dieser regulären Ausdrücke entspricht (Groß-/Kleinschreibung zählt: Beginnen Sie mit `(?i)`, um sie zu ignorieren) | Prompt-Text |
 | `is` | Ein oben gelesener Classifier diesen Wert geantwortet hat: `classifier`, `value`, `orHigher` bei einer geordneten Frage | Ein Classifier |
 | `trafficShare` | Für diesen Anteil der Unterhaltungen, in Prozent (A/B-Tests) | Nur API |
-| `routerRateAbove` · `keyRateAbove` · `projectRateAbove` | Die Anfragerate des Routers, des aufrufenden Schlüssels oder des Projekts in der letzten Minute über dieser Anzahl Anfragen pro Minute liegt | Nur API |
+| `routerRateAbove` · `keyRateAbove` · `projectRateAbove` | Die Anfragerate des Routers, des aufrufenden Schlüssels oder des Projekts in der letzten Minute strikt über dieser Anzahl Anfragen pro Minute liegt | Nur API |
 
 ## Use: an Modelle senden
 
@@ -121,7 +127,9 @@ Ein Router deklariert seine Classifier in `routing.classifiers`; sein Baum liest
 
 ### Schlüsselwort-Classifier
 
-Benannte Regeln, der Reihe nach geprüft: Die erste Regel, die auf den Prompt zutrifft, liefert ihren `name` als Antwort. Eine Regel hat `keywords` (ganze Wörter, Groß-/Kleinschreibung egal) oder `patterns` (reguläre Ausdrücke) oder beides. In der Console: Schlüsselwörter und Regex.
+Benannte Regeln, der Reihe nach geprüft: Die erste Regel, die auf den Prompt zutrifft, liefert ihren `name` als Antwort. Eine Regel hat `keywords` (ganze Wörter, Groß-/Kleinschreibung egal) oder `patterns` (reguläre Ausdrücke RE2: Groß-/Kleinschreibung zählt, außer das Muster beginnt mit `(?i)`) oder beides. In der Console: Schlüsselwörter und Regex.
+
+Schlüsselwortregeln, `keywordAny` und `patternAny` lesen jede Nutzernachricht der Unterhaltung, nicht nur die letzte.
 
 ### Auswahl-Classifier
 
