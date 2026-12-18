@@ -20,6 +20,7 @@ import { accountSecurity } from './keys/account-security';
 import { accountSecurityConsole } from './keys/account-security-console';
 import { accountSecurityIpConsole } from './keys/account-security-ip-console';
 import { baremetalBackupAgent } from './keys/baremetal-backup-agent';
+import { baremetalBackupAgentConsole } from './keys/baremetal-backup-agent-console';
 import { baremetalDedicatedServers } from './keys/baremetal-dedicated-servers';
 import { baremetalDedicatedServersConsole } from './keys/baremetal-dedicated-servers-console';
 import { baremetalVeeamEnterpriseConsole } from './keys/baremetal-veeam-enterprise-console';
@@ -134,6 +135,7 @@ import { publiccloudQuotaRegions } from './keys/publiccloud-quota-regions';
 import { publiccloudQuotaRegionsConsole } from './keys/publiccloud-quota-regions-console';
 import { publiccloudRancher } from './keys/publiccloud-rancher';
 import { publiccloudRancherConsole } from './keys/publiccloud-rancher-console';
+import { publiccloudReservedCapacityConsole } from './keys/publiccloud-reserved-capacity-console';
 import { publiccloudSavingsPlan } from './keys/publiccloud-savings-plan';
 import { publiccloudSavingsPlanConsole } from './keys/publiccloud-savings-plan-console';
 import { publiccloudServerlessConsole } from './keys/publiccloud-serverless-console';
@@ -250,6 +252,7 @@ export const CPNAV_KEYS: Record<string, CpNavKey> = {
   'baremetal-vps-console': baremetalVpsConsole,
   'baremetal-veeam-enterprise-console': baremetalVeeamEnterpriseConsole,
   'baremetal-backup-agent': baremetalBackupAgent,
+  'baremetal-backup-agent-console': baremetalBackupAgentConsole,
   'storage-backup-licenses': storageBackupLicenses,
   'storage-backup-licenses-console': storageBackupLicensesConsole,
   'storage-cloud-disk-array': storageCloudDiskArray,
@@ -330,6 +333,7 @@ export const CPNAV_KEYS: Record<string, CpNavKey> = {
   'publiccloud-project-settings': publiccloudProjectSettings,
   'publiccloud-project-settings-console': publiccloudProjectSettingsConsole,
   'publiccloud-ai-routers-console': publiccloudAiRoutersConsole,
+  'publiccloud-reserved-capacity-console': publiccloudReservedCapacityConsole,
   // --- Network -------------------------------------------------------------------------
   'network-vrack': networkVrack,
   'network-vrack-console': networkVrackConsole,

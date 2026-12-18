@@ -2,12 +2,14 @@
  * Clean the per-page Markdown that Rspress emits with `llms: true`.
  *
  * Rspress builds each `.md` by splitting the MDX: plain Markdown is copied as
- * source text, top-level JSX is rendered to Markdown. Two consequences leak
- * into the output (rspress/core `ssg-md/remarkSplitMdx`):
+ * source text, JSX is rendered to Markdown (rspress/core
+ * `ssg-md/remarkSplitMdx`). What leaks into the output:
  *
- *  - JSX nested below a block (a `<ManagerLink>` in a list item, a
- *    `<code className="action">` in a tab, a `<Region>` in a requirements list)
- *    is never rendered: it is copied as raw source.
+ *  - Before Rspress 2.2, JSX nested below a block (a `<ManagerLink>` in a list
+ *    item, a `<code className="action">` in a tab, a `<Region>` in a
+ *    requirements list) was copied as raw source. 2.2 renders it; the passes
+ *    for raw tags stay, at no cost when nothing matches. `<br>`, `<sup>` and
+ *    `<sub>` are still copied as written, on purpose (config/llms-split.ts).
  *  - Our remark plugins and Rspress's own container plugin do not run in that
  *    mode, so `:::info` stays a directive; sibling blocks inside a rendered
  *    component are joined by a single newline, gluing images and callouts to
@@ -336,16 +338,28 @@ function applyZones(md: string, lang: string): string {
     const lineStart = out.lastIndexOf('\n', openAt) + 1;
     const indent = out.slice(lineStart, openAt);
     const content = out.slice(sepAt + ZONE_SEP.length, closeAt);
-    // A block starts its line, holds a line break and ends its line (or meets
-    // the next region there, cards in a row). Anything else is inline, even
-    // with the trailing line break Rspress gives a variant's text.
+    // A block starts its line. Several lines of content that end it, or meet
+    // the next region there (cards in a row), are a block. On one line,
+    // which is how Rspress 2.2 renders a one-block variant (its text no
+    // longer ends with a line break), it takes a line of its own holding a
+    // list item, a heading or a quote, or a variant alone between blank
+    // lines. Anything else is inline: a variant alone on its line inside a
+    // paragraph, variants glued to each other.
     const restOfLine = /^[^\n]*/.exec(
       out.slice(closeAt + ZONE_CLOSE.length),
     )?.[0] as string;
+    const before = out.slice(0, lineStart);
+    const after = out.slice(closeAt + ZONE_CLOSE.length + restOfLine.length);
+    const startsLine = /^[ \t]*$/.test(indent);
+    const endsLine = restOfLine.trim() === '';
+    const alone =
+      (before === '' || /(?:^|\n)[ \t]*\n$/.test(before)) &&
+      /^(?:$|\n[ \t]*(?:\n|$))/.test(after);
     const block =
-      /^[ \t]*$/.test(indent) &&
-      content.includes('\n') &&
-      (restOfLine.trim() === '' || restOfLine.startsWith(ZONE_OPEN));
+      startsLine &&
+      (content.includes('\n')
+        ? endsLine || restOfLine.startsWith(ZONE_OPEN)
+        : endsLine && (BLOCK_START.test(content) || alone));
 
     if (!block) {
       const inner = content.trim();
@@ -374,7 +388,6 @@ function applyZones(md: string, lang: string): string {
           `${indent}>`,
           ...lines.map((l) => (l.trim() ? `${indent}> ${l}` : `${indent}>`)),
         ];
-    const before = out.slice(0, lineStart);
     const lead = before === '' || before.endsWith('\n\n') ? '' : '\n';
     out = `${before}${lead}${quoted.join('\n')}\n\n${tail}`;
   }
@@ -396,6 +409,9 @@ function applyZones(md: string, lang: string): string {
     },
   );
 }
+
+/** A list item, heading or quote: block content, even on one line. */
+const BLOCK_START = /^[ \t]*(?:[-*+][ \t]|\d+[.)][ \t]|#{1,6}[ \t]|>)/;
 
 /** Wraps one labelled inline variant until adjacent ones are merged. */
 const INLINE_OPEN = '\u{F0007}';
