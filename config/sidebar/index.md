@@ -608,6 +608,12 @@
         + [Private VCF as-a-Service](products/hosted-private-cloud-private-vcf){landing=hosted-private-cloud/powered-by-vmware/private-vcf/overview}
             + [Key Concepts](hosted-private-cloud-private-vcf-key-concepts)
                 + [Private VCF as-a-Service - 3-AZ Stretched Cluster concepts](hosted-private-cloud/powered-by-vmware/private-vcf/3az-stretched-cluster-concepts){label=3-AZ Stretched Cluster concepts}
+            + [Configuration](hosted-private-cloud-private-vcf-configuration)
+                + [Private VCF as-a-Service - Configuring your cluster network](hosted-private-cloud/powered-by-vmware/private-vcf/network-configuration){label=Configuring your cluster network}
+                + [Private VCF as-a-Service - Managing a cluster's vSAN storage](hosted-private-cloud/powered-by-vmware/private-vcf/vsan-storage){label=Managing a cluster's vSAN storage}
+                + [Private VCF as-a-Service - Connecting an external NFS storage](hosted-private-cloud/powered-by-vmware/private-vcf/external-nfs-storage){label=Connecting an external NFS storage}
+                + [Private VCF as-a-Service - Understanding your users' rights](hosted-private-cloud/powered-by-vmware/private-vcf/rights-and-permissions){label=Understanding your users' rights}
+                + [Private VCF as-a-Service - Creating and cloning your VMs](hosted-private-cloud/powered-by-vmware/private-vcf/manage-virtual-machines){label=Creating and cloning your VMs}
     + [SNC Cloud Platform](hosted-private-cloud-snc-cloud-platform){landing=hosted-private-cloud/cloud-platform/landing-page-snc-cloud-platform}
         + [Getting started](hosted-private-cloud-snc-cloud-platform-getting-started)
             + [Getting started with your SNC Cloud Platform project](hosted-private-cloud/cloud-platform/getting-started)
@@ -2392,19 +2398,19 @@
                 + [Creating filters for your email accounts](web-cloud/email-and-collaborative-solutions/mx-plan/feature-filters)
                 + [Delegating the management of your email accounts to another person](web-cloud/email-and-collaborative-solutions/mx-plan/feature-delegation)
             + [Setting up an email application on your computer](web-cloud-email-collaborative-solutions-mx-plan-setting-up-email-application-on-computer)
-                + [Configuring your email account in Outlook for Windows](web-cloud/email-and-collaborative-solutions/mx-plan/how-to-configure-outlook-2016)
-                + [Configuring your email account in Outlook for macOS](web-cloud/email-and-collaborative-solutions/mx-plan/how-to-configure-outlook-2016-mac)
-                + [Configuring an email account on the macOS Mail app](web-cloud/email-and-collaborative-solutions/mx-plan/how-to-configure-mail-macos)
-                + [Configuring an email account on Thunderbird for Windows](web-cloud/email-and-collaborative-solutions/mx-plan/how-to-configure-thunderbird-windows)
-                + [Configuring an email account on Thunderbird for macOS](web-cloud/email-and-collaborative-solutions/mx-plan/how-to-configure-thunderbird-mac)
-                + [Configuring your email account in the Mail application for Windows 10](web-cloud/email-and-collaborative-solutions/mx-plan/how-to-configure-windows-10)
+                + [Configure your email address on classic Outlook for Windows](web-cloud/email-and-collaborative-solutions/mx-plan/how-to-configure-outlook-2016)
+                + [Configure your email address on Outlook for macOS](web-cloud/email-and-collaborative-solutions/mx-plan/how-to-configure-outlook-2016-mac)
+                + [Configure your email address on Mail for macOS](web-cloud/email-and-collaborative-solutions/mx-plan/how-to-configure-mail-macos)
+                + [Configure your email address on Thunderbird for Windows](web-cloud/email-and-collaborative-solutions/mx-plan/how-to-configure-thunderbird-windows)
+                + [Configure your email address on Thunderbird for macOS](web-cloud/email-and-collaborative-solutions/mx-plan/how-to-configure-thunderbird-mac)
+                + [Configure your email address on the new Outlook for Windows](web-cloud/email-and-collaborative-solutions/mx-plan/how-to-configure-windows-10)
             + [Setting up an email application on your mobile device](web-cloud-email-collaborative-solutions-mx-plan-setting-up-email-application-on-mobile-device)
-                + [Configuring an email account on iPhone and iPad](web-cloud/email-and-collaborative-solutions/mx-plan/how-to-configure-ios)
-                + [Configuring an email account on Android via the Gmail app](web-cloud/email-and-collaborative-solutions/mx-plan/how-to-configure-android)
-                + [Configure your email account in Outlook for Android](web-cloud/email-and-collaborative-solutions/mx-plan/email-outlook-app-android)
-                + [Configure your email account in Outlook for iOS](web-cloud/email-and-collaborative-solutions/mx-plan/email-outlook-app-ios)
+                + [Configure your email address on Mail for iPhone and iPad](web-cloud/email-and-collaborative-solutions/mx-plan/how-to-configure-ios)
+                + [Configure your email address on Gmail for Android](web-cloud/email-and-collaborative-solutions/mx-plan/how-to-configure-android)
+                + [Configure your email address on Outlook for Android](web-cloud/email-and-collaborative-solutions/mx-plan/email-outlook-app-android)
+                + [Configure your email address on Outlook for iOS](web-cloud/email-and-collaborative-solutions/mx-plan/email-outlook-app-ios)
             + [Adding your email account to an existing email service](web-cloud-email-collaborative-solutions-mx-plan-adding-email-address-on-existing-email-service)
-                + [Configuring an email account on the Gmail online interface](web-cloud/email-and-collaborative-solutions/mx-plan/how-to-configure-gmail)
+                + [Configure your email address on the Gmail online interface](web-cloud/email-and-collaborative-solutions/mx-plan/how-to-configure-gmail)
         + [Email Pro](products/web-cloud-email-collaborative-solutions-email-pro){landing=web-cloud/email-and-collaborative-solutions/email-pro/landing-page-email-pro}
             + [Getting started](web-cloud-email-collaborative-solutions-email-pro-getting-started)
                 + [Configuring your Email Pro solution](web-cloud/email-and-collaborative-solutions/email-pro/first-config)
