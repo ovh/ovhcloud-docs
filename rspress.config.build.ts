@@ -16,6 +16,7 @@ import { buildFooterMessage } from './config/footer';
 import { generateFragmentRules } from './config/fragment-rules';
 import { hubRegionHeadScript } from './config/hub-region-script';
 import { generateLinkRules } from './config/link-rules';
+import { remarkSplitMdxOptions } from './config/llms-split';
 import { nav } from './config/nav';
 import {
   htmlLangFor,
@@ -113,7 +114,7 @@ export default defineConfig({
   // llms.txt / llms-full.txt and the per-page `.md` links are relative
   // (`/en/guides/….md`), which is useless for the external LLM crawlers those
   // files exist for. It also makes the AI-agent hint injected below the H1
-  // (LlmsHint, active because `llms: true`) point at absolute URLs.
+  // (LlmsHint, active because `llms` is on) point at absolute URLs.
   // Region-scoped: `scripts/combine-builds.ts` reads the same
   // `regionConfig.siteUrl` for its sitemaps. `theme/components/SEOHead` still
   // hardcodes the EU origin — it runs in the browser and cannot read
@@ -189,24 +190,9 @@ export default defineConfig({
               },
             ]
           : []),
-        {
-          // Trailing-slash normalization (runs before paint, no flash).
-          // Rspress cleanUrls emits flat files (foo.html), so the static
-          // server returns 404.html for `/<locale>/.../foo/`; the SPA router
-          // then renders the real content but leaves the slash in the URL,
-          // producing a visible "404 flash". Strip the slash synchronously in
-          // <head> and replace() to the canonical no-slash URL before React
-          // mounts. Excludes `/` and bare locale roots (`/fr/`, `/en/`, …).
-          tag: 'script',
-          head: true,
-          append: false,
-          children: [
-            '(function(){var p=location.pathname;',
-            'if(/^\\/(fr|en|de|es|it|pl|pt)\\/.+\\/$/.test(p)){',
-            'location.replace(p.replace(/\\/+$/,"")+location.search+location.hash);',
-            '}})();',
-          ].join(''),
-        },
+        // No trailing-slash script here: a slash URL can only load the 404
+        // page, so scripts/combine-builds.ts injects it into each 404.html
+        // alone (config/trailing-slash-script.ts).
         // Cookie policy for a region the CMP does not cover yet (see
         // config/regions.ts `cookieScript`).
         ...(regionConfig.cookieScript
@@ -354,7 +340,14 @@ export default defineConfig({
     dark: '/images/logo-ovhcloud-dark.svg',
   },
 
-  llms: true,
+  // Per-page `.md` export, llms.txt and the agent hint. The options keep
+  // `<br>` / `<sup>` / `<sub>` as written in the `.md` (config/llms-split.ts).
+  llms: { remarkSplitMdxOptions },
+
+  // Rspress (2.1+) writes a sitemap.xml and a <link rel="sitemap"> by
+  // default. scripts/combine-builds.ts already writes the per-locale sitemaps
+  // with hreflang alternates, the sitemap index and robots.txt.
+  sitemap: false,
 
   search: false,
 
@@ -389,6 +382,10 @@ export default defineConfig({
     ],
     link: {
       checkDeadLinks: true,
+      // On by default since Rspress 2.1. Off until the dead-anchor backlog
+      // across ~9,500 guides is known: try it on one locale first
+      // (LOCALE=en), or it fails every build at once.
+      checkAnchors: false,
     },
     shiki: {
       langs: [
