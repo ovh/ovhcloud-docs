@@ -8,7 +8,7 @@
 - **object-storage:** default bucket quota per project is now 500 (#1587)
 
 ### Documentation
-- EU: 9 guides across de, en, es, fr, it, pl, pt
+- EU: 29 guides across de, en, es, fr, it, pl, pt
 - US: 1 guides across en
 
 ## 2026.12.18
