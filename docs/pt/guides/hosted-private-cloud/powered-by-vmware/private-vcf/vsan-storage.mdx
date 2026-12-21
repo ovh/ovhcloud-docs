@@ -1,0 +1,146 @@
+---
+title: Private VCF as-a-Service - Gerir o armazenamento vSAN do cluster
+description: Descubra a configuração vSAN entregue pela OVHcloud no seu cluster Private VCF as-a-Service, as definições que pode ajustar e o respetivo impacto nas suas VM
+lastUpdated: 2026-12-21
+---
+
+## Objetivo
+
+**Este guia apresenta o armazenamento vSAN do seu cluster Private VCF as-a-Service: o que a OVHcloud configura na entrega, o que pode ajustar por si próprio e o que cada definição implica para as suas VM.**
+
+O seu cluster é entregue com um datastore **vSAN ESA** já configurado e gerido pela OVHcloud: os discos dos seus hosts são reclamados, o datastore é criado e, em 3-AZ, o cluster é **stretched** (estendido) por duas AZ de dados, com uma **witness** (testemunha). Não tem nada a ativar. A política de armazenamento predefinida é adequada tal como está: ajuste as suas **políticas de armazenamento** apenas para dar a determinadas VM outra proteção.
+
+:::warning
+Num cluster 3-AZ, a política predefinida do datastore já replica os dados **nos dois sites**: as suas VM estão protegidas contra a perda de uma AZ sem qualquer ajuste. Uma VM à qual atribua uma política num único site perde esta proteção (consulte a secção "[As políticas de armazenamento](#as-politicas-de-armazenamento)").
+
+:::
+
+## Requisitos
+
+- Dispor de um Workload Domain [Private VCF as-a-Service](/links/hosted-private-cloud/private-vcf-aas-3-az) entregue.
+- Estar ligado ao seu vCenter com a sua conta de administrador.
+
+## Instruções
+
+### O que é entregue
+
+Cada cluster do seu Workload Domain tem o seu próprio datastore vSAN, construído a partir dos discos dos seus hosts.
+
+| Elemento | Configuração entregue |
+|---|---|
+| **Arquitetura** | vSAN ESA (Express Storage Architecture). Os discos dos hosts são reclamados automaticamente na entrega. |
+| **Datastore** | Um por cluster, com o nome `<cluster>-ds-vsan01`. |
+| **Política predefinida** | A que o vSAN ESA gere automaticamente para o datastore (gestão automática das políticas). Aplica-se a qualquer VM à qual não atribua outra. |
+| **Tamanho mínimo** | 3 hosts na encomenda, o mínimo do vSAN (6 em 3-AZ: 3 em cada AZ de dados). Depois disso, a remoção de um host é recusada se restarem menos de 3 no cluster ou, em 3-AZ, menos de 2 numa AZ de dados: para descer abaixo disso, elimine o cluster. |
+| **Substituição de um host avariado** | A OVHcloud substitui-o por um host de reserva. A substituição só fica concluída quando a ressincronização vSAN terminar e os objetos estiverem em conformidade com a respetiva política. |
+
+Em 3-AZ, o cluster é sempre um **stretched cluster vSAN**: pelo menos 3 hosts na encomenda em cada uma das duas AZ de dados, cada uma com uma cópia completa dos dados, e uma witness na terceira AZ. A arquitetura e a reação às avarias estão descritas no guia "[Conceitos do Stretched Cluster 3-AZ](/guides/hosted-private-cloud/powered-by-vmware/private-vcf/3az-stretched-cluster-concepts)". Retenha aqui que:
+
+- a OVHcloud atribui as AZ: não escolhe qual é a preferencial.
+- a witness é uma VM gerida pela OVHcloud na terceira AZ. Não armazena dados de VM nem executa qualquer VM.
+- o tráfego da witness está separado do tráfego vSAN dos hosts.
+
+### O que pode fazer e o que fica a cargo da OVHcloud
+
+A sua função de administrador no vCenter permite-lhe gerir o armazenamento das suas VM. A configuração do próprio cluster vSAN fica a cargo da OVHcloud.
+
+| Pode | Fica a cargo da OVHcloud |
+|---|---|
+| Criar, modificar e aplicar políticas de armazenamento às suas VM e aos respetivos discos. | A configuração do cluster: serviços vSAN, discos reclamados, rede vSAN, stretched cluster e witness. |
+| Navegar no datastore, carregar e gerir ficheiros (ISO, modelos, etc.). | A substituição de um host avariado. |
+| Acompanhar a capacidade, o desempenho e o estado de saúde do vSAN no vCenter. | As atualizações e correções do VCF, incluindo o vSAN. |
+| Colocar um host em modo de manutenção. | As licenças vSphere e vSAN dos hosts. |
+| Em 3-AZ, adicionar as suas VM aos grupos de VM por AZ (consulte a secção "[Colocar as suas VM por AZ](#3-az-colocar-as-suas-vm-por-az)"). | |
+| Adicionar e remover hosts a partir da consola OVHcloud. *(brevemente disponível)* | |
+
+:::warning
+Antes de remover um host, coloque-o em modo de manutenção: caso contrário, a remoção é recusada.
+
+Quando coloca um host em manutenção, o vCenter pergunta-lhe o que fazer com os respetivos dados vSAN:
+
+| Opção do vCenter | Efeito | Quando a utilizar |
+|---|---|---|
+| **Full data migration** | Todos os dados do host são copiados para outro local antes da entrada em manutenção. | Remoção definitiva de um host. A mais demorada. |
+| **Ensure accessibility** | Apenas os dados que ficariam inacessíveis são deslocados: alguns objetos ficam com uma única cópia durante a manutenção. | Intervenções curtas (opção predefinida). |
+| **No data migration** | Nada é deslocado: alguns objetos podem ficar inacessíveis. | A evitar. |
+
+Num cluster de 3 hosts, ou em 3-AZ numa AZ de dados com 3 hosts ou menos, a opção **Full data migration** é impossível com FTT=1: não resta nenhum outro host para onde copiar os dados. Para remover definitivamente um host de um cluster ou de uma AZ destes, coloque-o em manutenção com **Ensure accessibility**.
+
+:::
+
+### As políticas de armazenamento {#as-politicas-de-armazenamento}
+
+Uma política de armazenamento indica ao vSAN quantas cópias deve manter de um disco de VM, e onde. É ela, e não o datastore, que decide a proteção de cada VM.
+
+| Definição vSAN | O que decide | Impacto |
+|---|---|---|
+| **Failures to tolerate** (FTT) | Quantos hosts podem falhar sem perda de dados, e o método: espelho (RAID-1) ou erasure coding (RAID-5/6). | Mais tolerância = mais capacidade consumida. |
+| **Site disaster tolerance** (3-AZ) | Se os dados são copiados para as duas AZ de dados ("dual site mirroring") ou mantidos numa só. | O espelho em dois sites duplica o consumo, mas protege os dados contra a perda de uma AZ. |
+| **Provisioning** | Fino (thin) por predefinição: o espaço é consumido à medida que os dados são escritos. | Acompanhe a taxa de ocupação real. |
+
+Em 3-AZ, a política decide o que acontece à VM se a AZ que a aloja falhar:
+
+| Política da VM | Perda da AZ que a aloja |
+|---|---|
+| Dados replicados nos **dois sites** | O vSphere HA reinicia a VM na outra AZ. **Nenhum dado perdido.** |
+| Dados mantidos num **único site** | A VM e os seus dados ficam indisponíveis enquanto a AZ estiver avariada. |
+
+:::info
+**A política predefinida**
+
+- No vCenter, encontra-a em <code className="action">Policies and Profiles</code> > <code className="action">VM Storage Policies</code>: é a política predefinida atribuída ao datastore `<cluster>-ds-vsan01`.
+- Em 3-AZ, replica nos dois sites: as suas VM sobrevivem à perda de uma AZ sem qualquer outro ajuste.
+- Para uma VM que não precisa desta proteção (ambiente de teste, VM que pode ser reconstruída), uma política num único site poupa metade da capacidade.
+
+:::
+
+#### Alterar a política de uma VM existente
+
+Pode alterar a política de uma VM a quente. O vSAN reconstrói então os seus objetos de acordo com a nova política: a operação consome temporariamente capacidade e largura de banda. Evite alterar a política de muitas VM ao mesmo tempo.
+
+### 3-AZ: colocar as suas VM por AZ {#3-az-colocar-as-suas-vm-por-az}
+
+Para cada AZ de dados, a OVHcloud cria no vCenter um grupo de hosts, um grupo de VM vazio e uma regra DRS "deveria ser executada em" (*should run*). Só tem de atribuir as suas VM aos grupos.
+
+| Objeto no vCenter | Função |
+|---|---|
+| `<cluster>-<zone>` | Grupo dos hosts da AZ, mantido atualizado pela OVHcloud. |
+| `<cluster>-<zone>-vms` | Grupo de VM da AZ, **vazio na entrega**: é o utilizador que lá coloca as suas VM. |
+| `<cluster>-<zone>-should-run` | Regra DRS: as VM do grupo **deveriam** (*should*) ser executadas nos hosts da AZ. |
+
+Atribua as suas VM a estes grupos de acordo com as necessidades da sua arquitetura, por exemplo:
+
+- a latência: manter na mesma AZ as VM de uma mesma cadeia aplicacional;
+- os domínios de falha (*failure domains*): distribuir pelas duas AZ os membros de um cluster aplicacional, para que uma avaria de AZ não os pare a todos.
+
+Uma VM fora de qualquer grupo pode ser executada numa ou noutra AZ, consoante a escolha do DRS.
+
+A regra é uma regra "deveria" (*should*), e não "deve" (*must*): se nenhum host da sua AZ estiver a funcionar, a VM reinicia na outra AZ. A regra decide apenas o local onde a VM é executada: os seus dados seguem a respetiva [política de armazenamento](#as-politicas-de-armazenamento).
+
+:::warning
+Não modifique os grupos de hosts nem as regras: a OVHcloud mantém-nos atualizados quando são adicionados ou substituídos hosts. Atribua as suas VM aos grupos de VM e deixe o resto como está.
+
+:::
+
+### Capacidade e crescimento
+
+A capacidade vSAN aumenta com os hosts.
+
+| Ponto | O que deve saber |
+|---|---|
+| **Consumo real** | Uma VM consome o seu tamanho multiplicado pelo custo adicional da respetiva política: ×2 em RAID-1 com FTT=1, ×3 com FTT=2; o erasure coding custa menos, cerca de ×1,25 a ×1,5 em RAID-5 e ×1,5 em RAID-6. Uma política de espelho em dois sites duplica este custo adicional: uma cópia por AZ. |
+| **Perda de uma AZ** | A AZ restante deve dispor de CPU e memória livres suficientes para executar todas as VM que devem continuar a funcionar. |
+| **Margem livre** | Mantenha espaço livre no datastore: o vSAN precisa dele para reconstruir os objetos após uma avaria ou durante uma manutenção. |
+| **Adicionar capacidade** *(brevemente disponível)* | Adicione hosts a partir da consola OVHcloud: em 3-AZ, por pares, um em cada AZ de dados, para que as duas AZ mantenham a mesma capacidade. Os respetivos discos juntam-se ao datastore. |
+
+## Quer saber mais?
+
+[Private VCF as-a-Service - Conceitos do Stretched Cluster 3-AZ](/guides/hosted-private-cloud/powered-by-vmware/private-vcf/3az-stretched-cluster-concepts)
+
+[Private VCF as-a-Service - Configurar a rede do cluster](/guides/hosted-private-cloud/powered-by-vmware/private-vcf/network-configuration)
+
+[Página do produto Private VCF as-a-Service 3-AZ](/links/hosted-private-cloud/private-vcf-aas-3-az)
+
+[[fragment:professional-services]]
+
+Fale com a nossa [comunidade de utilizadores](/links/community).
