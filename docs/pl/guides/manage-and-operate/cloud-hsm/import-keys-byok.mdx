@@ -1,0 +1,312 @@
+---
+title: Importowanie własnych kluczy do Cloud HSM (BYOK)
+description: Dowiedz się, jak zaimportować istniejące klucze AES, HMAC, RSA i EC do klastra OVHcloud Cloud HSM bez ich ujawniania, za pomocą RSA-OAEP i AES-KWP
+lastUpdated: 2026-12-08
+---
+
+[[fragment:cloud-hsm-beta]]
+
+## Wprowadzenie
+
+Dzięki Bring Your Own Key (BYOK) importujesz klucze, które już posiadasz, do swojego klastra Cloud HSM. Cloud HSM nigdy nie akceptuje klucza tajnego ani prywatnego w postaci jawnej: wysyłasz go w postaci **opakowanej**, zaszyfrowanej kluczem transportowym, którego część prywatna pozostaje w Twoim klastrze, a urządzenie HSM rozpakowuje go za pomocą `C_UnwrapKey`.
+
+Importuj klucz tylko wtedy, gdy musisz nadal go używać: klucz, który już chroni istniejące dane, klucz podpisujący, którego certyfikat został już rozpowszechniony, lub klucz migrowany z innego urządzenia HSM lub systemu KMS. Nowy klucz wygeneruj w swoim klastrze: w przeciwieństwie do klucza importowanego nigdy nie istniał on poza urządzeniem HSM. Z tego samego powodu zaimportowany klucz ma zawsze atrybuty `CKA_ALWAYS_SENSITIVE` i `CKA_NEVER_EXTRACTABLE` ustawione na `CK_FALSE`: jeśli audyt wymaga, aby te atrybuty miały wartość `CK_TRUE`, wygeneruj klucz w swoim klastrze.
+
+**Niniejszy przewodnik wyjaśnia, jak działa import, jakie kroki należy wykonać, aby zaimportować klucz tajny lub klucz prywatny, oraz jakie kwestie należy rozstrzygnąć przed rozpoczęciem.**
+
+## Wymagania początkowe
+
+- Klaster Cloud HSM ze statusem `READY` oraz sterownik PKCS#11 skonfigurowany na maszynie, która może łączyć się z tym klastrem. Zapoznaj się z przewodnikiem [Instalacja i konfiguracja sterownika PKCS#11 dla Cloud HSM](/guides/manage-and-operate/cloud-hsm/pkcs11-driver).
+- Tożsamość IAM z akcjami `cloudHSM:pkcs11:read`, `cloudHSM:pkcs11:create` i `cloudHSM:pkcs11:decrypt` na Twoim klastrze, aby importować klucze, oraz z akcjami potrzebnymi do ich sprawdzenia (`cloudHSM:pkcs11:encrypt`, `cloudHSM:pkcs11:sign`, `cloudHSM:pkcs11:verify`) i do usunięcia kluczy transportowych (`cloudHSM:pkcs11:delete`).
+- Na maszynie, na której znajduje się importowany klucz: OpenSSL w wersji 3.0 lub nowszej.
+- Na maszynie, na której działa sterownik: `pkcs11-tool` (OpenSC w wersji 0.22 lub nowszej) oraz aplikacja lub biblioteka PKCS#11, która może wywołać `C_UnwrapKey` z Twoim własnym szablonem, na przykład Python z biblioteką [PyKCS11](https://pypi.org/project/PyKCS11/) w wersji 1.5.19 lub nowszej.
+
+Maszyna, na której znajduje się klucz, i maszyna, na której działa sterownik, mogą być tą samą maszyną.
+
+## W praktyce
+
+### Jak działa import
+
+| Co importujesz | Obsługiwane rozmiary | Opakowanie za pomocą | Mechanizm |
+| --- | --- | --- | --- |
+| Klucz AES | 128, 192 lub 256 bitów | Klucz transportowy RSA Twojego klastra | `CKM_RSA_PKCS_OAEP` |
+| Ogólny klucz tajny (HMAC) | Od 8 do 2544 bitów | Klucz transportowy RSA Twojego klastra | `CKM_RSA_PKCS_OAEP` |
+| Klucz prywatny RSA | Od 2048 do 4096 bitów | Klucz transportowy AES, sam zaimportowany za pomocą klucza transportowego RSA | `CKM_AES_KEY_WRAP_KWP` (RFC 5649) |
+| Klucz prywatny EC | Krzywe P-256, P-384, P-521 | Klucz transportowy AES, sam zaimportowany za pomocą klucza transportowego RSA | `CKM_AES_KEY_WRAP_KWP` (RFC 5649) |
+
+RSA-OAEP może opakować tylko kilkaset bajtów: wystarczy to dla klucza tajnego, ale nie dla klucza prywatnego. Import klucza prywatnego odbywa się zatem w dwóch etapach: najpierw importujesz klucz transportowy AES jako klucz tajny, a następnie opakowujesz nim swój klucz prywatny.
+
+```mermaid
+flowchart LR
+    accTitle: Importowanie kluczy do Cloud HSM
+    accDescr: Para kluczy transportowych RSA jest generowana w klastrze, a jej klucz publiczny jest eksportowany. Klucz tajny lub klucz transportowy AES jest opakowywany tym kluczem publicznym za pomocą RSA-OAEP i rozpakowywany w klastrze. Klucz prywatny jest opakowywany kluczem transportowym AES za pomocą AES-KWP i rozpakowywany w klastrze tym samym kluczem AES.
+    subgraph YOU["Maszyna, na której znajdują się Twoje klucze"]
+        S["Klucz tajny<br/>lub klucz transportowy AES"]
+        P["Klucz prywatny<br/>(PKCS#8)"]
+    end
+    subgraph HSM["Twój klaster Cloud HSM"]
+        T["Para kluczy transportowych RSA"]
+        SI["Zaimportowany klucz tajny<br/>lub klucz transportowy AES"]
+        PI["Zaimportowany klucz prywatny<br/>+ jego klucz publiczny"]
+    end
+    T -- "1. eksport klucza publicznego" --> YOU
+    S -- "2. RSA-OAEP, następnie C_UnwrapKey" --> SI
+    P -- "3. AES-KWP, następnie C_UnwrapKey<br/>kluczem transportowym AES" --> PI
+```
+
+Kroki są następujące:
+
+1. Utwórz parę kluczy transportowych RSA w swoim klastrze i wyeksportuj jej klucz publiczny na maszynę, na której znajdują się Twoje klucze.
+2. Zaimportuj klucz tajny: opakuj go za pomocą RSA-OAEP, a następnie rozpakuj go w swoim klastrze.
+3. Zaimportuj klucz prywatny: zaimportuj klucz transportowy AES tak jak w kroku 2, opakuj nim swój klucz prywatny za pomocą AES-KWP, a następnie rozpakuj go w swoim klastrze.
+4. Usuń klucze transportowe i lokalne kopie swoich kluczy.
+
+### Zanim zaczniesz
+
+- **Kopie Twojego klucza w postaci jawnej**: posługuj się kluczem w postaci jawnej wyłącznie na zaufanej maszynie. Zaimportowany klucz jest chroniony tylko tak dobrze, jak kopie, które pozostają poza Cloud HSM: usuń je po sprawdzeniu importu.
+- **Kopia zapasowa**: Cloud HSM nie oferuje kopii zapasowych ani eksportu kluczy, a usunięcie klastra powoduje usunięcie jego kluczy. Zaimportowany klucz prywatny lub klucz tajny zaimportowany jako nieeksportowalny nie może już nigdy opuścić klastra. Jeśli Twój klucz pochodzi z innego urządzenia HSM lub innego systemu zarządzania kluczami, zachowaj go tam: ten oryginał jest Twoją kopią zapasową. Nigdy nie przechowuj kopii w postaci jawnej jako kopii zapasowej. Zapoznaj się z sekcją "[Przechowywanie kluczy](/guides/manage-and-operate/cloud-hsm/architecture#przechowywanie-kluczy)" w przewodniku "Cloud HSM - Architektura i wysoka dostępność".
+- **Eksportowalny czy nie**: zaimportowany klucz domyślnie nie jest eksportowalny (`CKA_EXTRACTABLE = CK_FALSE`). W przypadku klucza tajnego ustaw `CK_TRUE` tylko wtedy, gdy będziesz później musiał ponownie go opakować, na przykład aby skopiować go do innego klastra. Klucza prywatnego nigdy nie można opakować.
+- **Identyfikatory**: nadaj każdemu kluczowi wybrany przez siebie `CKA_ID`. W przykładach użyto `10` dla pary kluczy transportowych RSA, `20` dla zaimportowanego klucza AES, `30` dla klucza transportowego AES i `40` dla zaimportowanego klucza prywatnego. `pkcs11-tool` odczytuje `--id` w zapisie szesnastkowym: `--id 10` oznacza bajt `0x10`.
+
+Poniższe polecenia korzystają ze sterownika skonfigurowanego z tokenem IAM w zmiennej `PKCS11_HSMGW_TOKEN` oraz ze ścieżki do sterownika zapisanej w zmiennej:
+
+```bash
+MODULE=/usr/local/lib/libovhcloud_pkcs11_driver.so
+```
+
+### Krok 1: Utworzenie pary kluczy transportowych RSA
+
+Wygeneruj parę kluczy RSA w swoim klastrze, z zastosowaniem opakowywania dla jej klucza publicznego i zastosowaniem rozpakowywania dla jej klucza prywatnego (`--usage-wrap`), a następnie wyeksportuj jej klucz publiczny:
+
+```bash
+pkcs11-tool --module "$MODULE" --login \
+  --keypairgen --key-type rsa:3072 --label byok-transport --id 10 --usage-wrap
+pkcs11-tool --module "$MODULE" --login \
+  --read-object --type pubkey --id 10 --output-file byok-transport.der
+openssl pkey -pubin -inform DER -in byok-transport.der -out byok-transport.pem
+```
+
+Skopiuj plik `byok-transport.pem` na maszynę, na której znajdują się Twoje klucze. Ten klucz publiczny nie jest tajny, ale sprawdź, czy nie został podmieniony po drodze: porównaj wynik tego polecenia na obu maszynach:
+
+```bash
+openssl pkey -pubin -in byok-transport.pem -outform DER | openssl dgst -sha256
+```
+
+### Krok 2: Import klucza tajnego (AES lub HMAC)
+
+#### Opakowanie klucza
+
+OpenSSL opakowuje surowe bajty klucza: na przykład 32 bajty 256-bitowego klucza AES. Jeśli Twój klucz jest zapisany w formacie szesnastkowym lub Base64, najpierw przekonwertuj go na plik binarny (`xxd -r -p` lub `openssl base64 -d`). Jego rozmiar w bajtach to wartość `CKA_VALUE_LEN` w poniższym szablonie.
+
+Na maszynie, na której znajduje się klucz, opakuj go za pomocą RSA-OAEP. Funkcja skrótu OAEP i funkcja skrótu MGF1 muszą być tym samym algorytmem, bez etykiety:
+
+```bash
+openssl pkeyutl -encrypt -pubin -inkey byok-transport.pem \
+  -pkeyopt rsa_padding_mode:oaep \
+  -pkeyopt rsa_oaep_md:sha256 -pkeyopt rsa_mgf1_md:sha256 \
+  -in my-aes.key -out my-aes.wrapped
+```
+
+#### Rozpakowanie klucza w klastrze
+
+Skopiuj plik `my-aes.wrapped` na maszynę, na której działa sterownik, i wywołaj `C_UnwrapKey` z następującymi parametrami:
+
+- **mechanizm**: `CKM_RSA_PKCS_OAEP`, z tą samą funkcją skrótu i MGF1 co w poleceniu `openssl` (tutaj SHA-256 i MGF1-SHA-256), bez etykiety;
+- **klucz rozpakowujący**: prywatny klucz transportowy (`CKA_ID` `10`);
+- **szablon**:
+  - `CKA_CLASS = CKO_SECRET_KEY`;
+  - `CKA_KEY_TYPE = CKK_AES` lub `CKK_GENERIC_SECRET` w przypadku klucza HMAC;
+  - `CKA_VALUE_LEN`: rozmiar klucza w bajtach;
+  - `CKA_ID` i `CKA_LABEL`;
+  - zastosowania: `CKA_ENCRYPT` i `CKA_DECRYPT` w przypadku klucza AES, `CKA_SIGN` i `CKA_VERIFY` w przypadku klucza HMAC.
+
+:::warning
+Określ w szablonie `CKA_CLASS` i `CKA_KEY_TYPE`: bez `CKA_CLASS` klucz jest rozpakowywany jako klucz tajny, a bez `CKA_KEY_TYPE` jako klucz AES.
+
+:::
+
+Na przykład za pomocą PyKCS11:
+
+```python
+import os
+import PyKCS11
+
+lib = PyKCS11.PyKCS11Lib()
+lib.load("/usr/local/lib/libovhcloud_pkcs11_driver.so")
+slot = lib.getSlotList(tokenPresent=True)[0]
+session = lib.openSession(slot, PyKCS11.CKF_SERIAL_SESSION | PyKCS11.CKF_RW_SESSION)
+session.login(os.environ["PKCS11_HSMGW_TOKEN"])
+
+# Prywatny klucz transportowy RSA (CKA_ID 10)
+transport_private_key = session.findObjects([
+    (PyKCS11.CKA_CLASS, PyKCS11.CKO_PRIVATE_KEY),
+    (PyKCS11.CKA_ID, (0x10,)),
+])[0]
+with open("my-aes.wrapped", "rb") as f:
+    wrapped = f.read()
+
+template = [
+    (PyKCS11.CKA_CLASS, PyKCS11.CKO_SECRET_KEY),
+    (PyKCS11.CKA_KEY_TYPE, PyKCS11.CKK_AES),
+    (PyKCS11.CKA_VALUE_LEN, 32),
+    (PyKCS11.CKA_ID, (0x20,)),
+    (PyKCS11.CKA_LABEL, "my-imported-aes-key"),
+    (PyKCS11.CKA_ENCRYPT, PyKCS11.CK_TRUE),
+    (PyKCS11.CKA_DECRYPT, PyKCS11.CK_TRUE),
+]
+mechanism = PyKCS11.RSAOAEPMechanism(PyKCS11.CKM_SHA256, PyKCS11.CKG_MGF1_SHA256)
+key = session.unwrapKey(transport_private_key, wrapped, template, mechanism)
+```
+
+Jeśli wywołanie `C_UnwrapKey` zostanie przerwane przez przekroczenie limitu czasu lub utratę połączenia, przed ponowną próbą wyszukaj `CKA_ID` nowego klucza: klucz mógł już zostać utworzony.
+
+#### Sprawdzenie klucza
+
+Porównaj wartość kontrolną klucza (KCV) obliczoną przez Twój klaster z wartością obliczoną na podstawie Twojego klucza w postaci jawnej: są to pierwsze 3 bajty wyniku szyfrowania AES-CBC bloku 16 bajtów zerowych, z zerowym IV. Jeśli wartości są zgodne, zaimportowany klucz jest Twoim kluczem.
+
+:::info
+Opcja `-K` przyjmuje klucz w wierszu poleceń: podczas wykonywania polecenia inni użytkownicy maszyny mogą go zobaczyć na liście procesów. Uruchom je na maszynie, której jesteś jedynym użytkownikiem.
+
+:::
+
+Na maszynie, na której znajduje się klucz (w przypadku krótszego klucza zastąp `aes-256-cbc` wartością `aes-128-cbc` lub `aes-192-cbc`):
+
+```bash
+head -c 16 /dev/zero | openssl enc -aes-256-cbc -nopad \
+  -K "$(od -An -tx1 -v my-aes.key | tr -d ' \n')" -iv 00000000000000000000000000000000 \
+  | od -An -tx1 -N3
+```
+
+W swoim klastrze zaszyfruj ten sam blok zaimportowanym kluczem, na przykład w tej samej sesji PyKCS11:
+
+```python
+kcv = session.encrypt(key, bytes(16), PyKCS11.Mechanism(PyKCS11.CKM_AES_CBC, bytes(16)))
+print(bytes(kcv[:3]).hex())
+```
+
+W przypadku klucza HMAC porównaj zamiast tego HMAC tej samej wiadomości obliczony przez Twój klaster (`CKM_SHA256_HMAC`) i przez polecenie `openssl dgst -sha256 -mac HMAC -macopt hexkey:<klucz w zapisie szesnastkowym>`.
+
+### Krok 3: Import klucza prywatnego RSA lub EC
+
+#### Import klucza transportowego AES
+
+Na maszynie, na której znajduje się Twój klucz prywatny, wygeneruj losowy 256-bitowy klucz AES:
+
+```bash
+openssl rand -out aes-transport.key 32
+```
+
+Zaimportuj go tak jak w [kroku 2](#krok-2-import-klucza-tajnego-aes-lub-hmac): opakuj plik `aes-transport.key` do pliku `aes-transport.wrapped` tym samym poleceniem `openssl pkeyutl`, a następnie rozpakuj plik `aes-transport.wrapped` z poniższym szablonem, który nadaje kluczowi `CKA_ID` `30` i wyłącznie zastosowanie **rozpakowywania**:
+
+```python
+template = [
+    (PyKCS11.CKA_CLASS, PyKCS11.CKO_SECRET_KEY),
+    (PyKCS11.CKA_KEY_TYPE, PyKCS11.CKK_AES),
+    (PyKCS11.CKA_VALUE_LEN, 32),
+    (PyKCS11.CKA_ID, (0x30,)),
+    (PyKCS11.CKA_LABEL, "byok-aes-transport"),
+    (PyKCS11.CKA_UNWRAP, PyKCS11.CK_TRUE),
+    (PyKCS11.CKA_ENCRYPT, PyKCS11.CK_FALSE),
+    (PyKCS11.CKA_DECRYPT, PyKCS11.CK_FALSE),
+]
+```
+
+#### Opakowanie klucza prywatnego
+
+Jeśli Twój klucz znajduje się w pliku PKCS#12 (`.p12` lub `.pfx`), najpierw go wyodrębnij za pomocą polecenia `openssl pkcs12 -in my-certificate.p12 -nocerts -noenc -out my-private-key.pem`.
+
+Urządzenie HSM oczekuje klucza prywatnego w formacie PKCS#8 z kodowaniem DER. Przekonwertuj go, wyodrębnij jego klucz publiczny, aby później sprawdzić import, a następnie opakuj go kluczem transportowym AES za pomocą AES-KWP (RFC 5649):
+
+```bash
+# Klucz prywatny PEM (PKCS#1, SEC1 lub PKCS#8) do PKCS#8 DER
+openssl pkcs8 -topk8 -nocrypt -in my-private-key.pem -outform DER -out my-private-key.p8.der
+# Klucz publiczny, do sprawdzenia importu
+openssl pkey -in my-private-key.pem -pubout -outform DER -out my-public-key.der
+# Opakowanie za pomocą AES-KWP
+openssl enc -id-aes256-wrap-pad -iv A65959A6 \
+  -K "$(od -An -tx1 -v aes-transport.key | tr -d ' \n')" \
+  -in my-private-key.p8.der -out my-private-key.wrapped
+```
+
+#### Rozpakowanie klucza prywatnego w klastrze
+
+Skopiuj pliki `my-private-key.wrapped` i `my-public-key.der` na maszynę, na której działa sterownik, i wywołaj `C_UnwrapKey` z następującymi parametrami:
+
+- **mechanizm**: `CKM_AES_KEY_WRAP_KWP`, bez parametrów;
+- **klucz rozpakowujący**: klucz transportowy AES (`CKA_ID` `30`);
+- **szablon**: `CKA_CLASS = CKO_PRIVATE_KEY`, `CKA_KEY_TYPE = CKK_RSA` lub `CKK_EC`, `CKA_ID`, `CKA_LABEL` oraz zastosowania: `CKA_SIGN`, a także `CKA_DECRYPT` w przypadku klucza RSA używanego do deszyfrowania.
+
+Na przykład w tej samej sesji PyKCS11 co w kroku 2:
+
+```python
+# Klucz transportowy AES (CKA_ID 30)
+aes_transport_key = session.findObjects([
+    (PyKCS11.CKA_CLASS, PyKCS11.CKO_SECRET_KEY),
+    (PyKCS11.CKA_ID, (0x30,)),
+])[0]
+with open("my-private-key.wrapped", "rb") as f:
+    wrapped = f.read()
+
+template = [
+    (PyKCS11.CKA_CLASS, PyKCS11.CKO_PRIVATE_KEY),
+    (PyKCS11.CKA_KEY_TYPE, PyKCS11.CKK_RSA),  # CKK_EC w przypadku klucza EC
+    (PyKCS11.CKA_ID, (0x40,)),
+    (PyKCS11.CKA_LABEL, "my-imported-signing-key"),
+    (PyKCS11.CKA_SIGN, PyKCS11.CK_TRUE),
+]
+mechanism = PyKCS11.Mechanism(PyKCS11.CKM_AES_KEY_WRAP_KWP)
+session.unwrapKey(aes_transport_key, wrapped, template, mechanism)
+```
+
+Cloud HSM tworzy odpowiadający mu klucz publiczny razem z kluczem prywatnym, z tym samym `CKA_ID`, tą samą etykietą i odpowiadającymi zastosowaniami (`CKA_VERIFY`, `CKA_ENCRYPT`). Nie importuj samodzielnie klucza publicznego: Twój klaster zawierałby wtedy dwa klucze publiczne z tym samym identyfikatorem. Zaimportowanego klucza prywatnego nie można nigdy wyeksportować.
+
+#### Sprawdzenie pary kluczy
+
+Wyeksportuj klucz publiczny utworzony przez Cloud HSM i porównaj jego odcisk z odciskiem Twojego oryginalnego klucza publicznego, a następnie podpisz i zweryfikuj wiadomość testową:
+
+```bash
+pkcs11-tool --module "$MODULE" --login \
+  --read-object --type pubkey --id 40 --output-file imported-public-key.der
+openssl pkey -pubin -inform DER -in imported-public-key.der -outform DER | openssl dgst -sha256
+openssl pkey -pubin -inform DER -in my-public-key.der -outform DER | openssl dgst -sha256
+
+echo "BYOK test" > byok-test.txt
+pkcs11-tool --module "$MODULE" --login --sign --id 40 -m SHA256-RSA-PKCS \
+  --input-file byok-test.txt --output-file byok-test.sig
+pkcs11-tool --module "$MODULE" --login --verify --id 40 -m SHA256-RSA-PKCS \
+  --input-file byok-test.txt --signature-file byok-test.sig
+```
+
+W przypadku klucza EC użyj `-m ECDSA-SHA256` zamiast `-m SHA256-RSA-PKCS`.
+
+### Krok 4: Porządkowanie
+
+1. Usuń lokalne kopie kluczy w postaci jawnej (`my-aes.key`, `aes-transport.key`, `my-private-key.pem`, `my-private-key.p8.der`) oraz opakowane klucze.
+2. Usuń klucze transportowe ze swojego klastra, gdy nie będą już potrzebne:
+
+    ```bash
+    pkcs11-tool --module "$MODULE" --login --delete-object --type privkey --id 10
+    pkcs11-tool --module "$MODULE" --login --delete-object --type pubkey --id 10
+    pkcs11-tool --module "$MODULE" --login --delete-object --type secrkey --id 30
+    ```
+
+### Typowe błędy
+
+| Błąd | Przyczyna |
+| --- | --- |
+| OpenSSL zwraca `data too large for key size` | Opakowujesz klucz prywatny za pomocą RSA-OAEP: opakuj go kluczem transportowym AES (krok 3). |
+| `CKR_KEY_FUNCTION_NOT_PERMITTED` | Klucz rozpakowujący nie ma zastosowania `CKA_UNWRAP`. |
+| `CKR_MECHANISM_PARAM_INVALID` | Funkcja skrótu OAEP i funkcja skrótu MGF1 są różne lub ustawiono etykietę. |
+| `C_UnwrapKey` kończy się niepowodzeniem, mimo że zastosowania i mechanizm są prawidłowe | Opakowanie nie odpowiada rozpakowaniu: inny klucz transportowy, inna funkcja skrótu, klucz prywatny w formacie innym niż PKCS#8 DER lub uszkodzony plik. |
+| Zaimportowany klucz nie ma oczekiwanego typu | Szablon nie określa `CKA_CLASS` lub `CKA_KEY_TYPE`. |
+| `pkcs11-tool` nie znajduje klucza | `--id` jest odczytywany w zapisie szesnastkowym: sprawdź, czy odpowiada `CKA_ID` z szablonu. |
+
+## Sprawdź również
+
+[Cloud HSM - Architektura i wysoka dostępność](/guides/manage-and-operate/cloud-hsm/architecture)
+
+[Instalacja i konfiguracja sterownika PKCS#11 dla Cloud HSM](/guides/manage-and-operate/cloud-hsm/pkcs11-driver)
+
+[Pierwsze kroki z Cloud HSM](/guides/manage-and-operate/cloud-hsm/quick-start)
+
+Dołącz do [grona naszych użytkowników](/links/community).

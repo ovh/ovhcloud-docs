@@ -15,7 +15,7 @@ To receive the appropriate assistance for any issues you might experience, follo
 
 - **You seek personalized advice or you would like to discuss a topic that is not covered in detail by our documentation?**<br />
   Join the [OVHcloud Community](/links/community) to search for your topic and reach out to other users.
-- **You need to report an incident regarding your OVHcloud service or you are experiencing difficulties in the OVHcloud Control Panel?**<br />
+- **You need to report an incident regarding your OVHcloud service or you are experiencing difficulties in the OVHcloud Console?**<br />
   Create a support request in our [Help Centre](/links/support-contact).
 - **You require professional assistance for your project or you need help with tasks outside our support scope?**<br />
   Visit our [partner portal](/links/partner) to search for experts who are familiar with OVHcloud solutions.

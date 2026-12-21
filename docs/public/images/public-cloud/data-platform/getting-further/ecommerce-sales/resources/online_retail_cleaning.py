@@ -7,8 +7,8 @@
 # The raw table is never modified.
 
 # Data Platform Python SDK
-from forepaas.dwh import connect
-from forepaas.dwh import bulk_insert
+from ovh_dataplatform.lakehouse import connect
+from ovh_dataplatform.connector import bulk_insert
 
 import logging
 
@@ -16,7 +16,7 @@ import pandas as pd
 
 logger = logging.getLogger(__name__)
 
-DATASET = "dwh/default_dataset/"
+DATASET = "lkh/default_dataset/"
 SOURCE_TABLE = "online_retail_ii"
 TARGET_TABLE = "online_retail_ii_clean"
 

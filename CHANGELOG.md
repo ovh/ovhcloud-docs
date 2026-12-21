@@ -1,14 +1,416 @@
 # Changelog
 
+## 2026.12.18.1
+
+### Fixes
+
+#### EU
+- **object-storage:** default bucket quota per project is now 500 (#1587)
+
+### Documentation
+- EU: 9 guides across de, en, es, fr, it, pl, pt
+- US: 1 guides across en
+
+## 2026.12.18
+
+### Documentation
+- EU: 11 guides across de, en, es, fr, it, pl, pt
+- US: 1 guides across en
+
+## 2026.12.17.2
+
+### Documentation
+- EU: 133 guides across de, en, es, fr, it, pl, pt
+- US: 2 guides across en
+
+## 2026.12.17.1
+
+### Documentation
+- EU: 135 guides across de, en, es, fr, it, pl, pt
+- US: 2 guides across en
+
+## 2026.12.17
+
+### Documentation
+- EU: 58 guides across de, en, es, fr, it, pl, pt
+
+## 2026.12.16
+
+### Documentation
+- EU: 97 guides across de, en, es, fr, it, pl, pt
+- US: 7 guides across en
+
+## 2026.12.15
+
+### Features
+
+#### EU
+- **backup agent v8:** console wording, servers tab and cpnav twin (#1335)
+
+### Maintenance
+
+#### All regions
+- **build:** upgrade Rspress to 2.2.0 (#1515)
+
+### Documentation
+- EU: 204 guides across de, en, es, fr, it, pl, pt
+
+## 2026.12.14
+
+### Fixes
+
+#### US
+- **us:** convert the LUKS guide's API widgets and Console links to US
+
+### Documentation
+- US: 1 guides across en
+
+## 2026.12.11
+
+### Features
+
+#### US
+- **us:** add Customer Managed Keys to Block Storage
+
+### Documentation
+- US: 8 guides across en
+
+## 2026.12.11
+
+## 2026.12.11
+
+## 2026.12.11
+
+## 2026.12.11
+
+## 2026.12.11
+
+## 2026.12.11
+
+## 2026.12.11
+
+## 2026.12.11
+
+## 2026.12.11
+
+## 2026.12.11
+
+## 2026.12.11
+
+## 2026.12.11
+
+## 2026.12.11
+
+## 2026.12.11
+
+## 2026.12.11
+
+## 2026.12.11
+
+## 2026.12.11
+
+## 2026.12.11
+
+## 2026.12.11
+
+## 2026.12.11
+
+## 2026.12.11
+
+## 2026.12.11
+
+## 2026.12.11
+
+## 2026.12.11
+
+## 2026.12.11
+
+## 2026.12.11
+
+## 2026.12.11
+
+## 2026.12.11
+
+## 2026.12.11
+
+## 2026.12.11
+
+## 2026.12.11
+
+## 2026.12.11
+
+## 2026.12.11
+
+## 2026.12.11
+
+## 2026.12.11
+
+## 2026.12.11
+
+## 2026.12.11
+
+## 2026.12.11
+
+## 2026.12.11
+
+## 2026.12.11
+
+## 2026.12.11
+
+## 2026.12.11
+
+## 2026.12.11
+
+## 2026.12.11
+
+## 2026.12.11
+
+## 2026.12.11
+
+## 2026.12.11
+
+## 2026.12.11
+
+## 2026.12.11
+
+## 2026.12.11
+
+## 2026.12.11
+
+## 2026.12.11
+
+## 2026.12.11
+
+## 2026.12.11
+
+## 2026.12.11
+
+## 2026.12.11
+
+## 2026.12.11
+
+## 2026.12.11
+
+## 2026.12.11
+
+## 2026.12.11
+
+## 2026.12.11
+
+## 2026.12.11
+
+## 2026.12.11
+
+## 2026.12.11
+
+## 2026.12.11
+
+## 2026.12.11
+
+## 2026.12.11
+
+## 2026.12.11
+
+## 2026.12.11
+
+## 2026.12.11
+
+## 2026.12.11
+
+## 2026.12.11
+
+## 2026.12.11
+
+## 2026.12.11
+
+## 2026.12.11
+
+## 2026.12.11
+
+## 2026.12.11
+
+## 2026.12.11
+
+## 2026.12.11
+
+## 2026.12.11
+
+## 2026.12.11
+
+## 2026.12.11
+
+## 2026.12.11
+
+## 2026.12.11
+
+## 2026.12.11
+
+## 2026.12.11
+
+## 2026.12.11
+
+## 2026.12.11
+
+## 2026.12.11
+
+## 2026.12.11
+
+## 2026.12.11
+
+## 2026.12.11
+
+## 2026.12.11
+
+## 2026.12.11
+
+## 2026.12.11
+
+## 2026.12.11
+
+## 2026.12.11
+
+## 2026.12.11
+
+## 2026.12.11
+
+## 2026.12.11
+
+## 2026.12.11
+
+## 2026.12.11
+
+## 2026.12.11
+
+## 2026.12.11
+
+## 2026.12.11
+
+## 2026.12.11
+
+## 2026.12.11
+
+## 2026.12.11
+
+## 2026.12.11
+
+## 2026.12.11
+
+## 2026.12.10.2
+
+### Documentation
+- EU: 110 guides across de, en, es, fr, it, pl, pt
+- US: 2 guides across en
+
+## 2026.12.10.1
+
+### Fixes
+
+#### EU
+- **docs:** repair a missing sidebar label and stray markup in three guides (#1529)
+
+### Documentation
+- EU: 10 guides across de, en, es, fr, it, pl, pt
+
+## 2026.12.10
+
+### Features
+
+#### US
+- **us:** move the KMS guides to the OVHcloud Console
+- **us:** move the Account guides to the OVHcloud Console
+
+### Fixes
+
+#### EU
+- **links:** repair dead external links across guides (#1514)
+
+#### US
+- **us:** add the serial comma in the instance states guide
+
+### Maintenance
+
+#### EU
+- **docs:** add support-scope post-fixes (#1527)
+- **docs:** replace support-scope disclaimers in web-cloud 2 (#1524)
+- **docs:** replace support-scope disclaimers and leftovers in web-cloud email (#1520)
+- **docs:** replace support-scope disclaimers in public-cloud (#1519)
+- **docs:** replace support-scope disclaimers in hosted-private-cloud (#1518)
+
+### Documentation
+- EU: 784 guides across de, en, es, fr, it, pl, pt
+- US: 59 guides across en
+
+## 2026.12.09
+
+### Maintenance
+
+#### EU
+- **docs:** replace support-scope disclaimers in dedicated servers 2 (#1510)
+- **docs:** replace support-scope disclaimers in dedicated servers (#1509)
+- **docs:** replace Support Scope disclaimers (2) (#1508)
+
+### Documentation
+- EU: 1199 guides across de, en, es, fr, it, pl, pt
+
+## 2026.12.08
+
+### Fixes
+
+#### EU
+- **voip:** correct the RTP port range in the VoIP FAQ (30000-40000) (#1500)
+
+### Documentation
+- EU: 316 guides across de, en, es, fr, it, pl, pt
+
+## 2026.12.07.1
+
+### Features
+
+#### US
+- **us:** make the VPS secondary DNS guide API-only
+- **us:** align the dedicated server guides and rewrite the rest for the Console
+- **us:** move the dedicated server guides to the OVHcloud Console
+- **us:** move the VPS guides to the OVHcloud Console
+
+### Fixes
+
+#### US
+- **us:** correct two API routes and the OLA mode names
+- **us:** finish the dedicated server leftovers and keep the PR to Bare Metal Cloud
+- **us:** correct the remaining dedicated server guide defects
+- **us:** settle the dedicated server US and WW differences
+- **us:** restore the Control Panel steps in the VPS cancellation guide
+- **us:** clean up Console Access blocks and meta descriptions in the VPS guides
+
+#### All regions
+- **deps:** refresh @ts-morph/common to 0.29.1 in the lockfile
+
+### Maintenance
+
+#### EU
+- **docs:** replace support-scope disclaimers in storage-and-backup (#1489)
+
+### Documentation
+- EU: 173 guides across de, en, es, fr, it, pl, pt
+- US: 122 guides across en
+
 ## 2026.12.07
+
+### Fixes
+
+#### EU
+- **fax:** align the fax campaign guide with the Console sending drawer (#1483)
 
 ### Maintenance
 
 #### EU
 - **docs:** drop the SYSTRAN machine-translation notice from every guide
 
+#### All regions
+- **deps:** refresh dompurify to 3.5.0 in the lockfile
+
 ### Documentation
-- EU: 463 guides across de, en, es, fr, it, pl, pt
+- EU: 464 guides across de, en, es, fr, it, pl, pt
 
 ## 2026.12.04
 
