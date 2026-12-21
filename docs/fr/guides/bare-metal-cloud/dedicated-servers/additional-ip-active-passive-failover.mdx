@@ -1,0 +1,722 @@
+---
+title: Configurer le basculement d'une Additional IP entre deux serveurs dédiés
+description: Mettez en place un basculement actif/passif entre deux serveurs dédiés, avec un watchdog qui déplace une Additional IP via l'API OVHcloud
+lastUpdated: 2026-12-16
+---
+
+import Api from '@components/Api';
+
+## Objectif
+
+Vous pouvez déplacer une Additional IP d'un serveur dédié à un autre. Cela permet de construire une architecture active/passive : le serveur A héberge votre service, le serveur B est en attente, et l'Additional IP est déplacée vers le serveur B lorsque le serveur A tombe en panne.
+
+**Une Additional IP ne se déplace pas toute seule lorsqu'un serveur ne répond plus.** OVHcloud fournit l'adresse IP et l'appel API qui la déplace. La détection de la panne, la décision de basculer, la promotion de votre application et la protection de vos données restent sous votre responsabilité.
+
+**Ce guide explique comment préparer les deux serveurs, automatiser le déplacement avec un watchdog, tester le basculement et revenir à l'état initial.**
+
+[[fragment:support-scope]]
+
+## Prérequis
+
+- Disposer de deux [serveurs dédiés](/links/bare-metal/bare-metal) dans votre compte OVHcloud, dans des [régions entre lesquelles l'Additional IP peut être déplacée](/guides/bare-metal-cloud/dedicated-servers/move-failover-ip#limitations).
+- Disposer d'une [adresse Additional IPv4](/links/network/additional-ip) routée vers le serveur actif.
+- Disposer d'une troisième machine Linux pour exécuter le watchdog, par exemple un VPS, avec Python 3 et un accès sortant à Internet.
+- Disposer d'un accès administrateur (sudo) aux trois machines via SSH.
+- Avoir installé votre application sur les deux serveurs.
+- Disposer d'une solution de réplication des données, si votre application en stocke.
+- Disposer d'un canal pour recevoir les alertes (e-mail, messagerie instantanée ou outil d'astreinte).
+
+:::warning
+Cette fonctionnalité peut être indisponible ou limitée sur les [serveurs dédiés **Eco**](/links/bare-metal/eco-about). Consultez notre [comparatif](/links/bare-metal/eco-compare) pour plus d'informations.
+:::
+
+## En pratique
+
+**Sommaire**
+
+- [Comprendre l'architecture](#architecture)
+- [Choisir la bonne solution](#choice)
+- [Étape 1 : préparer les deux serveurs](#prepare)
+- [Étape 2 : éviter le split-brain](#split-brain)
+- [Étape 3 : mettre en place le watchdog](#watchdog)
+- [Étape 4 : tester le basculement](#test)
+- [Étape 5 : revenir sur le serveur A](#rollback)
+- [Résolution des problèmes](#troubleshooting)
+
+### Comprendre l'architecture <a name="architecture"></a>
+
+```mermaid
+flowchart TB
+    accTitle: Basculement actif/passif avec une Additional IP
+    accDescr: Les utilisateurs joignent le serveur A via l'Additional IP. Un watchdog sur une troisième machine vérifie les deux serveurs et appelle l'API OVHcloud pour déplacer l'Additional IP vers le serveur B lorsque le serveur A tombe en panne.
+    U((Utilisateurs)) --> IP["Additional IP<br/>203.0.113.1"]
+    IP -- "fonctionnement normal" --> A["Serveur A, actif<br/>192.0.2.1"]
+    IP -. "après le basculement" .-> B["Serveur B, en attente<br/>198.51.100.1"]
+    A -- "réplication des données" --> B
+    W["Watchdog<br/>198.51.100.2"] -- "vérifications" --> A
+    W -- "vérifications" --> B
+    W -- "ipMove" --> API["API OVHcloud"]
+    API -. "modifie le routage" .-> IP
+```
+
+Les exemples de ce guide utilisent les valeurs suivantes. Remplacez-les par les vôtres.
+
+| Élément | Valeur d'exemple |
+|---|---|
+| Additional IP | `203.0.113.1/32` |
+| Serveur A : nom de service et IP principale | `ns1111111.ip-192-0-2.eu`, `192.0.2.1` |
+| Serveur B : nom de service et IP principale | `ns2222222.ip-198-51-100.eu`, `198.51.100.1` |
+| IP du watchdog | `198.51.100.2` |
+
+#### Additional IP, « IP Failover » et basculement automatique
+
+| Terme | Signification |
+|---|---|
+| Additional IP | Une adresse IP publique que vous pouvez déplacer entre des services compatibles. |
+| IP Failover | L'ancien nom de l'Additional IP. Il apparaît encore dans certaines descriptions de l'API. Ce nom n'a jamais signifié que le basculement était automatique. |
+| Déplacement d'IP | Un changement de routage que vous demandez depuis la console OVHcloud ou via l'API. |
+| Basculement automatique | Une surveillance et une décision qui déclenchent le déplacement de l'IP sans action humaine. Sa mise en place vous revient. |
+
+#### Limites <a name="limitations"></a>
+
+- L'IP principale d'un serveur ne peut pas être déplacée. Vos utilisateurs et vos enregistrements DNS doivent utiliser l'Additional IP.
+- Une Additional IP ne peut être déplacée qu'au sein de sa région, à [quelques exceptions près](/guides/bare-metal-cloud/dedicated-servers/move-failover-ip#limitations).
+- Un bloc IP est déplacé en entier. Vous ne pouvez pas déplacer une seule adresse d'un bloc.
+- Les connexions ouvertes pendant le déplacement sont interrompues.
+- Seul le point d'accès réseau est déplacé. Les bases de données, les fichiers, les sessions et les processus en cours restent où ils sont.
+
+### Choisir la bonne solution <a name="choice"></a>
+
+Déplacer une Additional IP est une façon parmi d'autres de maintenir un service disponible. Comparez les options avant de commencer :
+
+| Solution | À choisir si | À savoir |
+|---|---|---|
+| **Déplacement d'une Additional IP** (ce guide) | Vous voulez une architecture active/passive simple, centrée sur deux serveurs, ou votre application ne peut pas fonctionner derrière un load balancer. | Vous développez et maintenez la détection et l'orchestration. |
+| **[OVHcloud Load Balancer](/guides/network/load-balancer/overview)** | Votre service utilise HTTP, HTTPS ou TCP et peut fonctionner sur plusieurs serveurs à la fois. | Les [sondes](/guides/network/load-balancer/create-probes) retirent automatiquement un serveur défaillant. Aucune IP n'est déplacée. |
+| **Bloc Additional IP dans un vRack, avec VRRP ou CARP** | Les serveurs doivent reprendre l'IP eux-mêmes, sans appel API. | Nécessite [un bloc IP routé vers le vRack](/guides/bare-metal-cloud/dedicated-servers/configuring-an-ip-block-in-a-vrack) et un logiciel tel que Keepalived sur les deux serveurs. |
+
+Pour un site web ou une API sans état (*stateless*), l'OVHcloud Load Balancer est généralement le meilleur choix.
+
+### Étape 1 : préparer les deux serveurs <a name="prepare"></a>
+
+Le serveur B doit être prêt avant qu'un incident ne survienne. Le basculement ne fait que rediriger le trafic.
+
+#### Configurer l'Additional IP sur les deux serveurs
+
+Ajoutez l'Additional IP à la configuration réseau du **serveur A et du serveur B**, comme décrit dans le guide « [Configurer l'IP aliasing sur un serveur dédié](/guides/bare-metal-cloud/dedicated-servers/network-ipaliasing) ». Le serveur B peut conserver cette configuration en permanence : il ne reçoit aucun trafic pour cette adresse tant que l'IP n'est pas déplacée.
+
+Sur chaque serveur, vérifiez que l'adresse est présente :
+
+```bash
+ip -4 address show | grep 203.0.113.1
+```
+
+:::warning
+Ne testez pas l'Additional IP depuis le serveur B. L'adresse y est configurée localement : le serveur B se joint donc toujours lui-même, même lorsque l'IP est routée vers le serveur A.
+:::
+
+Si l'Additional IP est utilisée par une machine virtuelle, la configuration de l'hôte est différente :
+
+- Préparez la machine virtuelle et [sa configuration en mode bridge](/guides/bare-metal-cloud/dedicated-servers/network-bridging) sur les deux hôtes.
+- Si une MAC virtuelle est affectée à l'IP, le serveur B doit [prendre en charge les MAC virtuelles](/guides/bare-metal-cloud/dedicated-servers/network-support-virtual-mac). La MAC virtuelle est déplacée avec l'IP et suspendue pendant le déplacement.
+- Un bloc contenant des MAC virtuelles en double ne peut pas être déplacé.
+
+#### Préparer l'application
+
+Sur les deux serveurs, votre service doit écouter sur l'Additional IP et sur l'IP principale, que le watchdog utilise pour ses vérifications. Une écoute sur toutes les adresses (`0.0.0.0`) couvre les deux.
+
+Les autres préparatifs dépendent de votre application :
+
+| Type d'application | À préparer |
+|---|---|
+| Site web statique | Synchronisez les fichiers vers le serveur B. |
+| Service web ou API sans état | Déployez la même version et la même configuration sur les deux serveurs. Envisagez plutôt l'OVHcloud Load Balancer. |
+| Application avec sessions locales | Stockez les sessions dans un service partagé ou répliqué. Sinon, les utilisateurs sont déconnectés. |
+| PostgreSQL ou MySQL | Configurez la réplication vers le serveur B, ainsi qu'une promotion contrôlée. |
+| Stockage local avec écritures actives | N'automatisez pas le basculement sans une solution de réplication éprouvée. Le risque de perte de données est élevé. |
+| Machines virtuelles | Répliquez les disques et préparez la configuration du bridge et des MAC virtuelles. |
+
+#### Créer un point de contrôle de l'application
+
+Un serveur peut répondre au ping alors que son application est en panne. Ajoutez un point de contrôle, par exemple `/healthz`, qui renvoie le code HTTP 200 uniquement si l'application fonctionne :
+
+- Sur le serveur A, il vérifie l'application et ses dépendances, comme la base de données.
+- Sur le serveur B, il vérifie que le serveur est **prêt à prendre le relais**. Par exemple, l'application est installée et la réplication est à jour.
+
+Cet exemple Nginx publie le point de contrôle d'une application qui écoute sur le port 3000. Seul le watchdog peut y accéder :
+
+```nginx
+server {
+    listen 8080;
+
+    location = /healthz {
+        allow 198.51.100.2;
+        deny all;
+        proxy_pass http://127.0.0.1:3000/healthz;
+        add_header X-Served-By "server-a" always;
+    }
+}
+```
+
+Sur le serveur B, remplacez `server-a` par `server-b`. Cet en-tête vous indique quel serveur répond via l'Additional IP.
+
+Si vous utilisez un pare-feu, autorisez le watchdog à joindre les ports 443 et 8080 des deux serveurs. Exécutez ensuite ces commandes **depuis la machine du watchdog**. Les deux doivent renvoyer le code 200 :
+
+```bash
+curl -i http://192.0.2.1:8080/healthz
+curl -i http://198.51.100.1:8080/healthz
+```
+
+### Étape 2 : éviter le split-brain <a name="split-brain"></a>
+
+Le split-brain survient lorsque les deux serveurs se considèrent comme actifs. Le serveur A peut être injoignable depuis le watchdog, mais toujours en marche : il continue de traiter des tâches et d'écrire des données. Si le serveur B est promu à ce moment-là, les deux copies de vos données divergent et peuvent devenir impossibles à fusionner.
+
+Déplacer l'Additional IP n'arrête pas le serveur A. Appliquez ces mesures de protection :
+
+- **Utilisez un watchdog externe.** Si le watchdog s'exécute sur le serveur B, un problème réseau du serveur B ressemble à une panne du serveur A.
+- **Combinez plusieurs signaux.** Vérifiez le port du service et l'application, et exigez plusieurs échecs consécutifs.
+- **Confirmez avant d'agir.** Attendez, puis vérifiez une dernière fois le serveur A.
+- **Autorisez un seul serveur à écrire.** Le serveur B doit rester en lecture seule jusqu'à sa promotion.
+- **Vérifiez la réplication avant la promotion.** Définissez la quantité de données que vous pouvez accepter de perdre, et arrêtez le basculement au-delà de cette limite.
+- **Isolez le serveur A (*fencing*).** Arrêtez son service ou ses écritures avant de promouvoir le serveur B. Si le serveur A ne répond pas en SSH, vous pouvez le redémarrer en [mode rescue](/guides/bare-metal-cloud/dedicated-servers/rescue-mode) depuis la console OVHcloud ou l'API : son système d'exploitation et ses services ne s'exécutent plus.
+- **Contrôlez le redémarrage du serveur A.** Après un incident, il ne doit pas redémarrer en tant que serveur actif. Désactivez le démarrage automatique des services qui écrivent des données, ou faites-les démarrer en mode attente.
+
+:::danger
+Si vous ne pouvez pas garantir qu'un seul serveur écrit des données, n'automatisez pas le basculement. Utilisez le watchdog en mode manuel : il vous alerte, et vous décidez du moment du basculement.
+:::
+
+### Étape 3 : mettre en place le watchdog <a name="watchdog"></a>
+
+Le watchdog est un script Python qui s'exécute sur la troisième machine. Il applique la logique suivante :
+
+1. Vérifier le port du service et le point de contrôle du serveur A toutes les 10 secondes. Un ping est ajouté aux logs pour faciliter le diagnostic, mais ne déclenche jamais de basculement.
+2. Après 5 échecs consécutifs, attendre 15 secondes et vérifier à nouveau.
+3. Vérifier que le serveur B est opérationnel. Cela prouve aussi que le watchdog n'a pas perdu sa propre connexion.
+4. Demander à l'API si l'IP peut être déplacée.
+5. Exécuter votre script de promotion, si vous en avez un.
+6. Déplacer l'IP, attendre la fin de la tâche, puis tester le service via l'Additional IP.
+
+Avec ces valeurs, le déplacement commence une à deux minutes après la panne. Des valeurs plus faibles réduisent l'interruption, mais augmentent le risque de basculement inutile.
+
+#### Appels API utilisés <a name="api-calls"></a>
+
+Le watchdog utilise les appels API suivants. Vous pouvez aussi les exécuter vous-même pour basculer manuellement.
+
+Identifiez le service vers lequel l'IP est routée :
+
+<Api version="v1" section="/ip" method="GET" route={"/ip/\{ip\}"} />
+
+Vérifiez que l'IP peut être déplacée vers le serveur B. La réponse est vide si le déplacement est possible. Sinon, l'API renvoie une erreur :
+
+<Api version="v1" section="/dedicated/server" method="GET" route={"/dedicated/server/\{serviceName\}/ipCanBeMovedTo"} />
+
+Déplacez l'IP vers le serveur B. La réponse contient un `taskId` :
+
+<Api version="v1" section="/dedicated/server" method="POST" route={"/dedicated/server/\{serviceName\}/ipMove"} />
+
+Suivez la tâche jusqu'à ce que son statut soit `done`. Les statuts `cancelled`, `customerError` et `ovhError` signifient que le déplacement a échoué :
+
+<Api version="v1" section="/dedicated/server" method="GET" route={"/dedicated/server/\{serviceName\}/task/\{taskId\}"} />
+
+| Paramètre | Description | Exemple |
+|---|---|---|
+| `serviceName` | Le serveur de **destination**, le serveur B | `ns2222222.ip-198-51-100.eu` |
+| `ip` | L'Additional IP ou le bloc, en notation CIDR | `203.0.113.1/32` |
+| `taskId` | L'identifiant renvoyé par la demande de déplacement | `123456789` |
+
+#### Créer les identifiants API <a name="api-credentials"></a>
+
+Créez les clés sur la <CreateToken>page de création de token OVHcloud</CreateToken>. N'accordez que ces droits, avec le nom de votre serveur B :
+
+| Méthode | Chemin |
+|---|---|
+| GET | `/ip/*` |
+| GET | `/dedicated/server/ns2222222.ip-198-51-100.eu/*` |
+| POST | `/dedicated/server/ns2222222.ip-198-51-100.eu/ipMove` |
+
+Choisissez une durée de validité adaptée à votre usage : le watchdog ne peut plus déplacer l'IP une fois les clés expirées. Pour plus d'informations, consultez le guide « [Premiers pas avec les API OVHcloud](/guides/manage-and-operate/api/first-steps) ».
+
+#### Installer le script
+
+1. Sur la machine du watchdog, installez le module d'environnement virtuel Python. Sur Debian ou Ubuntu :
+
+    ```bash
+    sudo apt update && sudo apt install -y python3-venv
+    ```
+
+2. Créez un utilisateur dédié et installez la [bibliothèque Python OVHcloud](https://github.com/ovh/python-ovh) :
+
+    ```bash
+    sudo useradd --system --create-home --home-dir /var/lib/ip-failover --shell /usr/sbin/nologin ip-failover
+    sudo python3 -m venv /opt/ip-failover
+    sudo /opt/ip-failover/bin/pip install ovh
+    ```
+
+3. Créez le fichier `/opt/ip-failover/watchdog.py` avec ce contenu :
+
+    <details>
+
+    <summary>Contenu de watchdog.py</summary>
+
+    ```python
+    #!/usr/bin/env python3
+    """Watchdog de basculement actif/passif pour une Additional IP OVHcloud."""
+    import argparse
+    import configparser
+    import fcntl
+    import http.client
+    import logging
+    import shlex
+    import socket
+    import subprocess
+    import sys
+    import time
+    import urllib.request
+    from urllib.parse import quote
+
+    import ovh
+    from ovh.exceptions import APIError
+
+    log = logging.getLogger("ip-failover")
+
+
+    class FailoverError(Exception):
+        """Le basculement ne peut pas continuer sans risque."""
+
+
+    class MoveError(FailoverError):
+        """Le serveur B est déjà promu : le déplacement doit être terminé."""
+
+
+    # --- Vérifications -----------------------------------------------------------
+
+    def ping_ok(host, timeout):
+        """Test ICMP. Sert au diagnostic, jamais à décider d'un basculement."""
+        command = ["ping", "-c", "1", "-W", str(timeout), host]
+        return subprocess.run(command, capture_output=True).returncode == 0
+
+
+    def tcp_ok(host, port, timeout):
+        try:
+            with socket.create_connection((host, port), timeout=timeout):
+                return True
+        except OSError:
+            return False
+
+
+    def http_ok(host, port, path, timeout):
+        try:
+            url = f"http://{host}:{port}{path}"
+            with urllib.request.urlopen(url, timeout=timeout) as response:
+                return response.status == 200
+        except (OSError, http.client.HTTPException):
+            return False
+
+
+    def is_healthy(cfg, host):
+        """Le port du service et l'application doivent tous deux répondre."""
+        timeout = cfg.getint("check_timeout")
+        tcp = tcp_ok(host, cfg.getint("service_port"), timeout)
+        app = http_ok(host, cfg.getint("health_port"), cfg["health_path"], timeout)
+        if tcp and app:
+            return True
+        log.warning("%s: ping=%s service_port=%s application=%s",
+                    host, ping_ok(host, timeout), tcp, app)
+        return False
+
+
+    # --- API OVHcloud ------------------------------------------------------------
+
+    def api_get(client, path, **params):
+        """Appel en lecture seule, retenté car il peut être répété sans risque."""
+        for attempt in range(1, 4):
+            try:
+                return client.get(path, **params)
+            except APIError as error:
+                log.warning("GET %s failed (%d/3): %s", path, attempt, error)
+                if attempt == 3:
+                    raise
+                time.sleep(5)
+
+
+    def routed_to(cfg, client):
+        """Renvoie le nom du service vers lequel l'Additional IP est routée."""
+        details = api_get(client, f"/ip/{quote(cfg['additional_ip'], safe='')}")
+        return (details.get("routedTo") or {}).get("serviceName")
+
+
+    def wait_for_task(cfg, client, task_id):
+        path = f"/dedicated/server/{cfg['destination_server']}/task/{task_id}"
+        deadline = time.monotonic() + cfg.getint("move_timeout")
+        while time.monotonic() < deadline:
+            status = api_get(client, path)["status"]
+            log.info("Task %s: %s", task_id, status)
+            if status == "done":
+                return
+            if status in ("cancelled", "customerError", "ovhError"):
+                raise FailoverError(f"task {task_id} ended with status {status}")
+            time.sleep(5)
+        raise FailoverError(f"task {task_id} is not finished after the timeout")
+
+
+    # --- Basculement -------------------------------------------------------------
+
+    def run_hook(command, *arguments):
+        """Exécute un script client. Renvoie True s'il réussit ou n'est pas défini."""
+        if not command:
+            return True
+        try:
+            result = subprocess.run([*shlex.split(command), *arguments], timeout=120)
+            return result.returncode == 0
+        except (OSError, subprocess.TimeoutExpired) as error:
+            log.error("Command %s failed: %s", command, error)
+            return False
+
+
+    def notify(cfg, message):
+        log.critical(message)
+        run_hook(cfg.get("notify_command"), message)
+
+
+    def failover(cfg, client, dry_run):
+        """Déplace l'Additional IP vers le serveur B. Renvoie True si B répond."""
+        ip, destination = cfg["additional_ip"], cfg["destination_server"]
+
+        if not is_healthy(cfg, cfg["destination_address"]):
+            raise FailoverError("Server B is not ready, or this machine is isolated")
+
+        if routed_to(cfg, client) != destination:
+            # L'API renvoie une erreur si le déplacement est impossible.
+            api_get(client, f"/dedicated/server/{destination}/ipCanBeMovedTo", ip=ip)
+            if dry_run:
+                log.info("DRY RUN: %s would be moved to %s", ip, destination)
+                return True
+            if not run_hook(cfg.get("promote_command")):
+                raise FailoverError("promote_command failed, the IP was not moved")
+            try:
+                # Non répété ici : une erreur peut masquer une demande acceptée.
+                task = client.post(f"/dedicated/server/{destination}/ipMove", ip=ip)
+                log.info("Move of %s to %s requested", ip, destination)
+                wait_for_task(cfg, client, task["taskId"])
+            except (FailoverError, APIError) as error:
+                raise MoveError(f"the move failed after promotion: {error}") from error
+
+        address = ip.split("/")[0]
+        deadline = time.monotonic() + cfg.getint("move_timeout")
+        while time.monotonic() < deadline:
+            try:
+                moved = routed_to(cfg, client) == destination
+            except APIError:
+                moved = False  # L'API est indisponible : vérifier à nouveau plus tard.
+            if moved and is_healthy(cfg, address):
+                notify(cfg, f"Failover complete: {ip} is active on {destination}")
+                return True
+            time.sleep(5)
+        notify(cfg, f"{ip} was moved to {destination} but does not respond")
+        return False
+
+
+    def monitor(cfg, client, dry_run):
+        """Surveille le serveur A et déclenche le basculement après plusieurs échecs."""
+        failures, alerted, promoted = 0, False, False
+        threshold = cfg.getint("failure_threshold")
+        while True:
+            # Une fois B promu, le rétablissement du serveur A n'a plus d'importance.
+            if not promoted and is_healthy(cfg, cfg["source_address"]):
+                if failures:
+                    log.info("Server A responds again")
+                failures, alerted = 0, False
+            else:
+                failures += 1
+                log.warning("Server A: %d consecutive failure(s)", failures)
+
+            if failures >= threshold:
+                if cfg.getboolean("automatic"):
+                    if not promoted:
+                        time.sleep(cfg.getint("confirmation_delay"))
+                        if is_healthy(cfg, cfg["source_address"]):
+                            log.info("Server A recovered, failover cancelled")
+                            failures = 0
+                            continue
+                    try:
+                        return failover(cfg, client, dry_run)
+                    except (FailoverError, APIError) as error:
+                        promoted = promoted or isinstance(error, MoveError)
+                        message = f"Failover not completed, will retry: {error}"
+                else:
+                    message = "Server A is down: manual failover decision required"
+                if alerted:
+                    log.error(message)
+                else:
+                    notify(cfg, message)
+                    alerted = True
+            time.sleep(cfg.getint("check_interval"))
+
+
+    def main():
+        parser = argparse.ArgumentParser(description=__doc__)
+        parser.add_argument("--config", default="/etc/ip-failover.conf")
+        parser.add_argument("--dry-run", action="store_true",
+                            help="run every check but do not move the IP")
+        parser.add_argument("--now", action="store_true",
+                            help="fail over immediately, without monitoring Server A")
+        args = parser.parse_args()
+        logging.basicConfig(level=logging.INFO,
+                            format="%(asctime)s %(levelname)s %(message)s")
+
+        config = configparser.ConfigParser(interpolation=None)
+        with open(args.config, encoding="utf-8") as config_file:
+            config.read_file(config_file)
+        cfg = config["failover"]
+
+        # Une seule instance peut s'exécuter à la fois sur cette machine.
+        lock = open(cfg["lock_file"], "w")
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            log.error("Another instance is already running")
+            return 2
+
+        client = ovh.Client(config_file=args.config, timeout=15)
+        try:
+            current = routed_to(cfg, client)
+            log.info("%s is routed to %s", cfg["additional_ip"], current)
+            if current == cfg["destination_server"] and not args.now:
+                log.info("The IP is already on Server B, nothing to monitor")
+                return 0
+            if current not in (cfg["source_server"], cfg["destination_server"]):
+                log.error("The IP is not routed to Server A or Server B")
+                return 2
+            action = failover if args.now else monitor
+            return 0 if action(cfg, client, args.dry_run) else 2
+        except (FailoverError, APIError) as error:
+            log.error("Stopped: %s", error)
+            return 1
+
+
+    if __name__ == "__main__":
+        sys.exit(main())
+    ```
+
+    </details>
+
+:::info
+Ce script est un exemple. Relisez-le et testez-le dans votre propre environnement avant de l'utiliser en production.
+:::
+
+#### Configurer le watchdog
+
+1. Créez le fichier de configuration, lisible uniquement par l'administrateur et le watchdog :
+
+    ```bash
+    sudo install -m 640 -o root -g ip-failover /dev/null /etc/ip-failover.conf
+    sudo nano /etc/ip-failover.conf
+    ```
+
+2. Ajoutez ce contenu avec vos propres valeurs. Si votre compte est géré au Canada, remplacez `ovh-eu` par `ovh-ca` aux deux endroits :
+
+    ```ini
+    [default]
+    endpoint = ovh-eu
+
+    [ovh-eu]
+    application_key = <application-key>
+    application_secret = <application-secret>
+    consumer_key = <consumer-key>
+
+    [failover]
+    additional_ip = 203.0.113.1/32
+    source_server = ns1111111.ip-192-0-2.eu
+    source_address = 192.0.2.1
+    destination_server = ns2222222.ip-198-51-100.eu
+    destination_address = 198.51.100.1
+
+    service_port = 443
+    health_port = 8080
+    health_path = /healthz
+
+    check_interval = 10
+    check_timeout = 3
+    failure_threshold = 5
+    confirmation_delay = 15
+    move_timeout = 600
+
+    automatic = yes
+    promote_command =
+    notify_command =
+    lock_file = /var/lib/ip-failover/watchdog.lock
+    ```
+
+| Paramètre | Rôle |
+|---|---|
+| `source_address`, `destination_address` | IP principales du serveur A et du serveur B. N'indiquez pas l'Additional IP. |
+| `failure_threshold` | Nombre d'échecs consécutifs avant le basculement |
+| `confirmation_delay` | Délai d'attente, en secondes, avant la dernière vérification du serveur A |
+| `automatic` | `yes` déplace l'IP automatiquement. `no` envoie uniquement une alerte. |
+| `promote_command` | Script facultatif qui isole le serveur A et promeut le serveur B avant le déplacement. S'il échoue, l'IP n'est pas déplacée. |
+| `notify_command` | Script facultatif qui envoie vos alertes. Il reçoit le message en dernier argument. |
+
+Le script indiqué dans `promote_command` peut s'exécuter plusieurs fois si le déplacement doit être retenté. Il doit donner le même résultat à chaque fois.
+
+<details>
+
+<summary>Exemple : promouvoir un serveur PostgreSQL en attente</summary>
+
+Ce script se connecte au serveur B et promeut PostgreSQL (version 12 ou ultérieure) uniquement s'il est encore en attente. Complétez-le avec vos propres contrôles de réplication et d'isolation.
+
+```bash
+#!/bin/bash
+set -euo pipefail
+
+# Ajoutez ici l'isolation du serveur A et vos contrôles de réplication.
+# Quittez avec un code différent de 0 pour arrêter le basculement.
+
+ssh -o BatchMode=yes -o ConnectTimeout=5 failover@198.51.100.1 \
+  "sudo -u postgres psql -tAc 'SELECT CASE WHEN pg_is_in_recovery() THEN pg_promote() ELSE true END'" \
+  | grep -qx t
+```
+
+L'utilisateur `ip-failover` a besoin d'une clé SSH autorisée sur le serveur B, et l'utilisateur `failover` doit pouvoir exécuter cette commande avec `sudo`.
+
+</details>
+
+#### Vérifier la configuration
+
+Lancez une simulation. Elle vérifie le serveur B, vos droits API et la possibilité de déplacer l'IP, sans rien modifier :
+
+```bash
+sudo -u ip-failover /opt/ip-failover/bin/python /opt/ip-failover/watchdog.py --now --dry-run
+```
+
+La dernière ligne doit confirmer le déplacement simulé :
+
+```console
+2026-12-16 10:00:00,000 INFO 203.0.113.1/32 is routed to ns1111111.ip-192-0-2.eu
+2026-12-16 10:00:01,000 INFO DRY RUN: 203.0.113.1/32 would be moved to ns2222222.ip-198-51-100.eu
+```
+
+#### Démarrer le service
+
+1. Créez le fichier `/etc/systemd/system/ip-failover.service` :
+
+    ```ini
+    [Unit]
+    Description=Additional IP failover watchdog
+    Wants=network-online.target
+    After=network-online.target
+
+    [Service]
+    User=ip-failover
+    ExecStart=/opt/ip-failover/bin/python /opt/ip-failover/watchdog.py
+    Restart=on-failure
+    RestartSec=30
+    RestartPreventExitStatus=2
+
+    [Install]
+    WantedBy=multi-user.target
+    ```
+
+2. Démarrez le service et affichez ses logs :
+
+    ```bash
+    sudo systemctl daemon-reload
+    sudo systemctl enable --now ip-failover
+    sudo journalctl -u ip-failover -f
+    ```
+
+Le watchdog s'arrête après un basculement. Il ne redéplace jamais l'IP vers le serveur A de lui-même, pour qu'un serveur en panne à répétition ne provoque pas une série de déplacements.
+
+:::info
+N'exécutez qu'un seul watchdog. Le fichier de verrouillage empêche deux instances sur la même machine, mais pas sur deux machines différentes. Surveillez aussi la machine du watchdog : si elle est en panne, aucun basculement n'a lieu.
+:::
+
+Pour conserver les logs et les alertes en dehors de vos serveurs, vous pouvez les envoyer vers [Logs Data Platform](/guides/manage-and-operate/observability/logs-data-platform/introduction) et [configurer des alertes](/guides/manage-and-operate/observability/logs-data-platform/alerting).
+
+#### Basculer manuellement
+
+Avec `automatic = no`, le watchdog se contente de vous alerter. Après avoir vérifié l'état des deux serveurs, arrêtez le service et lancez le basculement :
+
+```bash
+sudo systemctl stop ip-failover
+sudo -u ip-failover /opt/ip-failover/bin/python /opt/ip-failover/watchdog.py --now
+```
+
+### Étape 4 : tester le basculement <a name="test"></a>
+
+Testez avant la mise en production, puis à intervalles réguliers. Prévoyez une fenêtre de maintenance : les tests interrompent votre service.
+
+1. Depuis une machine autre que le serveur A et le serveur B, vérifiez que le serveur A répond via l'Additional IP. Le point de contrôle de l'exemple n'accepte que le watchdog, exécutez donc la commande depuis celui-ci :
+
+    ```bash
+    curl -i http://203.0.113.1:8080/healthz
+    ```
+
+    La réponse contient `X-Served-By: server-a`.
+
+2. Simulez l'une de ces pannes sur le serveur A :
+
+    | Scénario | Commande sur le serveur A | Ce qui est testé |
+    |---|---|---|
+    | Panne de l'application | `sudo systemctl stop nginx` | Le serveur répond au ping, mais pas le service. |
+    | Serveur injoignable | `sudo iptables -I INPUT -s 198.51.100.2 -j DROP` | Le watchdog ne voit plus le serveur A, qui est toujours en marche. C'est la situation de split-brain. |
+
+3. Suivez les logs du watchdog jusqu'au message `Failover complete`.
+
+4. Vérifiez le résultat :
+
+    | Vérification | Résultat attendu |
+    |---|---|
+    | `curl -i http://203.0.113.1:8080/healthz` depuis le watchdog | Code 200 et `X-Served-By: server-b` |
+    | Votre application, depuis une connexion externe | Elle fonctionne, y compris pour une opération d'écriture |
+    | Serveur A | Il n'écrit plus de données |
+    | Alertes | Vous avez reçu le message de basculement |
+    | Durée de l'interruption | Elle est acceptable pour votre service |
+
+5. Annulez la panne simulée sur le serveur A, avec `sudo systemctl start nginx` ou `sudo iptables -D INPUT -s 198.51.100.2 -j DROP`.
+
+6. [Revenez sur le serveur A](#rollback) pour tester également cette procédure.
+
+:::info
+Un test contrôlé est plus favorable qu'un incident réel. La réplication est à jour, le serveur A est accessible et vous êtes disponible. Lors d'un incident, le serveur A peut répondre par intermittence, des données récentes peuvent manquer et vous ne pourrez peut-être pas vous y connecter. Consignez par écrit les décisions à prendre dans ces cas.
+:::
+
+### Étape 5 : revenir sur le serveur A <a name="rollback"></a>
+
+Ne revenez pas sur le serveur A dès qu'il répond. Trouvez d'abord la cause de la panne, puis planifiez l'opération.
+
+1. Vérifiez que le serveur A est opérationnel : matériel, système, réseau et application.
+2. Synchronisez les données du serveur B vers le serveur A, et vérifiez leur cohérence. Le serveur B détient les données les plus récentes.
+3. Arrêtez les écritures sur le serveur B, et attendez la fin de la synchronisation.
+4. Rendez le serveur A actif, et remettez le serveur B en attente.
+5. Déplacez l'Additional IP vers le serveur A depuis la console OVHcloud ou via l'API, comme décrit dans le guide « [Déplacer une Additional IP](/guides/bare-metal-cloud/dedicated-servers/move-failover-ip) ». Avec l'API, `serviceName` est désormais le serveur A. Les clés du watchdog ne permettent pas ce déplacement.
+6. Vérifiez que l'Additional IP répond avec `X-Served-By: server-a`, puis testez votre application.
+7. Vérifiez que la réplication vers le serveur B fonctionne à nouveau.
+8. Redémarrez le watchdog et surveillez les erreurs dans les logs :
+
+    ```bash
+    sudo systemctl start ip-failover
+    sudo journalctl -u ip-failover -f
+    ```
+
+### Résolution des problèmes <a name="troubleshooting"></a>
+
+| Symptôme | Cause possible | Solution |
+|---|---|---|
+| L'appel `ipCanBeMovedTo` renvoie une erreur | Les régions ne sont pas compatibles, ou les MAC virtuelles empêchent le déplacement. | Lisez le message d'erreur, puis vérifiez les [limites de déplacement](/guides/bare-metal-cloud/dedicated-servers/move-failover-ip#limitations) et la [prise en charge des MAC virtuelles](/guides/bare-metal-cloud/dedicated-servers/network-support-virtual-mac). |
+| L'API renvoie une erreur 403 | Les clés ont expiré, ou un droit est manquant. | Comparez les droits avec les [droits requis](#api-credentials), et créez de nouvelles clés si nécessaire. |
+| `Server B is not ready, or this machine is isolated` | Le service ou le point de contrôle du serveur B ne répond pas au watchdog. | Testez `http://198.51.100.1:8080/healthz` depuis le watchdog, puis vérifiez le pare-feu du serveur B. |
+| La tâche se termine avec `customerError` ou `ovhError` | Le déplacement a échoué. | Vérifiez vers quel service l'IP est routée avant de réessayer. Si l'erreur persiste, contactez [nos équipes de support](/links/support-contact). |
+| L'IP est routée vers le serveur B mais ne répond pas | L'Additional IP est absente du serveur B, ou le service n'écoute pas sur celle-ci. | Vérifiez `ip -4 address show` et `sudo ss -lntp` sur le serveur B. |
+| Le watchdog s'arrête dès son démarrage | L'IP est déjà routée vers le serveur B, ou une autre instance est en cours d'exécution. | Lisez les logs avec `sudo journalctl -u ip-failover`. |
+
+## Aller plus loin
+
+[Déplacer une Additional IP](/guides/bare-metal-cloud/dedicated-servers/move-failover-ip)
+
+[Concepts - Primary IP et Additional IP](/guides/network/ip-addresses/additional-ip/primary-additional-ip-concepts)
+
+[Sécuriser un serveur dédié](/guides/bare-metal-cloud/dedicated-servers/securing-a-dedicated-server)
+
+[Déploiement d'une infrastructure blue-green](/guides/network/load-balancer/case-blue-green)
+
+Échangez avec notre [communauté d'utilisateurs](/links/community).
