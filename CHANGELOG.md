@@ -1,5 +1,80 @@
 # Changelog
 
+## 2026.12.18.1
+
+### Fixes
+
+#### EU
+- **object-storage:** default bucket quota per project is now 500 (#1587)
+
+### Documentation
+- EU: 81 guides across de, en, es, fr, it, pl, pt
+- US: 1 guides across en
+
+## 2026.12.18
+
+### Documentation
+- EU: 11 guides across de, en, es, fr, it, pl, pt
+- US: 1 guides across en
+
+## 2026.12.17.2
+
+### Documentation
+- EU: 133 guides across de, en, es, fr, it, pl, pt
+- US: 2 guides across en
+
+## 2026.12.17.1
+
+### Documentation
+- EU: 135 guides across de, en, es, fr, it, pl, pt
+- US: 2 guides across en
+
+## 2026.12.17
+
+### Documentation
+- EU: 58 guides across de, en, es, fr, it, pl, pt
+
+## 2026.12.16
+
+### Documentation
+- EU: 97 guides across de, en, es, fr, it, pl, pt
+- US: 7 guides across en
+
+## 2026.12.15
+
+### Features
+
+#### EU
+- **backup agent v8:** console wording, servers tab and cpnav twin (#1335)
+
+### Maintenance
+
+#### All regions
+- **build:** upgrade Rspress to 2.2.0 (#1515)
+
+### Documentation
+- EU: 204 guides across de, en, es, fr, it, pl, pt
+
+## 2026.12.14
+
+### Fixes
+
+#### US
+- **us:** convert the LUKS guide's API widgets and Console links to US
+
+### Documentation
+- US: 1 guides across en
+
+## 2026.12.11
+
+### Features
+
+#### US
+- **us:** add Customer Managed Keys to Block Storage
+
+### Documentation
+- US: 8 guides across en
+
 ## 2026.12.11
 
 ## 2026.12.11

@@ -169,6 +169,7 @@
                 + [Changing the admin password on a Windows dedicated server](bare-metal-cloud/dedicated-servers/changing-admin-password-on-windows)
                 + [How to reset the Windows Administrator password with the Windows customer rescue system](bare-metal-cloud/dedicated-servers/rcw-changing-admin-password-on-windows)
                 + [How to manage Intel SGX on a dedicated server](bare-metal-cloud/dedicated-servers/sgx-enable-and-use)
+                + [Run an attested Confidential VM on your Bare Metal server](bare-metal-cloud/dedicated-servers/occam-confidential-vm)
                 + [Hardware upgrade on an Advance, High Grade or Scale dedicated server](bare-metal-cloud/dedicated-servers/hardware-upgrade-hg-scale)
                 + [How to assign a tag to a Bare Metal server](bare-metal-cloud/dedicated-servers/resource-tag-assign)
                 + [How to install VMware ESXi 8 on a dedicated server](bare-metal-cloud/dedicated-servers/esxi-partitioning)
@@ -265,6 +266,7 @@
         + [Migration](bare-metal-cloud-dedicated-servers-migration)
             + [Migrate data from one dedicated server to another](bare-metal-cloud/dedicated-servers/migrate-a-server-to-another)
             + [Copying data from one dedicated server to another using rsync](bare-metal-cloud/dedicated-servers/how-to-copy-data-from-one-dedicated-server-to-another-using-rsync)
+            + [End of Plesk and cPanel support for dedicated servers - Ensuring continuity of your services](bare-metal-cloud/dedicated-servers/eos-cpanel-plesk)
         + [Tutorials](bare-metal-cloud-dedicated-servers-tutorials)
             + [How to use PuTTY for SSH connections and authentication](web-cloud/web-hosting/ssh-using-putty-on-windows)
             + [Tutorial - Configuring pfSense network bridge](bare-metal-cloud/dedicated-servers/pfsense-bridging)
@@ -606,7 +608,12 @@
         + [Private VCF as-a-Service](products/hosted-private-cloud-private-vcf){landing=hosted-private-cloud/powered-by-vmware/private-vcf/overview}
             + [Key Concepts](hosted-private-cloud-private-vcf-key-concepts)
                 + [Private VCF as-a-Service - 3-AZ Stretched Cluster concepts](hosted-private-cloud/powered-by-vmware/private-vcf/3az-stretched-cluster-concepts){label=3-AZ Stretched Cluster concepts}
+            + [Configuration](hosted-private-cloud-private-vcf-configuration)
+                + [Private VCF as-a-Service - Configuring your cluster network](hosted-private-cloud/powered-by-vmware/private-vcf/network-configuration){label=Configuring your cluster network}
+                + [Private VCF as-a-Service - Managing a cluster's vSAN storage](hosted-private-cloud/powered-by-vmware/private-vcf/vsan-storage){label=Managing a cluster's vSAN storage}
                 + [Private VCF as-a-Service - Connecting an external NFS storage](hosted-private-cloud/powered-by-vmware/private-vcf/external-nfs-storage){label=Connecting an external NFS storage}
+                + [Private VCF as-a-Service - Understanding your users' rights](hosted-private-cloud/powered-by-vmware/private-vcf/rights-and-permissions){label=Understanding your users' rights}
+                + [Private VCF as-a-Service - Creating and cloning your VMs](hosted-private-cloud/powered-by-vmware/private-vcf/manage-virtual-machines){label=Creating and cloning your VMs}
     + [SNC Cloud Platform](hosted-private-cloud-snc-cloud-platform){landing=hosted-private-cloud/cloud-platform/landing-page-snc-cloud-platform}
         + [Getting started](hosted-private-cloud-snc-cloud-platform-getting-started)
             + [Getting started with your SNC Cloud Platform project](hosted-private-cloud/cloud-platform/getting-started)
@@ -875,6 +882,9 @@
                 + [Public Cloud & VPS - Image and OS life cycle and end of life/support announcements](public-cloud/compute/image-life-cycle)
                 + [Local Zone Compute - Features, Capabilities and Limitations](public-cloud/compute/local-zones-capabilities-limitations)
                 + [How to prevent your emails from being marked as spam](bare-metal-cloud/dedicated-servers/mail-sending-optimization)
+        + [Reserved Capacity](products/public-cloud-compute-reserved-capacity)
+            + [Getting started](public-cloud-compute-reserved-capacity-getting-started)
+                + [Create and manage a Reserved Capacity](public-cloud/compute/compute-reserved-capacity)
         + [Snapshot](products/public-cloud-compute-snapshot)
             + [Configuration](public-cloud-compute-snapshot-configuration)
                 + [Backing up an instance](public-cloud/compute/save-an-instance)
@@ -2039,6 +2049,7 @@
             + [Data Platform APIs](public-cloud-data-platform-data-platform-apis){landing=public-cloud/data-platform/landing-page-developers-apis}
                 + [Authentication](public-cloud/data-platform/developers-api-authentication){label=Authentication}
             + [Custom Actions SDK](public-cloud-data-platform-custom-actions-sdk){landing=public-cloud/data-platform/landing-page-developers-python-sdk}
+                + [Migrate from the forepaas SDK](public-cloud/data-platform/developers-python-sdk-migration){label=Migrate from the forepaas SDK}
                 + [Quick starts](public-cloud-data-platform-quick-starts)
                     + [Quick start: dataset](public-cloud/data-platform/developers-python-sdk-quick-start-dataset){label=Quick start: dataset}
                     + [Quick start: bucket](public-cloud/data-platform/developers-python-sdk-quick-start-bucket){label=Quick start: bucket}
@@ -2057,6 +2068,7 @@
                     + [Use custom Python modules via Git](public-cloud/data-platform/developers-python-sdk-git){label=Use custom Python modules via Git}
                     + [Track data lineage](public-cloud/data-platform/developers-python-sdk-lineage){label=Track data lineage}
                     + [Manage rules and send quality reports](public-cloud/data-platform/developers-python-sdk-data-quality){label=Manage rules and send quality reports}
+            + [Connect an AI assistant to your Data Platform MCP server](public-cloud/data-platform/developers-mcp-server){label=Data Platform MCP}
             + [Front App and API SDKs](public-cloud/data-platform/developers-front-sdks)
         + [Manage your platform](public-cloud-data-platform-manage-your-platform){landing=public-cloud/data-platform/landing-page-manage}
             + [Navigate the platform](public-cloud/data-platform/manage-navigation)
@@ -3173,9 +3185,9 @@
                 + [OVHcloud Connect Logs Forwarding](network/ovhcloud-connect/logs-to-customers)
                 + [OVHcloud Dedicated Servers Logs Forwarding](bare-metal-cloud/dedicated-servers/dedicated-servers-logs-to-customers)
             + [IAM](observability-logs-data-platform-iam)
-                + [IAM Presentation & FAQ](manage-and-operate/observability/logs-data-platform/iam-presentation-faq)
-                + [IAM Access Management](manage-and-operate/observability/logs-data-platform/iam-access-management)
-                + [IAM Migration](manage-and-operate/observability/logs-data-platform/iam-migration)
+                + [IAM for Logs Data Platform - Signing in to Graylog, OpenSearch Dashboards and Grafana](manage-and-operate/observability/logs-data-platform/iam-presentation-faq){label=Web interfaces}
+                + [IAM for Logs Data Platform - Configuring Access Rights](manage-and-operate/observability/logs-data-platform/iam-access-management){label=Managing access rights}
+                + [IAM for Logs Data Platform - Authenticating API calls with tokens](manage-and-operate/observability/logs-data-platform/tokens){label=Authenticating API calls with tokens}
             + [Ingesting your logs](observability-logs-data-platform-ingestion)
                 + [Field naming convention](manage-and-operate/observability/logs-data-platform/field-naming-conventions)
                 + [Mutualized Inputs](manage-and-operate/observability/logs-data-platform/ingestion-inputs-mutualized)
@@ -3206,7 +3218,6 @@
             + [Security and conformity](observability-logs-data-platform-security-conformity)
                 + [Archiving your logs - Cold-storage](manage-and-operate/observability/logs-data-platform/archive-cold-storage)
                 + [Encrypting your logs archives](manage-and-operate/observability/logs-data-platform/cold-storage-encryption)
-                + [Securing Logs Data Platform's APIs with tokens](manage-and-operate/observability/logs-data-platform/tokens)
             + [Use cases](observability-logs-data-platform-usecases)
                 + [Tracking slow MySQL queries with Logs Data Platform](manage-and-operate/observability/logs-data-platform/usecase-mysql-slow-queries)
                 + [Supervising your HAProxy deployment with Logs Data Platform](manage-and-operate/observability/logs-data-platform/haproxy)
