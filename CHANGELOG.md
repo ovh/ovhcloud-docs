@@ -8,7 +8,7 @@
 - **overthebox:** add QrCode generation guide (#1556)
 
 ### Documentation
-- EU: 2 guides across fr
+- EU: 6 guides across en, fr
 
 ## 2026.12.22
 
