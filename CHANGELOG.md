@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026.12.22.1
+
+### Features
+
+#### EU
+- **overthebox:** add QrCode generation guide (#1556)
+
+### Documentation
+- EU: 2 guides across fr
+
 ## 2026.12.22
 
 ### Documentation
