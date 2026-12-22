@@ -1,16 +1,27 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
+import './QRCodeViewer.css';
 
 interface QRCodeViewerProps {
-  /** Pre-filled base64 string. If provided, the QR code renders on mount. */
-  base64?: string;
   /** Label for the textarea input. */
   label?: string;
 }
 
-export function QRCodeViewer({ base64, label = 'Base64 du QR code' }: QRCodeViewerProps) {
-  const [input, setInput] = useState(base64 ?? '');
+/**
+ * Turns the base64 `qrcode` field of an API response into a QR code image the
+ * reader can scan. Decoding happens in the browser only: nothing is sent
+ * anywhere. French strings only, as the guides that use it exist in French
+ * only; take them from the locale if those guides are ever translated.
+ */
+export function QRCodeViewer({
+  label = 'Base64 du QR code',
+}: QRCodeViewerProps) {
+  const id = useId();
+  const [input, setInput] = useState('');
   const [error, setError] = useState<string | null>(null);
-  const [imageUrl, setImageUrl] = useState<string | null>(base64 ? `data:image/png;base64,${base64}` : null);
+  const [imageUrl, setImageUrl] = useState<string | null>(null);
+
+  // `.md` export: an interactive tool, nothing to say in words.
+  if (process.env.__SSR_MD__) return null;
 
   const handleDecode = () => {
     setError(null);
@@ -25,37 +36,34 @@ export function QRCodeViewer({ base64, label = 'Base64 du QR code' }: QRCodeView
     try {
       atob(cleaned);
     } catch {
-      setError('La chaîne n\'est pas un base64 valide.');
+      setError("La chaîne n'est pas un base64 valide.");
       return;
     }
 
-    try {
-      const url = `data:image/png;base64,${cleaned}`;
-      const img = new Image();
-      img.onload = () => {
-        setImageUrl(url);
-        setError(null);
-      };
-      img.onerror = () => {
-        setError('La chaîne base64 ne contient pas une image PNG valide.');
-      };
-      img.src = url;
-    } catch {
-      setError('Impossible de décoder le base64 en image PNG.');
-    }
+    const url = `data:image/png;base64,${cleaned}`;
+    const img = new Image();
+    img.onload = () => setImageUrl(url);
+    img.onerror = () =>
+      setError('La chaîne base64 ne contient pas une image PNG valide.');
+    img.src = url;
   };
 
   return (
     <div className="ovh-qrcode-viewer">
-      <label className="ovh-qrcode-viewer__label">{label}</label>
+      <label className="ovh-qrcode-viewer__label" htmlFor={id}>
+        {label}
+      </label>
       <textarea
+        id={id}
         className="ovh-qrcode-viewer__input"
         rows={6}
         value={input}
         onChange={(e) => setInput(e.target.value)}
-        placeholder="Collez ici le contenu du champ « qrcode » de la réponse API..."
+        placeholder="Collez ici le contenu du champ « qrcode » de la réponse API…"
+        spellCheck={false}
       />
       <button
+        type="button"
         className="ovh-qrcode-viewer__button"
         onClick={handleDecode}
         disabled={!input.trim()}
@@ -63,86 +71,25 @@ export function QRCodeViewer({ base64, label = 'Base64 du QR code' }: QRCodeView
         Générer le QR code
       </button>
 
-      {error && <p className="ovh-qrcode-viewer__error">{error}</p>}
+      {error && (
+        <p className="ovh-qrcode-viewer__error" role="alert">
+          {error}
+        </p>
+      )}
 
       {imageUrl && (
         <div className="ovh-qrcode-viewer__preview">
-          <img src={imageUrl} alt="QR code WireGuard" className="ovh-qrcode-viewer__image" />
+          <img
+            src={imageUrl}
+            alt="QR code WireGuard"
+            className="ovh-qrcode-viewer__image"
+          />
           <p className="ovh-qrcode-viewer__caption">
-            Scannez ce QR code avec l'application WireGuard officielle pour importer la configuration.
+            Scannez ce QR code avec l'application WireGuard officielle pour
+            importer la configuration.
           </p>
         </div>
       )}
-
-      <style>{`
-        .ovh-qrcode-viewer {
-          margin: 1.5rem 0;
-        }
-        .ovh-qrcode-viewer__label {
-          display: block;
-          font-weight: 600;
-          margin-bottom: 0.5rem;
-        }
-        .ovh-qrcode-viewer__input {
-          width: 100%;
-          font-family: var(--rp-code-font-family, monospace);
-          font-size: 0.85rem;
-          padding: 0.75rem;
-          border: 1px solid var(--rp-code-background, #e0e0e0);
-          border-radius: 0.375rem;
-          resize: vertical;
-          box-sizing: border-box;
-          background: var(--rp-code-background, #f8f8f8);
-          color: var(--rp-c-text, #333);
-        }
-        .ovh-qrcode-viewer__input:focus {
-          outline: none;
-          border-color: var(--rp-c-brand, #2d6ff7);
-          box-shadow: 0 0 0 2px color-mix(in srgb, var(--rp-c-brand, #2d6ff7) 20%, transparent);
-        }
-        .ovh-qrcode-viewer__button {
-          margin-top: 0.75rem;
-          padding: 0.5rem 1rem;
-          font-size: 0.875rem;
-          font-weight: 500;
-          border: none;
-          border-radius: 0.375rem;
-          background: var(--rp-c-brand, #2d6ff7);
-          color: white;
-          cursor: pointer;
-          transition: background 0.15s ease;
-        }
-        .ovh-qrcode-viewer__button:hover:not(:disabled) {
-          background: color-mix(in srgb, var(--rp-c-brand, #2d6ff7) 85%, black);
-        }
-        .ovh-qrcode-viewer__button:disabled {
-          opacity: 0.5;
-          cursor: not-allowed;
-        }
-        .ovh-qrcode-viewer__error {
-          margin-top: 0.75rem;
-          color: #dc3545;
-          font-size: 0.875rem;
-        }
-        .ovh-qrcode-viewer__preview {
-          margin-top: 1.5rem;
-          text-align: center;
-          padding: 1.5rem;
-          background: var(--rp-code-background, #f8f8f8);
-          border-radius: 0.5rem;
-          border: 1px solid var(--rp-c-divider, #ddd);
-        }
-        .ovh-qrcode-viewer__image {
-          max-width: 256px;
-          width: 100%;
-          height: auto;
-        }
-        .ovh-qrcode-viewer__caption {
-          margin-top: 0.75rem;
-          font-size: 0.85rem;
-          color: var(--rp-c-text-2, #666);
-        }
-      `}</style>
     </div>
   );
 }
