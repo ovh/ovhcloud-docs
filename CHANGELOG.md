@@ -1,5 +1,20 @@
 # Changelog
 
+## 2026.12.22.1
+
+### Features
+
+#### EU
+- **overthebox:** add QrCode generation guide (#1556)
+
+### Fixes
+
+#### All regions
+- **QRCodeViewer:** run the tool in a sandboxed iframe so page scripts cannot read the pasted private key (#1604)
+
+### Documentation
+- EU: 6 guides across en, fr
+
 ## 2026.12.22
 
 ### Documentation
