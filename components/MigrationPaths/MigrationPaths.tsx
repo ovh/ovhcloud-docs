@@ -161,7 +161,7 @@ const STRINGS: Record<string, Strings> = {
     offerTagline: {
       'mx-plan': 'Incluse avec les hébergements web',
       'email-pro': 'Messagerie professionnelle basée sur Exchange',
-      exchange: 'La messagerie collaborative Microsoft',
+      exchange: 'Messagerie collaborative Microsoft',
       zimbra: 'Messagerie collaborative open source',
     },
     compare: 'Comparer les offres e-mail',
@@ -237,7 +237,7 @@ const STRINGS: Record<string, Strings> = {
     offerTagline: {
       'mx-plan': 'In den Webhosting-Angeboten enthalten',
       'email-pro': 'Professionelle E-Mail auf Basis von Exchange',
-      exchange: 'Die kollaborative E-Mail-Lösung von Microsoft',
+      exchange: 'Kollaborative E-Mail-Lösung von Microsoft',
       zimbra: 'Kollaborative Open-Source-E-Mail-Lösung',
     },
     compare: 'E-Mail-Angebote vergleichen',
@@ -275,7 +275,7 @@ const STRINGS: Record<string, Strings> = {
     offerTagline: {
       'mx-plan': 'Incluida en los planes de alojamiento web',
       'email-pro': 'Correo profesional basado en Exchange',
-      exchange: 'El correo colaborativo de Microsoft',
+      exchange: 'Correo colaborativo de Microsoft',
       zimbra: 'Correo colaborativo de código abierto',
     },
     compare: 'Comparar las ofertas de correo',
@@ -313,7 +313,7 @@ const STRINGS: Record<string, Strings> = {
     offerTagline: {
       'mx-plan': 'Inclusa negli Hosting Web',
       'email-pro': 'Email professionale basata su Exchange',
-      exchange: 'La soluzione email collaborativa di Microsoft',
+      exchange: 'Soluzione email collaborativa di Microsoft',
       zimbra: 'Soluzione email collaborativa open source',
     },
     compare: 'Confrontare le offerte email',
@@ -389,7 +389,7 @@ const STRINGS: Record<string, Strings> = {
     offerTagline: {
       'mx-plan': 'Incluída nos alojamentos web',
       'email-pro': 'E-mail profissional baseado no Exchange',
-      exchange: 'O e-mail colaborativo da Microsoft',
+      exchange: 'E-mail colaborativo da Microsoft',
       zimbra: 'E-mail colaborativo open source',
     },
     compare: 'Comparar as ofertas de e-mail',
