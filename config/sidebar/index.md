@@ -612,6 +612,7 @@
                 + [Private VCF as-a-Service - Configuring your cluster network](hosted-private-cloud/powered-by-vmware/private-vcf/network-configuration){label=Configuring your cluster network}
                 + [Private VCF as-a-Service - Managing a cluster's vSAN storage](hosted-private-cloud/powered-by-vmware/private-vcf/vsan-storage){label=Managing a cluster's vSAN storage}
                 + [Private VCF as-a-Service - Connecting an external NFS storage](hosted-private-cloud/powered-by-vmware/private-vcf/external-nfs-storage){label=Connecting an external NFS storage}
+                + [Private VCF as-a-Service - Edge Services and vDefend](hosted-private-cloud/powered-by-vmware/private-vcf/edge-services-vdefend){label=Edge Services and vDefend}
                 + [Private VCF as-a-Service - Understanding your users' rights](hosted-private-cloud/powered-by-vmware/private-vcf/rights-and-permissions){label=Understanding your users' rights}
                 + [Private VCF as-a-Service - Creating and cloning your VMs](hosted-private-cloud/powered-by-vmware/private-vcf/manage-virtual-machines){label=Creating and cloning your VMs}
     + [SNC Cloud Platform](hosted-private-cloud-snc-cloud-platform){landing=hosted-private-cloud/cloud-platform/landing-page-snc-cloud-platform}
