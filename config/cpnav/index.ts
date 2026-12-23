@@ -83,6 +83,7 @@ import { publiccloudAiEndpoints } from './keys/publiccloud-ai-endpoints';
 import { publiccloudAiEndpointsConsole } from './keys/publiccloud-ai-endpoints-console';
 import { publiccloudAiNotebooks } from './keys/publiccloud-ai-notebooks';
 import { publiccloudAiNotebooksConsole } from './keys/publiccloud-ai-notebooks-console';
+import { publiccloudAiRoutersConsole } from './keys/publiccloud-ai-routers-console';
 import { publiccloudAiTraining } from './keys/publiccloud-ai-training';
 import { publiccloudAiTrainingConsole } from './keys/publiccloud-ai-training-console';
 import { publiccloudAnalytics } from './keys/publiccloud-analytics';
@@ -333,6 +334,7 @@ export const CPNAV_KEYS: Record<string, CpNavKey> = {
   'publiccloud-savings-plan-console': publiccloudSavingsPlanConsole,
   'publiccloud-project-settings': publiccloudProjectSettings,
   'publiccloud-project-settings-console': publiccloudProjectSettingsConsole,
+  'publiccloud-ai-routers-console': publiccloudAiRoutersConsole,
   'publiccloud-reserved-capacity-console': publiccloudReservedCapacityConsole,
   // --- Network -------------------------------------------------------------------------
   'network-vrack': networkVrack,
