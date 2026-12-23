@@ -147,7 +147,7 @@
     + [Dedicated Servers](products/bare-metal-cloud-dedicated-servers){landing=bare-metal-cloud/dedicated-servers/overview}
         + [Key Concepts](bare-metal-cloud-dedicated-servers-key-concepts)
             + [Bare Metal 3-AZ Region - Service presentation](bare-metal-cloud/dedicated-servers/3az-presentation)
-            + [Kimsufi and So you Start customers - Get to know the OVHcloud Control Panel](bare-metal-cloud/dedicated-servers/getting-familiar-with-ovhcloud-control-panel)
+            + [Kimsufi and So you Start customers - Get to know the OVHcloud Console](bare-metal-cloud/dedicated-servers/getting-familiar-with-ovhcloud-control-panel)
             + [Dedicated Servers - Shared responsiblity](account-and-service-management/responsibility-sharing/dedicated-servers)
             + [Understanding the dedicated server boot process](bare-metal-cloud/dedicated-servers/boot-process)
             + [What is Encryption at Rest on a dedicated server?](bare-metal-cloud/dedicated-servers/encryption-at-rest-overview)
@@ -169,6 +169,7 @@
                 + [Changing the admin password on a Windows dedicated server](bare-metal-cloud/dedicated-servers/changing-admin-password-on-windows)
                 + [How to reset the Windows Administrator password with the Windows customer rescue system](bare-metal-cloud/dedicated-servers/rcw-changing-admin-password-on-windows)
                 + [How to manage Intel SGX on a dedicated server](bare-metal-cloud/dedicated-servers/sgx-enable-and-use)
+                + [Run an attested Confidential VM on your Bare Metal server](bare-metal-cloud/dedicated-servers/occam-confidential-vm)
                 + [Hardware upgrade on an Advance, High Grade or Scale dedicated server](bare-metal-cloud/dedicated-servers/hardware-upgrade-hg-scale)
                 + [How to assign a tag to a Bare Metal server](bare-metal-cloud/dedicated-servers/resource-tag-assign)
                 + [How to install VMware ESXi 8 on a dedicated server](bare-metal-cloud/dedicated-servers/esxi-partitioning)
@@ -194,7 +195,7 @@
                 + [Dedicated Servers - Upgrading your Micron 7500 PRO firmware](bare-metal-cloud/dedicated-servers/micron-7500-fw-upgrade)
                 + [Verifying the BMC firmware version on a dedicated server](bare-metal-cloud/dedicated-servers/bmc-fw-update)
             + [Network](bare-metal-cloud-dedicated-servers-configuration-network)
-                + [Configuring OVHcloud Secondary DNS on a dedicated server](bare-metal-cloud/dedicated-servers/adding-secondary-dns-on-dedicated-server)
+                + [Using OVHcloud Secondary DNS with a dedicated server](bare-metal-cloud/dedicated-servers/adding-secondary-dns-on-dedicated-server)
                 + [Install an OVHcloud SSH key](bare-metal-cloud/dedicated-servers/ovh-ssh-key)
                 + [Understanding link aggregation on dedicated servers](bare-metal-cloud/dedicated-servers/link-aggregation-overview)
                 + [Configuring OVHcloud Link Aggregation in the OVHcloud Control Panel](bare-metal-cloud/dedicated-servers/ola-enable-manager)
@@ -265,6 +266,7 @@
         + [Migration](bare-metal-cloud-dedicated-servers-migration)
             + [Migrate data from one dedicated server to another](bare-metal-cloud/dedicated-servers/migrate-a-server-to-another)
             + [Copying data from one dedicated server to another using rsync](bare-metal-cloud/dedicated-servers/how-to-copy-data-from-one-dedicated-server-to-another-using-rsync)
+            + [End of Plesk and cPanel support for dedicated servers - Ensuring continuity of your services](bare-metal-cloud/dedicated-servers/eos-cpanel-plesk)
         + [Tutorials](bare-metal-cloud-dedicated-servers-tutorials)
             + [How to use PuTTY for SSH connections and authentication](web-cloud/web-hosting/ssh-using-putty-on-windows)
             + [Tutorial - Configuring pfSense network bridge](bare-metal-cloud/dedicated-servers/pfsense-bridging)
@@ -338,7 +340,7 @@
                 + [How to configure IPv6 on a VPS](bare-metal-cloud/virtual-private-servers/configure-ipv6)
                 + [How to configure reverse DNS for your server (PTR record)](bare-metal-cloud/virtual-private-servers/configuring-reverse-dns)
                 + [How to configure IP aliasing](bare-metal-cloud/virtual-private-servers/configuring-ip-aliasing)
-                + [How to configure OVHcloud Secondary DNS on a VPS with the OVHcloud API](bare-metal-cloud/virtual-private-servers/adding-secondary-dns-on-vps)
+                + [Using OVHcloud Secondary DNS with a VPS via the OVHcloud API](bare-metal-cloud/virtual-private-servers/adding-secondary-dns-on-vps)
             + [Advanced usage](bare-metal-cloud-virtual-private-servers-configuration-advanced-usage)
                 + [How to deploy cPanel on a VPS](bare-metal-cloud/virtual-private-servers/cpanel)
                 + [Automated Backup - Kernel panic (cPanel)](bare-metal-cloud/virtual-private-servers/cpanel-snapshot)
@@ -606,6 +608,12 @@
         + [Private VCF as-a-Service](products/hosted-private-cloud-private-vcf){landing=hosted-private-cloud/powered-by-vmware/private-vcf/overview}
             + [Key Concepts](hosted-private-cloud-private-vcf-key-concepts)
                 + [Private VCF as-a-Service - 3-AZ Stretched Cluster concepts](hosted-private-cloud/powered-by-vmware/private-vcf/3az-stretched-cluster-concepts){label=3-AZ Stretched Cluster concepts}
+            + [Configuration](hosted-private-cloud-private-vcf-configuration)
+                + [Private VCF as-a-Service - Configuring your cluster network](hosted-private-cloud/powered-by-vmware/private-vcf/network-configuration){label=Configuring your cluster network}
+                + [Private VCF as-a-Service - Managing a cluster's vSAN storage](hosted-private-cloud/powered-by-vmware/private-vcf/vsan-storage){label=Managing a cluster's vSAN storage}
+                + [Private VCF as-a-Service - Connecting an external NFS storage](hosted-private-cloud/powered-by-vmware/private-vcf/external-nfs-storage){label=Connecting an external NFS storage}
+                + [Private VCF as-a-Service - Understanding your users' rights](hosted-private-cloud/powered-by-vmware/private-vcf/rights-and-permissions){label=Understanding your users' rights}
+                + [Private VCF as-a-Service - Creating and cloning your VMs](hosted-private-cloud/powered-by-vmware/private-vcf/manage-virtual-machines){label=Creating and cloning your VMs}
     + [SNC Cloud Platform](hosted-private-cloud-snc-cloud-platform){landing=hosted-private-cloud/cloud-platform/landing-page-snc-cloud-platform}
         + [Getting started](hosted-private-cloud-snc-cloud-platform-getting-started)
             + [Getting started with your SNC Cloud Platform project](hosted-private-cloud/cloud-platform/getting-started)
@@ -874,6 +882,9 @@
                 + [Public Cloud & VPS - Image and OS life cycle and end of life/support announcements](public-cloud/compute/image-life-cycle)
                 + [Local Zone Compute - Features, Capabilities and Limitations](public-cloud/compute/local-zones-capabilities-limitations)
                 + [How to prevent your emails from being marked as spam](bare-metal-cloud/dedicated-servers/mail-sending-optimization)
+        + [Reserved Capacity](products/public-cloud-compute-reserved-capacity)
+            + [Getting started](public-cloud-compute-reserved-capacity-getting-started)
+                + [Create and manage a Reserved Capacity](public-cloud/compute/compute-reserved-capacity)
         + [Snapshot](products/public-cloud-compute-snapshot)
             + [Configuration](public-cloud-compute-snapshot-configuration)
                 + [Backing up an instance](public-cloud/compute/save-an-instance)
@@ -983,6 +994,7 @@
                     + [Object Storage - Enabling HTTPS on a static website using a custom domain](storage-and-backup/object-storage/s3-website-https){label=Enabling HTTPS on a static website using a custom domain}
                     + [Object Storage - How to connect Object Storage buckets with other resources in a vRack](storage-and-backup/object-storage/connect-other-ressources-in-vrack-private-network){label=How to connect Object Storage buckets with other resources in a vRack}
                     + [Object Storage - Get started with Private Endpoint (Beta)](storage-and-backup/object-storage/s3-private-endpoint){label=Get started with Private Endpoint (Beta)}
+                    + [Object Storage - Verify data integrity with checksums](storage-and-backup/object-storage/s3-checksums){label=Verify data integrity with checksums}
                 + [Migration](products/public-cloud-storage-object-storage-s3-migration)
                     + [Object Storage - How to migrate from an S3-compatible object storage provider to OVHcloud Object Storage](storage-and-backup/object-storage/s3-migration){label=How to migrate from an S3-compatible object storage provider to OVHcloud Object Storage}
                     + [Object Storage - How to migrate from OVHcloud Swift Object Storage to OVHcloud S3-compatible Object Storage](storage-and-backup/object-storage/s3-migration-swift-to-s3){label=How to migrate from OVHcloud Swift Object Storage to OVHcloud S3-compatible Object Storage}
@@ -1806,6 +1818,29 @@
                 + [AI Endpoints - Troubleshooting](public-cloud/ai-machine-learning/ai-endpoints-troubleshooting)
             + [Additional resources](public-cloud-ai-and-machine-learning-ai-endpoints-additional-resources)
                 + [AI Endpoints - Billing and lifecycle](public-cloud/ai-machine-learning/ai-endpoints-billing)
+        + [AI Routers](products/public-cloud-ai-and-machine-learning-ai-routers){landing=public-cloud/ai-machine-learning/ai-routers/overview}
+            + [Key concepts](public-cloud-ai-and-machine-learning-ai-routers-key-concepts)
+                + [AI Routers - Introduction](public-cloud/ai-machine-learning/ai-routers-introduction)
+                + [AI Routers - Core concepts](public-cloud/ai-machine-learning/ai-routers-core-concepts)
+                + [AI Routers - Create and manage routers](public-cloud/ai-machine-learning/ai-routers-routers)
+                + [AI Routers - Build a flow](public-cloud/ai-machine-learning/ai-routers-build-a-flow)
+                + [AI Routers - Switch and If](public-cloud/ai-machine-learning/ai-routers-switch-and-if)
+                + [AI Routers - Classifiers](public-cloud/ai-machine-learning/ai-routers-classifiers)
+                + [AI Routers - Results: Model and Error](public-cloud/ai-machine-learning/ai-routers-results)
+                + [AI Routers - Templates](public-cloud/ai-machine-learning/ai-routers-templates)
+                + [AI Routers - Model provider and key](public-cloud/ai-machine-learning/ai-routers-provider-and-key)
+                + [AI Routers - Base URL and keys](public-cloud/ai-machine-learning/ai-routers-endpoint-and-keys)
+                + [AI Routers - Test and Activity](public-cloud/ai-machine-learning/ai-routers-test-and-activity)
+                + [AI Routers - Use the OVHcloud API](public-cloud/ai-machine-learning/ai-routers-api)
+            + [Getting started](public-cloud-ai-and-machine-learning-ai-routers-getting-started)
+                + [AI Routers - Getting started](public-cloud/ai-machine-learning/ai-routers-getting-started)
+            + [Tutorials](public-cloud-ai-and-machine-learning-ai-routers-tutorials)
+                + [AI Routers - Tutorial - Build a cost-effective customer service platform](public-cloud/ai-machine-learning/ai-routers-tuto-customer-service)
+            + [Troubleshooting](public-cloud-ai-and-machine-learning-ai-routers-troubleshooting)
+                + [AI Routers - Troubleshooting](public-cloud/ai-machine-learning/ai-routers-troubleshooting)
+            + [Additional resources](public-cloud-ai-and-machine-learning-ai-routers-additional-resources)
+                + [AI Routers - Billing and limits](public-cloud/ai-machine-learning/ai-routers-billing)
+                + [AI Routers - FAQ](public-cloud/ai-machine-learning/ai-routers-faq)
     + [Quantum](products/public-cloud-quantum-computing){landing=public-cloud/quantum-computing/landing-page-quantum-computing}
         + [General information](products/public-cloud-quantum-computing-general-information)
             + [Capabilities](public-cloud/quantum-computing/capabilities)
@@ -2037,6 +2072,7 @@
             + [Data Platform APIs](public-cloud-data-platform-data-platform-apis){landing=public-cloud/data-platform/landing-page-developers-apis}
                 + [Authentication](public-cloud/data-platform/developers-api-authentication){label=Authentication}
             + [Custom Actions SDK](public-cloud-data-platform-custom-actions-sdk){landing=public-cloud/data-platform/landing-page-developers-python-sdk}
+                + [Migrate from the forepaas SDK](public-cloud/data-platform/developers-python-sdk-migration){label=Migrate from the forepaas SDK}
                 + [Quick starts](public-cloud-data-platform-quick-starts)
                     + [Quick start: dataset](public-cloud/data-platform/developers-python-sdk-quick-start-dataset){label=Quick start: dataset}
                     + [Quick start: bucket](public-cloud/data-platform/developers-python-sdk-quick-start-bucket){label=Quick start: bucket}
@@ -2055,6 +2091,7 @@
                     + [Use custom Python modules via Git](public-cloud/data-platform/developers-python-sdk-git){label=Use custom Python modules via Git}
                     + [Track data lineage](public-cloud/data-platform/developers-python-sdk-lineage){label=Track data lineage}
                     + [Manage rules and send quality reports](public-cloud/data-platform/developers-python-sdk-data-quality){label=Manage rules and send quality reports}
+            + [Connect an AI assistant to your Data Platform MCP server](public-cloud/data-platform/developers-mcp-server){label=Data Platform MCP}
             + [Front App and API SDKs](public-cloud/data-platform/developers-front-sdks)
         + [Manage your platform](public-cloud-data-platform-manage-your-platform){landing=public-cloud/data-platform/landing-page-manage}
             + [Navigate the platform](public-cloud/data-platform/manage-navigation)
@@ -2356,7 +2393,7 @@
                 + [Zimbra webmail - Delegating your email account](web-cloud/email-and-collaborative-solutions/zimbra/zimbra-delegation){label=Delegating your email account}
                 + [Zimbra webmail - Setting up an automatic reply](web-cloud/email-and-collaborative-solutions/zimbra/zimbra-automatic-replies){label=Setting up an automatic reply}
             + [Using your email account via the RoundCube webmail interface](web-cloud/email-and-collaborative-solutions/mx-plan/email-roundcube){label=Webmail Roundcube}
-        + [Migrating](web-cloud-email-collaborative-solutions-migration)
+        + [Migrating](web-cloud-email-collaborative-solutions-migration){landing=web-cloud/email-and-collaborative-solutions/migrating/landing-page-migration}
             + [Migrate your email accounts to another OVHcloud email offer](web-cloud/email-and-collaborative-solutions/migrating/migration-platform)
             + [MX Plan - Migrate automatically to Email Pro or Exchange](web-cloud/email-and-collaborative-solutions/migrating/migration-control-panel)
             + [Migrating email accounts using OVHcloud Mail Migrator](web-cloud/email-and-collaborative-solutions/migrating/omm-migrate-email-account-to-ovhcloud)
@@ -2384,19 +2421,19 @@
                 + [Creating filters for your email accounts](web-cloud/email-and-collaborative-solutions/mx-plan/feature-filters)
                 + [Delegating the management of your email accounts to another person](web-cloud/email-and-collaborative-solutions/mx-plan/feature-delegation)
             + [Setting up an email application on your computer](web-cloud-email-collaborative-solutions-mx-plan-setting-up-email-application-on-computer)
-                + [Configuring your email account in Outlook for Windows](web-cloud/email-and-collaborative-solutions/mx-plan/how-to-configure-outlook-2016)
-                + [Configuring your email account in Outlook for macOS](web-cloud/email-and-collaborative-solutions/mx-plan/how-to-configure-outlook-2016-mac)
-                + [Configuring an email account on the macOS Mail app](web-cloud/email-and-collaborative-solutions/mx-plan/how-to-configure-mail-macos)
-                + [Configuring an email account on Thunderbird for Windows](web-cloud/email-and-collaborative-solutions/mx-plan/how-to-configure-thunderbird-windows)
-                + [Configuring an email account on Thunderbird for macOS](web-cloud/email-and-collaborative-solutions/mx-plan/how-to-configure-thunderbird-mac)
-                + [Configuring your email account in the Mail application for Windows 10](web-cloud/email-and-collaborative-solutions/mx-plan/how-to-configure-windows-10)
+                + [Configure your email address on classic Outlook for Windows](web-cloud/email-and-collaborative-solutions/mx-plan/how-to-configure-outlook-2016)
+                + [Configure your email address on Outlook for macOS](web-cloud/email-and-collaborative-solutions/mx-plan/how-to-configure-outlook-2016-mac)
+                + [Configure your email address on Mail for macOS](web-cloud/email-and-collaborative-solutions/mx-plan/how-to-configure-mail-macos)
+                + [Configure your email address on Thunderbird for Windows](web-cloud/email-and-collaborative-solutions/mx-plan/how-to-configure-thunderbird-windows)
+                + [Configure your email address on Thunderbird for macOS](web-cloud/email-and-collaborative-solutions/mx-plan/how-to-configure-thunderbird-mac)
+                + [Configure your email address on the new Outlook for Windows](web-cloud/email-and-collaborative-solutions/mx-plan/how-to-configure-windows-10)
             + [Setting up an email application on your mobile device](web-cloud-email-collaborative-solutions-mx-plan-setting-up-email-application-on-mobile-device)
-                + [Configuring an email account on iPhone and iPad](web-cloud/email-and-collaborative-solutions/mx-plan/how-to-configure-ios)
-                + [Configuring an email account on Android via the Gmail app](web-cloud/email-and-collaborative-solutions/mx-plan/how-to-configure-android)
-                + [Configure your email account in Outlook for Android](web-cloud/email-and-collaborative-solutions/mx-plan/email-outlook-app-android)
-                + [Configure your email account in Outlook for iOS](web-cloud/email-and-collaborative-solutions/mx-plan/email-outlook-app-ios)
+                + [Configure your email address on Mail for iPhone and iPad](web-cloud/email-and-collaborative-solutions/mx-plan/how-to-configure-ios)
+                + [Configure your email address on Gmail for Android](web-cloud/email-and-collaborative-solutions/mx-plan/how-to-configure-android)
+                + [Configure your email address on Outlook for Android](web-cloud/email-and-collaborative-solutions/mx-plan/email-outlook-app-android)
+                + [Configure your email address on Outlook for iOS](web-cloud/email-and-collaborative-solutions/mx-plan/email-outlook-app-ios)
             + [Adding your email account to an existing email service](web-cloud-email-collaborative-solutions-mx-plan-adding-email-address-on-existing-email-service)
-                + [Configuring an email account on the Gmail online interface](web-cloud/email-and-collaborative-solutions/mx-plan/how-to-configure-gmail)
+                + [Configure your email address on the Gmail online interface](web-cloud/email-and-collaborative-solutions/mx-plan/how-to-configure-gmail)
         + [Email Pro](products/web-cloud-email-collaborative-solutions-email-pro){landing=web-cloud/email-and-collaborative-solutions/email-pro/landing-page-email-pro}
             + [Getting started](web-cloud-email-collaborative-solutions-email-pro-getting-started)
                 + [Configuring your Email Pro solution](web-cloud/email-and-collaborative-solutions/email-pro/first-config)
@@ -2691,6 +2728,7 @@
                 + [Object Storage - Enabling HTTPS on a static website using a custom domain](storage-and-backup/object-storage/s3-website-https){label=Enabling HTTPS on a static website using a custom domain}
                 + [Object Storage - How to connect Object Storage buckets with other resources in a vRack](storage-and-backup/object-storage/connect-other-ressources-in-vrack-private-network){label=How to connect Object Storage buckets with other resources in a vRack}
                 + [Object Storage - Get started with Private Endpoint (Beta)](storage-and-backup/object-storage/s3-private-endpoint){label=Get started with Private Endpoint (Beta)}
+                + [Object Storage - Verify data integrity with checksums](storage-and-backup/object-storage/s3-checksums){label=Verify data integrity with checksums}
             + [Migration](products/storage-object-storage-s3-migration)
                 + [Object Storage - How to migrate from an S3-compatible object storage provider to OVHcloud Object Storage](storage-and-backup/object-storage/s3-migration){label=How to migrate from an S3-compatible object storage provider to OVHcloud Object Storage}
                 + [Object Storage - How to migrate from OVHcloud Swift Object Storage to OVHcloud S3-compatible Object Storage](storage-and-backup/object-storage/s3-migration-swift-to-s3){label=How to migrate from OVHcloud Swift Object Storage to OVHcloud S3-compatible Object Storage}
@@ -3196,9 +3234,9 @@
                 + [Set up logs forwarding for OVHcloud Connect](network/ovhcloud-connect/logs-forwarding)
                 + [OVHcloud Dedicated Servers Logs Forwarding](bare-metal-cloud/dedicated-servers/dedicated-servers-logs-to-customers)
             + [IAM](observability-logs-data-platform-iam)
-                + [IAM Presentation & FAQ](manage-and-operate/observability/logs-data-platform/iam-presentation-faq)
-                + [IAM Access Management](manage-and-operate/observability/logs-data-platform/iam-access-management)
-                + [IAM Migration](manage-and-operate/observability/logs-data-platform/iam-migration)
+                + [IAM for Logs Data Platform - Signing in to Graylog, OpenSearch Dashboards and Grafana](manage-and-operate/observability/logs-data-platform/iam-presentation-faq){label=Web interfaces}
+                + [IAM for Logs Data Platform - Configuring Access Rights](manage-and-operate/observability/logs-data-platform/iam-access-management){label=Managing access rights}
+                + [IAM for Logs Data Platform - Authenticating API calls with tokens](manage-and-operate/observability/logs-data-platform/tokens){label=Authenticating API calls with tokens}
             + [Ingesting your logs](observability-logs-data-platform-ingestion)
                 + [Field naming convention](manage-and-operate/observability/logs-data-platform/field-naming-conventions)
                 + [Mutualized Inputs](manage-and-operate/observability/logs-data-platform/ingestion-inputs-mutualized)
@@ -3229,7 +3267,6 @@
             + [Security and conformity](observability-logs-data-platform-security-conformity)
                 + [Archiving your logs - Cold-storage](manage-and-operate/observability/logs-data-platform/archive-cold-storage)
                 + [Encrypting your logs archives](manage-and-operate/observability/logs-data-platform/cold-storage-encryption)
-                + [Securing Logs Data Platform's APIs with tokens](manage-and-operate/observability/logs-data-platform/tokens)
             + [Use cases](observability-logs-data-platform-usecases)
                 + [Tracking slow MySQL queries with Logs Data Platform](manage-and-operate/observability/logs-data-platform/usecase-mysql-slow-queries)
                 + [Supervising your HAProxy deployment with Logs Data Platform](manage-and-operate/observability/logs-data-platform/haproxy)

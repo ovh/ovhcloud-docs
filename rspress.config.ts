@@ -21,6 +21,7 @@ import { nav } from './config/nav';
 import { regionConfig } from './config/regions';
 import type { Locale } from './config/shared';
 import { sidebar } from './config/sidebar';
+import { trailingSlashScript } from './config/trailing-slash-script';
 import { pluginLastUpdatedFromFrontmatter } from './plugins/lastUpdatedFromFrontmatter';
 import { swapMermaidJsYaml } from './plugins/mermaidJsYaml';
 import { rehypeLazyImages } from './plugins/rehypeLazyImages';
@@ -162,19 +163,12 @@ export default defineConfig({
           children: hubRegionHeadScript,
         },
         {
-          // Trailing-slash normalization — mirrors rspress.config.build.ts.
-          // Strips a trailing slash from locale-prefixed paths and replace()s
-          // to the canonical no-slash URL before React mounts (no 404 flash).
-          // Excludes `/` and bare locale roots (`/fr/`, `/en/`, …).
+          // Trailing-slash normalization, on every page in dev. Production
+          // carries it in the 404 pages only (config/trailing-slash-script.ts).
           tag: 'script',
           head: true,
           append: false,
-          children: [
-            '(function(){var p=location.pathname;',
-            'if(/^\\/(fr|en|de|es|it|pl|pt)\\/.+\\/$/.test(p)){',
-            'location.replace(p.replace(/\\/+$/,"")+location.search+location.hash);',
-            '}})();',
-          ].join(''),
+          children: trailingSlashScript,
         },
         // Cookie policy for a region the CMP does not cover yet (see
         // config/regions.ts `cookieScript`).
@@ -347,9 +341,13 @@ export default defineConfig({
       path.join(__dirname, 'components/ProductDirectory/ProductDirectory.tsx'),
       path.join(__dirname, 'components/Banner/Banner.tsx'),
       path.join(__dirname, 'components/MermaidDiagram/MermaidDiagram.tsx'),
+      path.join(__dirname, 'components/QRCodeViewer/QRCodeViewer.tsx'),
     ],
     link: {
       checkDeadLinks: true,
+      // Same as rspress.config.build.ts: on by default since Rspress 2.1,
+      // off until the dead-anchor backlog is known.
+      checkAnchors: false,
     },
     shiki: {
       // Removed 'markdown' and 'mdx' - they disable lazy loading and slow down dev SSR

@@ -42,7 +42,40 @@ const blankLineBeforeCalloutClose: Rule = (file, lines) => {
   return findings;
 };
 
-const RULES: Rule[] = [blankLineBeforeCalloutClose];
+/**
+ * A guide link ending with "/" (`](/guides/a/b/)`) points at a URL no page is
+ * served at: cleanUrls emits flat files (`b.html`), so the static server
+ * answers the slash form with the 404 page, and the per-page `.md` export
+ * turns it into `…/b/index.md`, which does not exist. Readers only land on
+ * the page through the 404 page's JavaScript redirect; agents never do.
+ */
+const noTrailingSlashGuideLink: Rule = (file, lines) => {
+  const FENCE = /^\s*(```|~~~)/;
+  const LINK =
+    /(?:\]\(\s*<?|\b(?:href|link)=["'])(\/guides\/[^)\s>"'#?]*?)\/+(?=[#)\s>"'])/g;
+
+  const findings: string[] = [];
+  let inCode = false;
+  for (let i = 0; i < lines.length; i++) {
+    if (FENCE.test(lines[i])) {
+      inCode = !inCode;
+      continue;
+    }
+    if (inCode) continue;
+    // Even segments sit outside inline code spans.
+    const segments = lines[i].split('`').filter((_, j) => j % 2 === 0);
+    for (const segment of segments) {
+      for (const [, target] of segment.matchAll(LINK)) {
+        findings.push(
+          `${file}:${i + 1}: remove the trailing slash from "${target}/" (the page is served at "${target}")`,
+        );
+      }
+    }
+  }
+  return findings;
+};
+
+const RULES: Rule[] = [blankLineBeforeCalloutClose, noTrailingSlashGuideLink];
 
 function findMdxFiles(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
@@ -53,7 +86,11 @@ function findMdxFiles(dir: string): string[] {
 }
 
 const paths = process.argv.slice(2);
-const files = paths.length > 0 ? paths : findMdxFiles('docs');
+// Fragment bodies are expanded into the guides, so they are content too.
+const files =
+  paths.length > 0
+    ? paths
+    : [...findMdxFiles('docs'), ...findMdxFiles('config/fragments')];
 
 const findings: string[] = [];
 for (const file of files) {

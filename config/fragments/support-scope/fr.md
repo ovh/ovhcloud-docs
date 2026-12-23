@@ -17,7 +17,7 @@ Pour recevoir l’assistance appropriée en cas de problème, suivez ces recomma
 
 - **Vous souhaitez obtenir des conseils personnalisés ou discuter d’un sujet qui n’est pas traité en détail dans notre documentation ?**<br />
   Rejoignez la [communauté OVHcloud](/links/community) pour y rechercher votre sujet et échanger avec d’autres utilisateurs.
-- **Vous devez signaler un incident concernant votre service OVHcloud ou vous rencontrez des difficultés dans l’espace client OVHcloud ?**<br />
+- **Vous devez signaler un incident concernant votre service OVHcloud ou vous rencontrez des difficultés dans la console OVHcloud ?**<br />
   Créez une demande d’assistance dans notre [centre d’aide](/links/support-contact).
 - **Vous avez besoin d’une assistance professionnelle pour votre projet ou d’aide pour des tâches en dehors de notre périmètre de support ?**<br />
   Consultez notre [portail des partenaires](/links/partner) pour trouver des experts des solutions OVHcloud.
