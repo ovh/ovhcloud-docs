@@ -9,7 +9,8 @@ type OfferKey =
   | 'mx-plan'
   | 'zimbra-starter'
   | 'hosted-exchange'
-  | 'private-exchange';
+  | 'private-exchange'
+  | 'email-pro';
 
 interface OfferDef {
   /** Product name: a proper noun, never localized. */
@@ -42,7 +43,8 @@ const MailIcon = () => (
 
 // Zones checked on the public order catalogue (2026-12-18): Zimbra Starter is
 // sold in the EU subsidiaries only; MX Plan in every zone. Checked 2026-12-23:
-// Hosted Exchange is sold in EU and CA, Private Exchange in EU only.
+// Hosted Exchange is sold in EU and CA, Private Exchange and Email Pro in EU
+// only.
 const OFFERS: Record<OfferKey, OfferDef> = {
   'mx-plan': {
     name: 'MX Plan',
@@ -60,7 +62,7 @@ const OFFERS: Record<OfferKey, OfferDef> = {
     accent: '#e8884a',
     icon: () => <WebmailIcon name="zimbra" size={18} />,
   },
-  // Same glyph and accent as the OWA webmail card, the webmail of both offers.
+  // Same glyph and accent as the OWA webmail card, the webmail of these offers.
   'hosted-exchange': {
     name: 'Hosted Exchange',
     zones: ['eu', 'ca'],
@@ -72,6 +74,13 @@ const OFFERS: Record<OfferKey, OfferDef> = {
     name: 'Private Exchange',
     zones: ['eu'],
     href: '/guides/web-cloud/email-and-collaborative-solutions/microsoft-exchange/landing-page-microsoft-exchange',
+    accent: '#6696e7',
+    icon: () => <WebmailIcon name="owa" size={18} />,
+  },
+  'email-pro': {
+    name: 'Email Pro',
+    zones: ['eu'],
+    href: '/guides/web-cloud/email-and-collaborative-solutions/email-pro/landing-page-email-pro',
     accent: '#6696e7',
     icon: () => <WebmailIcon name="owa" size={18} />,
   },
