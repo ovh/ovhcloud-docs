@@ -40,6 +40,21 @@ export function normalizePath(p: string): string {
  * which is the source of truth for navigation labels and is locale-translated
  * by Rspress at render time.
  */
+/**
+ * Page of a group with no `{landing=}`: an "Overview" entry listed directly
+ * under it (Manage and Operate > API, KMS, IAM). That entry is the product's
+ * page, so the group's crumb links to it rather than being dropped as a
+ * page-less level by navigableTrail. Same rule as the llms model's
+ * hasOwnIndex (scripts/lib/llms/model.ts).
+ */
+function overviewLink(group: NormalizedSidebarGroup): string | null {
+  for (const child of group.items) {
+    if (isSidebarGroup(child) || !('link' in child) || !child.link) continue;
+    if (normalizePath(child.link).endsWith('/overview')) return child.link;
+  }
+  return null;
+}
+
 function walk(
   items: SidebarChild[],
   targetNorm: string,
@@ -64,17 +79,36 @@ function walk(
     ) {
       // For overview leaves, end at the parent group — the parent label IS
       // the overview page; appending a redundant "Overview" step is noise.
-      if (linkNorm.endsWith('/overview')) return trail;
+      // A group whose own link is its overview (`{landing=…/overview}`) IS
+      // that page: it ends the trail, or the page would show its universe
+      // as its last crumb (Compute overview read "Home › Public Cloud").
+      if (linkNorm.endsWith('/overview') && !isSidebarGroup(item)) return trail;
       return [...trail, { title: text ?? '', link: link ?? null }];
     }
 
     if (isSidebarGroup(item)) {
-      const nextTrail = [...trail, { title: text ?? '', link: link ?? null }];
+      const nextTrail = [
+        ...trail,
+        { title: text ?? '', link: link ?? overviewLink(item) },
+      ];
       const hit = walk(item.items, targetNorm, nextTrail, skipNonCanonical);
       if (hit) return hit;
     }
   }
   return null;
+}
+
+/**
+ * Keep only the crumbs a reader can follow: every ancestor with a page of its
+ * own (a `{landing=}` group, or a product whose overview is its page), plus
+ * the last crumb (the current page). Universes, sections and sub-sections
+ * have no page: they stay in the sidebar and leave the breadcrumb. A trail of
+ * plain-text taxonomy labels gives readers nothing to click, and gives search
+ * engines and LLMs a hierarchy no URL backs (a BreadcrumbList item needs a
+ * URL anyway, see ./jsonLd.ts).
+ */
+export function navigableTrail(trail: Crumb[]): Crumb[] {
+  return trail.filter((crumb, i) => crumb.link || i === trail.length - 1);
 }
 
 /**

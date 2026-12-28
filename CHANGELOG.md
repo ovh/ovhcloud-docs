@@ -1,5 +1,27 @@
 # Changelog
 
+## 2026.12.28
+
+### Features
+
+#### All regions
+- **theme:** shorten the breadcrumb and add BreadcrumbList data (#1461)
+
+### Fixes
+
+#### All regions
+- **sidebar:** drop the products/ ref of 23 section groups
+
+### Maintenance
+
+#### All regions
+- **build:** refresh es-toolkit and cross-spawn
+- **deps:** bump axios from 1.21.0 to 1.22.0
+
+### Documentation
+- EU: 105 guides across de, en, es, fr, it, pl, pt
+- US: 5 guides across en
+
 ## 2026.12.24
 
 ### Documentation
