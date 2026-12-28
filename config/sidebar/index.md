@@ -2483,7 +2483,6 @@
                 + [Configure Exchange on classic Outlook for Windows](web-cloud/email-and-collaborative-solutions/microsoft-exchange/how-to-configure-outlook-2016)
                 + [Configure Exchange on Outlook for macOS](web-cloud/email-and-collaborative-solutions/microsoft-exchange/how-to-configure-outlook-2016-mac)
                 + [Configure Exchange on Mail for macOS](web-cloud/email-and-collaborative-solutions/microsoft-exchange/how-to-configure-mail-macos)
-                + [Configure Exchange on Mail for Windows](web-cloud/email-and-collaborative-solutions/microsoft-exchange/how-to-configure-windows-10)
                 + [Configure Exchange on Thunderbird for Windows](web-cloud/email-and-collaborative-solutions/microsoft-exchange/how-to-configure-thunderbird-windows)
                 + [Configure Exchange on Thunderbird for macOS](web-cloud/email-and-collaborative-solutions/microsoft-exchange/how-to-configure-thunderbird-mac)
             + [Setting up an email application on your mobile device](web-cloud-email-collaborative-solutions-microsoft-exchange-setting-up-email-application-on-mobile-device)
