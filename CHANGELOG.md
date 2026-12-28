@@ -2,6 +2,16 @@
 
 ## 2026.12.28
 
+### Features
+
+#### All regions
+- **theme:** shorten the breadcrumb and add BreadcrumbList data (#1461)
+
+### Fixes
+
+#### All regions
+- **sidebar:** drop the products/ ref of 23 section groups
+
 ### Maintenance
 
 #### All regions
@@ -9,7 +19,7 @@
 - **deps:** bump axios from 1.21.0 to 1.22.0
 
 ### Documentation
-- EU: 91 guides across de, en, es, fr, it, pl, pt
+- EU: 105 guides across de, en, es, fr, it, pl, pt
 
 ## 2026.12.24
 
