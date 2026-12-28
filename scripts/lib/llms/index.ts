@@ -16,6 +16,7 @@ import {
   productPages,
   type SidebarNode,
 } from './model';
+import { applyPageContext } from './page-context';
 import {
   type RenderContext,
   renderDirectory,
@@ -99,6 +100,9 @@ export function generateLlms(opts: GenerateLlmsOptions): LocaleLlmsStats[] {
       othersTitle: OTHERS_TITLE[locale] ?? OTHERS_TITLE.en,
       productKeys: opts.productKeys,
     });
+    // Before any bundle reads a page: the full files carry the same
+    // frontmatter (the hint itself is stripped there, see renderFullPage).
+    applyPageContext(model, urlBase);
     const shared = opts.locales.find((l) => l.lang === locale);
     const ctx: RenderContext = {
       urlBase,
