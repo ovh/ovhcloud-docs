@@ -9,7 +9,7 @@
 - **deps:** bump axios from 1.21.0 to 1.22.0
 
 ### Documentation
-- EU: 42 guides across de, en, es, fr, it, pl, pt
+- EU: 91 guides across de, en, es, fr, it, pl, pt
 
 ## 2026.12.24
 
