@@ -1268,7 +1268,6 @@
         + [IAM](manage-and-operate-logs-data-platform-iam)
             + [IAM for Logs Data Platform - Presentation and FAQ](manage-and-operate/logs-data-platform/iam-presentation-faq)
             + [IAM for Logs Data Platform - Configuring access rights](manage-and-operate/logs-data-platform/iam-access-management)
-            + [IAM for Logs Data Platform - Migration and breaking changes](manage-and-operate/logs-data-platform/iam-migration)
         + [Ingesting your logs](manage-and-operate-logs-data-platform-ingesting-your-logs)
             + [Pushing Logs with a Logging Library - Python 3.x logging-ldp](manage-and-operate/logs-data-platform/logging-ldp)
             + [Pushing Logs with a Logging Library - Rust gelf_logger and log4rs-gelf](manage-and-operate/logs-data-platform/rust-libs)
@@ -1325,7 +1324,7 @@
     + [Secret Manager](products/manage-and-operate-secret-manager){landing=manage-and-operate/secret-manager/landing-page-secret-manager}
         + [Using the Secret Manager with the REST API](manage-and-operate/secret-manager/rest-api)
         + [Using the Secret Manager with the HashiCorp Vault KV2-compliant API](manage-and-operate/secret-manager/kv2-api)
-        + [Using the Secret Manager in the OVHcloud Control Panel](manage-and-operate/secret-manager/use-secret-manager)
+        + [Using the Secret Manager in the OVHcloud Console](manage-and-operate/secret-manager/use-secret-manager)
         + [How to use Kubernetes External Secret Operator with Secret Manager](manage-and-operate/secret-manager/external-secret-operator)
         + [Official third-party integrations with OVHcloud Secret Manager](manage-and-operate/secret-manager/third-party-integrations)
         + [OKMS authentication methods](manage-and-operate/kms/okms-authentication-methods)
