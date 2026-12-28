@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026.12.28
+
+### Maintenance
+
+#### All regions
+- **deps:** bump axios from 1.21.0 to 1.22.0
+
 ## 2026.12.24
 
 ### Documentation
