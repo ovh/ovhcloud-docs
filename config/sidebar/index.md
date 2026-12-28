@@ -971,7 +971,7 @@
                 + [Network - FAQ](public-cloud/network-services/faq)
                 + [Understanding OpenStack API logs](public-cloud/compute/openstack-api-logs)
     + [Storage](products/public-cloud-storage)
-        + [Object Storage](products/public-cloud-storage-object-storage)
+        + [Object Storage](products/public-cloud-storage-object-storage){landing=storage-and-backup/object-storage/overview}{canonical=false}
             + [S3 compatible](products/public-cloud-storage-object-storage-s3){landing=storage-and-backup/object-storage/landing-page-object-storage}{canonical=false}
                 + [Key Concepts](products/public-cloud-storage-object-storage-s3-key-concepts)
                     + [Object Storage - Choosing the right storage class for your needs](storage-and-backup/object-storage/s3-choosing-the-right-storage-class-for-your-needs){label=Choosing the right storage class for your needs}
@@ -2706,7 +2706,7 @@
                 + [Managing an SMS SMPP account](web-cloud/messaging/sms/smpp-control-panel)
                 + [SMPP Technical Specifications](web-cloud/messaging/sms/smpp-specification)
 + Storage and Backup
-    + [Object Storage](products/storage-object-storage)
+    + [Object Storage](products/storage-object-storage){landing=storage-and-backup/object-storage/overview}
         + [S3 compatible](products/storage-object-storage-s3){landing=storage-and-backup/object-storage/landing-page-object-storage}
             + [Key Concepts](products/storage-object-storage-s3-key-concepts)
                 + [Object Storage - Choosing the right storage class for your needs](storage-and-backup/object-storage/s3-choosing-the-right-storage-class-for-your-needs){label=Choosing the right storage class for your needs}
@@ -3148,8 +3148,7 @@
         + [How to troubleshoot your network using OVHcloud tools](network/network-tools)
         + [How can I find out if my IP address is managed by OVHcloud?](network/whois-ip)
 + Manage and Operate
-    + [API](products/manage-operate-api)
-        + [Overview](manage-and-operate/api/overview)
+    + [API](products/manage-operate-api){landing=manage-and-operate/api/overview}
         + [Getting started](manage-operate-api-getting-started)
             + [First Steps with the OVHcloud APIs](manage-and-operate/api/first-steps)
             + [Exploring the OVHcloud APIs](manage-and-operate/api/console-preview)
@@ -3162,8 +3161,7 @@
             + [Managing OVHcloud service accounts](manage-and-operate/api/manage-service-account)
             + [How to use the OVHcloud API with Oauth2](account-and-service-management/account-information/authenticate-api-with-service-account)
             + [How to enable OVHcloud account logs forwarding](manage-and-operate/iam/logs-forwarding)
-    + [User management & Federation](products/manage-operate-user)
-        + [Overview](manage-and-operate/iam/overview)
+    + [User management & Federation](products/manage-operate-user){landing=manage-and-operate/iam/overview}
         + [Getting started](manage-operate-user-getting-started)
             + [Presentation of identities that can interact within an OVHcloud account](manage-and-operate/iam/identities-management)
             + [Managing local users](account-and-service-management/account-information/ovhcloud-users-management)
@@ -3174,8 +3172,7 @@
             + [Enabling Google Workspace SSO connections with your OVHcloud account](account-and-service-management/account-information/ovhcloud-account-connect-saml-google-workspace)
             + [Enabling Azure AD SSO connections with your OVHcloud account](account-and-service-management/account-information/ovhcloud-account-connect-saml-azure-ad)
             + [Enabling Okta SSO connections with your OVHcloud account](account-and-service-management/account-information/ovhcloud-account-connect-saml-okta)
-    + [IAM](manage-operate-iam)
-        + [Overview](manage-and-operate/iam/overview)
+    + [IAM](products/manage-operate-iam){landing=manage-and-operate/iam/landing-page-iam}
         + [How to use IAM policies using the OVHcloud API](account-and-service-management/account-information/iam-policies-api)
         + [How to use IAM policies using the OVHcloud Control Panel](account-and-service-management/account-information/iam-policy-ui)
         + [List of permission groups managed by OVHcloud](account-and-service-management/account-information/iam-permission-groups)
@@ -3248,8 +3245,7 @@
                 + [Pushing logs from a Kubernetes cluster to Logs Data Platform using Fluent Bit](manage-and-operate/observability/logs-data-platform/kubernetes-fluent-bit)
                 + [SAP logs on OVHcloud Logs Data Platform - Solution Setup](hosted-private-cloud/sap-on-ovhcloud/cookbook-sap-logs-on-ovhcloud-logs-data-platform-solution-setup)
                 + [Extracting logs from Logs Data Platform](manage-and-operate/observability/logs-data-platform/extract-logs)
-    + [Key Management Service (KMS)](manage-operate-kms)
-        + [Overview](manage-and-operate/kms/overview)
+    + [Key Management Service (KMS)](products/manage-operate-kms){landing=manage-and-operate/kms/overview}
         + [Official third-party integrations with OVHcloud KMS](manage-and-operate/kms/third-party-integrations)
         + [Getting started with OVHcloud Key Management Service (KMS)](manage-and-operate/kms/quick-start)
         + [OKMS authentication methods](manage-and-operate/kms/okms-authentication-methods)
@@ -3262,7 +3258,7 @@
         + [How to encrypt Kubernetes ETCD with OVHcloud KMS](manage-and-operate/kms/kms-etcd)
         + [Encrypting a Block Storage volume with LUKS](public-cloud/compute/encrypting-a-block-storage-volume-with-luks)
         + [Pushing logs from OVHcloud KMS to Logs Data Platform](manage-and-operate/kms/logs)
-    + [Secret Manager](manage-operate-secret-manager)
+    + [Secret Manager](products/manage-operate-secret-manager){landing=manage-and-operate/secret-manager/landing-page-secret-manager}
         + [Getting started with Secret Manager](manage-and-operate/secret-manager/secret-manager-ui)
         + [Official third-party integrations with OVHcloud Secret Manager](manage-and-operate/secret-manager/third-party-integrations)
         + [OKMS authentication methods](manage-and-operate/kms/okms-authentication-methods)
@@ -3272,7 +3268,7 @@
         + [OKMS Architecture overview](manage-and-operate/kms/architecture-overview)
         + [OKMS - Shared responsibilities](manage-and-operate/kms/raci)
         + [How to use Kubernetes External Secret Operator with Secret Manager](manage-and-operate/secret-manager/external-secret-operator)
-    + [Cloud HSM](manage-operate-cloud-hsm)
+    + [Cloud HSM](products/manage-operate-cloud-hsm){landing=manage-and-operate/cloud-hsm/landing-page-cloud-hsm}
         + [Cloud HSM - Architecture and high availability](manage-and-operate/cloud-hsm/architecture)
         + [Getting started with Cloud HSM](manage-and-operate/cloud-hsm/quick-start)
         + [Installing and configuring the Cloud HSM PKCS#11 driver](manage-and-operate/cloud-hsm/pkcs11-driver)
