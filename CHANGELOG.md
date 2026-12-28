@@ -5,6 +5,7 @@
 ### Maintenance
 
 #### All regions
+- **build:** refresh es-toolkit and cross-spawn
 - **deps:** bump axios from 1.21.0 to 1.22.0
 
 ## 2026.12.24
