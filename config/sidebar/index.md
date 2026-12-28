@@ -330,7 +330,7 @@
             + [Repartitioning a VPS after an upgrade](bare-metal-cloud/virtual-private-servers/upsize-vps-partition)
             + [First steps with pre-installed applications](bare-metal-cloud/virtual-private-servers/apps-first-steps)
             + [How to use the KVM console to access a VPS](bare-metal-cloud/virtual-private-servers/using-kvm-for-vps)
-        + [Configuration](products/bare-metal-cloud-virtual-private-servers-configuration)
+        + [Configuration](bare-metal-cloud-virtual-private-servers-configuration)
             + [Backup options](bare-metal-cloud-virtual-private-configuration-servers-backups)
                 + [How to use snapshots on a VPS](bare-metal-cloud/virtual-private-servers/using-snapshots-on-a-vps)
                 + [How to use automated backups on a VPS](bare-metal-cloud/virtual-private-servers/using-automated-backups-on-a-vps)
@@ -780,7 +780,7 @@
             + [Creating your first OVHcloud Public Cloud project](public-cloud/cross-functional/create-a-public-cloud-project)
             + [Getting started with OVHcloud Shell](public-cloud/cross-functional/getting-started-ovhcloudshell) 
             + [Getting Started with OVHcloud CLI](manage-and-operate/cli/getting-started)
-        + [Configuration](products/public-cloud-cross-functional-configuration)
+        + [Configuration](public-cloud-cross-functional-configuration)
             + [Billing management](public-cloud-cross-functional-configuration-billing-information)
                 + [How to increase Public Cloud quotas](public-cloud/cross-functional/increasing-public-cloud-quota)
                 + [How to manage a Savings Plan](public-cloud/cross-functional/compute-managing-savings-plan)
@@ -793,7 +793,7 @@
             + [Migrating a Compute instance and its Block Storage volume from a Local Zone to a 1-AZ or 3-AZ region](public-cloud/cross-functional/migrating-instance-and-volume-from-local-zone)
             + [Architecture Reference - Building a Landing Zone with OVHcloud Public Cloud](public-cloud/cross-functional/landing-zone-migration)
             + [Hub and spoke landing zone on OVHcloud Public Cloud](public-cloud/cross-functional/landing-zone-hub-spoke-cloud-architects)
-        + [Tutorials](products/public-cloud-cross-functional-tutorials)
+        + [Tutorials](public-cloud-cross-functional-tutorials)
             + [Managing from Horizon](public-cloud-cross-functional-tutorials-horizon)
                 + [Introducing Horizon](public-cloud/cross-functional/introducing-horizon)
                 + [Access and security settings in Horizon](public-cloud/cross-functional/compute-horizon-access-security)
@@ -973,15 +973,15 @@
     + [Storage](products/public-cloud-storage)
         + [Object Storage](products/public-cloud-storage-object-storage){landing=storage-and-backup/object-storage/overview}{canonical=false}
             + [S3 compatible](products/public-cloud-storage-object-storage-s3){landing=storage-and-backup/object-storage/landing-page-object-storage}{canonical=false}
-                + [Key Concepts](products/public-cloud-storage-object-storage-s3-key-concepts)
+                + [Key Concepts](public-cloud-storage-object-storage-s3-key-concepts)
                     + [Object Storage - Choosing the right storage class for your needs](storage-and-backup/object-storage/s3-choosing-the-right-storage-class-for-your-needs){label=Choosing the right storage class for your needs}
                     + [Object Storage - Endpoints and Object Storage geoavailability](storage-and-backup/object-storage/s3-location){label=Endpoints and Object Storage geoavailability}
                     + [Comparison of Object Storage Deployment Modes - Understanding 3-AZ / 1-AZ / Local Zones](storage-and-backup/object-storage/s3-regions-comparison)
                     + [Cold Archive - Overview](storage-and-backup/object-storage/cold-archive-overview)
-                + [Getting Started](products/public-cloud-storage-object-storage-s3-getting-started)
+                + [Getting Started](public-cloud-storage-object-storage-s3-getting-started)
                     + [Object Storage - Getting started with Object Storage](storage-and-backup/object-storage/s3-getting-started-with-object-storage){label=Getting started}
                     + [Object Storage - Identity and access management](storage-and-backup/object-storage/s3-identity-and-access-management){label=Identity and access management}
-                + [Configuration](products/public-cloud-storage-object-storage-s3-configuration)
+                + [Configuration](public-cloud-storage-object-storage-s3-configuration)
                     + [Object Storage - Getting Started with Versioning](storage-and-backup/object-storage/s3-versioning){label=Getting Started with Versioning}
                     + [Object Storage - Smart Storage Management with Lifecycle Rules](storage-and-backup/object-storage/s3-bucket-lifecycle){label=Smart Storage Management with Lifecycle Rules}
                     + [Object Storage - Master asynchronous replication across your buckets](storage-and-backup/object-storage/s3-asynchronous-replication){label=Master asynchronous replication across your buckets}
@@ -995,10 +995,10 @@
                     + [Object Storage - How to connect Object Storage buckets with other resources in a vRack](storage-and-backup/object-storage/connect-other-ressources-in-vrack-private-network){label=How to connect Object Storage buckets with other resources in a vRack}
                     + [Object Storage - Get started with Private Endpoint (Beta)](storage-and-backup/object-storage/s3-private-endpoint){label=Get started with Private Endpoint (Beta)}
                     + [Object Storage - Verify data integrity with checksums](storage-and-backup/object-storage/s3-checksums){label=Verify data integrity with checksums}
-                + [Migration](products/public-cloud-storage-object-storage-s3-migration)
+                + [Migration](public-cloud-storage-object-storage-s3-migration)
                     + [Object Storage - How to migrate from an S3-compatible object storage provider to OVHcloud Object Storage](storage-and-backup/object-storage/s3-migration){label=How to migrate from an S3-compatible object storage provider to OVHcloud Object Storage}
                     + [Object Storage - How to migrate from OVHcloud Swift Object Storage to OVHcloud S3-compatible Object Storage](storage-and-backup/object-storage/s3-migration-swift-to-s3){label=How to migrate from OVHcloud Swift Object Storage to OVHcloud S3-compatible Object Storage}
-                + [Tutorials](products/public-cloud-storage-object-storage-s3-tutorials)
+                + [Tutorials](public-cloud-storage-object-storage-s3-tutorials)
                     + [Object Storage - Use Object Storage with Rclone](storage-and-backup/object-storage/s3-rclone){label=Use Object Storage with Rclone}
                     + [Object Storage - Use Object Storage with S3cmd](storage-and-backup/object-storage/s3-s3cmd){label=Use Object Storage with S3cmd}
                     + [Object Storage - Use Object Storage with WinSCP](storage-and-backup/object-storage/s3-winscp){label=Use Object Storage with WinSCP}
@@ -1012,11 +1012,11 @@
                     + [Object Storage - How to retrieve object metadata with GetObjectAttributes](storage-and-backup/object-storage/s3-get-object-attributes){label=How to retrieve object metadata with GetObjectAttributes}
                     + [Object Storage - Lifecycle and replication use cases](storage-and-backup/object-storage/s3-use-cases-lifecycle-replication){label=Lifecycle and replication use cases}
                     + [Object Storage - Browser-based uploads using POST](storage-and-backup/object-storage/s3-post-object-upload){label=Browser-based uploads using POST}
-                + [Security](products/public-cloud-storage-object-storage-s3-security)
+                + [Security](public-cloud-storage-object-storage-s3-security)
                     + [Object Storage - Encrypt your server-side objects with SSE-C](storage-and-backup/object-storage/s3-encrypt-your-objects-with-sse-c){label=Encrypt your server-side objects with SSE-C or SSE-OMK}
                     + [Object Storage - Managing object immutability with Object Lock (WORM)](storage-and-backup/object-storage/s3-managing-object-lock){label=Managing object immutability with Object Lock (WORM)}
                     + [Object Storage - Identity and access management (IAM)](storage-and-backup/object-storage/s3-identity-and-access-management){label=Identity and access management}
-                + [Troubleshooting](products/public-cloud-storage-object-storage-s3-troubleshooting)
+                + [Troubleshooting](public-cloud-storage-object-storage-s3-troubleshooting)
                     + [Object Storage - FAQ](storage-and-backup/object-storage/s3-faq){label=FAQ}
                     + [Cold Archive - FAQ](storage-and-backup/object-storage/cold-archive-faq)
                     + [Object Storage - Local Zones specifications](storage-and-backup/object-storage/s3-local-zones-limitations){label=Local Zones specifications}
@@ -1024,7 +1024,7 @@
                     + [Object Storage - Technical Limitations](storage-and-backup/object-storage/s3-limitations){label=Technical Limitations}
                     + [Object Storage - Optimising Performance](storage-and-backup/object-storage/s3-performance-optimization){label=Optimising Performance}
                     + [Object Storage - Optimise the sending of your files to Object Storage](storage-and-backup/object-storage/s3-optimise-the-sending-of-your-files){label=Optimise the sending of your files to Object Storage}
-                + [Additional Resources](products/public-cloud-storage-object-storage-s3-additional-resources)
+                + [Additional Resources](public-cloud-storage-object-storage-s3-additional-resources)
                     + [Object Storage - Shared Responsibility RACI](storage-and-backup/object-storage/s3-object-storage-responsibility-model){label=Shared Responsibility}
                     + [Cold Storage - Shared Responsibility for archive and restoration services](storage-and-backup/object-storage/cold-storage-responsibility-model)
                     + [Legacy Cold Archive - Getting started with Cold Archive](storage-and-backup/object-storage/cold-archive-getting-started)
@@ -2141,7 +2141,7 @@
                     + [Changer le propriétaire d’un domaine avec une Demande d'Opération AFNIC (DOA)](web-cloud/domains/trade-doa)
             + [Troubleshooting](web-cloud-domains-domain-names-troubleshooting)
                 + [Troubleshooting a domain name error](web-cloud/domains/domain-errors)
-            + [Migration](products/web-cloud-domains-domain-names-migration)
+            + [Migration](web-cloud-domains-domain-names-migration)
                 + [Incoming transfer to OVHcloud](web-cloud-domains-domain-names-migration-incoming-transfer-to-ovhcloud)
                     + [Transferring a domain name to OVHcloud](web-cloud/domains/transfer-incoming-generic-domain)
                     + [Importing an external DNS zone to OVHcloud](web-cloud/domains/dns-zone-import)
@@ -2531,7 +2531,7 @@
             + [Getting started](web-cloud-internet-internet-access-getting-started)
                 + [FAQ](web-cloud/internet/internet-access/faq)
                 + [Obtenir les identifiants PPPoE](web-cloud/internet/internet-access/obtenir-id-ppp)
-            + [Configuration](products/web-cloud-internet-internet-access-configuration)
+            + [Configuration](web-cloud-internet-internet-access-configuration)
                 + [Setting up your access](web-cloud-internet-internet-access-configuration-setting-up-your-access)
                     + [Configurer sa box à partir de la console OVHcloud](web-cloud/internet/internet-access/configuration-du-modem-a-partir-de-votre-espace-client)
                     + [Modification du profil de synchronisation](web-cloud/internet/internet-access/modification-du-profil-de-synchronisation)
@@ -2568,7 +2568,7 @@
                 + [Premiers pas avec OverTheBox](web-cloud/internet/overthebox/start-with-overthebox)
                 + [Comment installer OverTheBox](web-cloud/internet/overthebox/plus-itv2-installation)
                 + [FAQ OverTheBox](web-cloud/internet/overthebox/install-faq)
-            + [Configuration](products/web-cloud-internet-overthebox-configuration)
+            + [Configuration](web-cloud-internet-overthebox-configuration)
                 + [Managing your offer](web-cloud-internet-overthebox-configuration-managing-your-offer)
                     + [Comment changer l'offre de mon service OverTheBox](web-cloud/internet/overthebox/offer-migration)
                     + [Comment configurer WireGuard sur OverTheBox](web-cloud/internet/overthebox/config-wireguard)
@@ -2600,7 +2600,7 @@
                     + [Effectuer un changement de contacts pour les services VoIP](web-cloud/phone-and-fax/voip/effectuer-un-changement-de-contact-pour-les-services-voip)
                     + [Comment résilier un service VoIP ou une ligne Fax](web-cloud/phone-and-fax/voip/resilier-services-voip)
                     + [VoIP / Accès Internet - Déroulement d'un RMA](web-cloud/phone-and-fax/voip/deroulement-d-un-rma)
-            + [Configuration](products/web-cloud-phone-and-fax-voip-configuration)
+            + [Configuration](web-cloud-phone-and-fax-voip-configuration)
                 + [Telephone lines](web-cloud-phone-and-fax-voip-configuration-telephone-lines)
                     + [Gérer le téléphone Plug & Phone d'une ligne SIP](web-cloud/phone-and-fax/voip/commander-associer-ou-changer-un-telephone)
                     + [Configurer et consulter le répondeur de sa ligne](web-cloud/phone-and-fax/voip/configurer-consulter-repondeur-ligne-ovh)
@@ -2707,15 +2707,15 @@
 + Storage and Backup
     + [Object Storage](products/storage-object-storage){landing=storage-and-backup/object-storage/overview}
         + [S3 compatible](products/storage-object-storage-s3){landing=storage-and-backup/object-storage/landing-page-object-storage}
-            + [Key Concepts](products/storage-object-storage-s3-key-concepts)
+            + [Key Concepts](storage-object-storage-s3-key-concepts)
                 + [Object Storage - Choosing the right storage class for your needs](storage-and-backup/object-storage/s3-choosing-the-right-storage-class-for-your-needs){label=Choosing the right storage class for your needs}
                 + [Object Storage - Endpoints and Object Storage geoavailability](storage-and-backup/object-storage/s3-location){label=Endpoints and Object Storage geoavailability}
                 + [Comparison of Object Storage Deployment Modes - Understanding 3-AZ / 1-AZ / Local Zones](storage-and-backup/object-storage/s3-regions-comparison)
                 + [Cold Archive - Overview](storage-and-backup/object-storage/cold-archive-overview)
-            + [Getting Started](products/storage-object-storage-s3-getting-started)
+            + [Getting Started](storage-object-storage-s3-getting-started)
                 + [Object Storage - Getting started with Object Storage](storage-and-backup/object-storage/s3-getting-started-with-object-storage){label=Getting started}
                 + [Object Storage - Identity and access management](storage-and-backup/object-storage/s3-identity-and-access-management){label=Identity and access management}
-            + [Configuration](products/storage-object-storage-s3-configuration)
+            + [Configuration](storage-object-storage-s3-configuration)
                 + [Object Storage - Getting Started with Versioning](storage-and-backup/object-storage/s3-versioning){label=Getting Started with Versioning}
                 + [Object Storage - Smart Storage Management with Lifecycle Rules](storage-and-backup/object-storage/s3-bucket-lifecycle){label=Smart Storage Management with Lifecycle Rules}
                 + [Object Storage - Master asynchronous replication across your buckets](storage-and-backup/object-storage/s3-asynchronous-replication){label=Master asynchronous replication across your buckets}
@@ -2729,10 +2729,10 @@
                 + [Object Storage - How to connect Object Storage buckets with other resources in a vRack](storage-and-backup/object-storage/connect-other-ressources-in-vrack-private-network){label=How to connect Object Storage buckets with other resources in a vRack}
                 + [Object Storage - Get started with Private Endpoint (Beta)](storage-and-backup/object-storage/s3-private-endpoint){label=Get started with Private Endpoint (Beta)}
                 + [Object Storage - Verify data integrity with checksums](storage-and-backup/object-storage/s3-checksums){label=Verify data integrity with checksums}
-            + [Migration](products/storage-object-storage-s3-migration)
+            + [Migration](storage-object-storage-s3-migration)
                 + [Object Storage - How to migrate from an S3-compatible object storage provider to OVHcloud Object Storage](storage-and-backup/object-storage/s3-migration){label=How to migrate from an S3-compatible object storage provider to OVHcloud Object Storage}
                 + [Object Storage - How to migrate from OVHcloud Swift Object Storage to OVHcloud S3-compatible Object Storage](storage-and-backup/object-storage/s3-migration-swift-to-s3){label=How to migrate from OVHcloud Swift Object Storage to OVHcloud S3-compatible Object Storage}
-            + [Tutorials](products/storage-object-storage-s3-tutorials)
+            + [Tutorials](storage-object-storage-s3-tutorials)
                 + [Object Storage - Use Object Storage with Rclone](storage-and-backup/object-storage/s3-rclone){label=Use Object Storage with Rclone}
                 + [Object Storage - Use Object Storage with S3cmd](storage-and-backup/object-storage/s3-s3cmd){label=Use Object Storage with S3cmd}
                 + [Object Storage - Use Object Storage with WinSCP](storage-and-backup/object-storage/s3-winscp){label=Use Object Storage with WinSCP}
@@ -2746,11 +2746,11 @@
                 + [Object Storage - How to retrieve object metadata with GetObjectAttributes](storage-and-backup/object-storage/s3-get-object-attributes){label=How to retrieve object metadata with GetObjectAttributes}
                 + [Object Storage - Lifecycle and replication use cases](storage-and-backup/object-storage/s3-use-cases-lifecycle-replication){label=Lifecycle and replication use cases}
                 + [Object Storage - Browser-based uploads using POST](storage-and-backup/object-storage/s3-post-object-upload){label=Browser-based uploads using POST}
-            + [Security](products/storage-object-storage-s3-security)
+            + [Security](storage-object-storage-s3-security)
                 + [Object Storage - Encrypt your server-side objects with SSE-C](storage-and-backup/object-storage/s3-encrypt-your-objects-with-sse-c){label=Encrypt your server-side objects with SSE-C or SSE-OMK}
                 + [Object Storage - Managing object immutability with Object Lock (WORM)](storage-and-backup/object-storage/s3-managing-object-lock){label=Managing object immutability with Object Lock (WORM)}
                 + [Object Storage - Identity and access management (IAM)](storage-and-backup/object-storage/s3-identity-and-access-management){label=Identity and access management}
-            + [Troubleshooting](products/storage-object-storage-s3-troubleshooting)
+            + [Troubleshooting](storage-object-storage-s3-troubleshooting)
                 + [Object Storage - FAQ](storage-and-backup/object-storage/s3-faq){label=FAQ}
                 + [Cold Archive - FAQ](storage-and-backup/object-storage/cold-archive-faq)
                 + [Object Storage - Local Zones specifications](storage-and-backup/object-storage/s3-local-zones-limitations){label=Local Zones specifications}
@@ -2758,7 +2758,7 @@
                 + [Object Storage - Technical Limitations](storage-and-backup/object-storage/s3-limitations){label=Technical Limitations}
                 + [Object Storage - Optimising Performance](storage-and-backup/object-storage/s3-performance-optimization){label=Optimising Performance}
                 + [Object Storage - Optimise the sending of your files to Object Storage](storage-and-backup/object-storage/s3-optimise-the-sending-of-your-files){label=Optimise the sending of your files to Object Storage}
-            + [Additional Resources](products/storage-object-storage-s3-additional-resources)
+            + [Additional Resources](storage-object-storage-s3-additional-resources)
                 + [Object Storage - Shared Responsibility RACI](storage-and-backup/object-storage/s3-object-storage-responsibility-model){label=Shared Responsibility}
                 + [Cold Storage - Shared Responsibility for archive and restoration services](storage-and-backup/object-storage/cold-storage-responsibility-model)
                 + [Legacy Cold Archive - Getting started with Cold Archive](storage-and-backup/object-storage/cold-archive-getting-started)
