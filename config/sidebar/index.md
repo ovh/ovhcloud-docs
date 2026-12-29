@@ -4,7 +4,7 @@
     + [Account Information](products/account-and-service-management-account-information){landing=account-and-service-management/account-information/overview}
         + [Getting started](account-and-service-management-account-information-getting-started)
             + [Creating an OVHcloud account](account-and-service-management/account-information/ovhcloud-account-creation)
-            + [Best practices for setting up your OVHcloud account](account-and-service-management/managing-billing-payments-and-services/best-practices)
+            + [Best practices for setting up your OVHcloud account](account-and-service-management/account-information/best-practices)
             + [Logging in to the OVHcloud Console](account-and-service-management/account-information/ovhcloud-account-login)
             + [Setting and managing an account password](account-and-service-management/account-information/manage-ovh-password)
             + [Securing my OVHcloud account and managing my personal information](account-and-service-management/account-information/all-about-username)
