@@ -67,6 +67,7 @@ import { privatecloudHycu } from './keys/privatecloud-hycu';
 import { privatecloudHycuConsole } from './keys/privatecloud-hycu-console';
 import { privatecloudManagedBackupVmware } from './keys/privatecloud-managed-backup-vmware';
 import { privatecloudNutanix } from './keys/privatecloud-nutanix';
+import { privatecloudPrivateVcf } from './keys/privatecloud-private-vcf';
 import { privatecloudNutanixConsole } from './keys/privatecloud-nutanix-console';
 import { privatecloudSapHana } from './keys/privatecloud-sap-hana';
 import { privatecloudSapHanaConsole } from './keys/privatecloud-sap-hana-console';
@@ -82,6 +83,7 @@ import { publiccloudAiEndpoints } from './keys/publiccloud-ai-endpoints';
 import { publiccloudAiEndpointsConsole } from './keys/publiccloud-ai-endpoints-console';
 import { publiccloudAiNotebooks } from './keys/publiccloud-ai-notebooks';
 import { publiccloudAiNotebooksConsole } from './keys/publiccloud-ai-notebooks-console';
+import { publiccloudAiRoutersConsole } from './keys/publiccloud-ai-routers-console';
 import { publiccloudAiTraining } from './keys/publiccloud-ai-training';
 import { publiccloudAiTrainingConsole } from './keys/publiccloud-ai-training-console';
 import { publiccloudAnalytics } from './keys/publiccloud-analytics';
@@ -134,6 +136,7 @@ import { publiccloudQuotaRegions } from './keys/publiccloud-quota-regions';
 import { publiccloudQuotaRegionsConsole } from './keys/publiccloud-quota-regions-console';
 import { publiccloudRancher } from './keys/publiccloud-rancher';
 import { publiccloudRancherConsole } from './keys/publiccloud-rancher-console';
+import { publiccloudReservedCapacityConsole } from './keys/publiccloud-reserved-capacity-console';
 import { publiccloudSavingsPlan } from './keys/publiccloud-savings-plan';
 import { publiccloudSavingsPlanConsole } from './keys/publiccloud-savings-plan-console';
 import { publiccloudServerlessConsole } from './keys/publiccloud-serverless-console';
@@ -231,6 +234,7 @@ export const CPNAV_KEYS: Record<string, CpNavKey> = {
   'privatecloud-vmware-vsphere-console': privatecloudVmwareVsphereConsole,
   'privatecloud-vmware-vcf': privatecloudVmwareVcf,
   'privatecloud-vmware-vcf-console': privatecloudVmwareVcfConsole,
+  'privatecloud-private-vcf': privatecloudPrivateVcf,
   'privatecloud-nutanix': privatecloudNutanix,
   'privatecloud-nutanix-console': privatecloudNutanixConsole,
   'privatecloud-sap-hana': privatecloudSapHana,
@@ -330,6 +334,8 @@ export const CPNAV_KEYS: Record<string, CpNavKey> = {
   'publiccloud-savings-plan-console': publiccloudSavingsPlanConsole,
   'publiccloud-project-settings': publiccloudProjectSettings,
   'publiccloud-project-settings-console': publiccloudProjectSettingsConsole,
+  'publiccloud-ai-routers-console': publiccloudAiRoutersConsole,
+  'publiccloud-reserved-capacity-console': publiccloudReservedCapacityConsole,
   // --- Network -------------------------------------------------------------------------
   'network-vrack': networkVrack,
   'network-vrack-console': networkVrackConsole,

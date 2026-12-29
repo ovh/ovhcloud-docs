@@ -1,0 +1,106 @@
+---
+title: Private VCF as-a-Service - Externen NFS-Speicher verbinden
+description: Erfahren Sie, wie Sie Ihren eigenen NFS-Speicher als Datastore Ihrer Private VCF as-a-Service Cluster im Subnetz des Clusters verwenden und ihn in vCenter mounten
+lastUpdated: 2026-12-21
+---
+
+import Api from '@components/Api';
+
+## Ziel
+
+**Diese Anleitung erklärt, wie Sie Ihren eigenen NFS-Speicher mit einem Private VCF as-a-Service Cluster verbinden und ihn als Datastore verwenden, zum Beispiel eine OVHcloud Public Cloud File Storage Freigabe, einen NetApp-Speicher oder ein OVHcloud HA-NAS (vRack-Anbindung in der Beta-Phase).**
+
+## Voraussetzungen
+
+- Sie verfügen über eine bereitgestellte [Private VCF as-a-Service](/links/hosted-private-cloud/private-vcf-aas-3-az) Workload Domain.
+- Sie haben das Netzwerk des Clusters konfiguriert: ein angebundenes vRack mit seinem VLAN und seinem Subnetz (siehe [Cluster-Netzwerk konfigurieren](/guides/hosted-private-cloud/powered-by-vmware/private-vcf/network-configuration)).
+- Sie verfügen über einen NFS-Speicher, den Sie mit diesem vRack verbinden können: einen Speicherdienst, ein NAS oder einen Server.
+- Sie verfügen über einen Benutzer der Administratorengruppe (`vcf-admins`), um sich bei vCenter anzumelden.
+
+## Was OVHcloud übernimmt, was Sie übernehmen
+
+| OVHcloud | Sie |
+|---|---|
+| Verbindet die Hosts des Clusters mit Ihrem vRack, im Subnetz des Clusters | Platzieren Sie Ihren NFS-Speicher in diesem Subnetz |
+| | Konfigurieren Sie den NFS-Export |
+| | Mounten Sie den Datastore in vCenter, auf jedem Host |
+| | Betreiben, überwachen und sichern Sie Ihren Speicher, mit dem Support seines Anbieters |
+
+:::warning
+Diese Integration wird nicht von OVHcloud verwaltet. OVHcloud stellt nur die Netzwerkverbindung bereit: OVHcloud mountet und überwacht Ihren externen Datastore nicht, bietet keinen Support dafür und ist weder für seine Verfügbarkeit noch für seine Leistung oder seine Daten verantwortlich.
+
+:::
+
+[[cpnav:privatecloud-private-vcf]]
+
+## In der praktischen Anwendung
+
+### NFS-Speicher im Subnetz des Clusters platzieren
+
+Die Hosts des Clusters erreichen Ihren NFS-Speicher direkt im Subnetz des Clusters, ohne Router dazwischen. **Es müssen keine Netzwerkflüsse geöffnet werden**, weder von OVHcloud noch von Ihnen.
+
+```mermaid
+flowchart LR
+    subgraph VR["Ihr vRack · VLAN und Subnetz des Clusters"]
+        H["ESXi-Hosts des Clusters"]
+        N["Ihr NFS-Speicher"]
+    end
+    H -- "NFS" --> N
+```
+
+Weisen Sie Ihrem NFS-Speicher eine freie Adresse im VLAN und im Subnetz des Clusters zu. Sie finden diese im Tab <code className="action">Netzwerk</code> Ihrer Workload Domain in der <ManagerLink console to="/">OVHcloud Konsole</ManagerLink>.
+
+OVHcloud reserviert einen Teil der Adressen dieses Subnetzes für den Cluster: das private SSL Gateway, die Hosts und die Adressen, die für das Hinzufügen von Hosts vorgehalten werden. Sie finden diese in den Details des Clusters mit dem folgenden API-Aufruf:
+
+<Api version="v2" section="/privateVCFaaS" method="GET" route={"/privateVCFaaS/domain/\{domainId\}/cluster/\{clusterId\}"} />
+
+Wählen Sie außerhalb dieser reservierten Adressen eine Adresse, die keine Ihrer anderen Maschinen verwendet.
+
+### NFS-Export vorbereiten
+
+Konfigurieren Sie auf Ihrem NFS-Speicher den Export, der zum Datastore wird:
+
+- **Erlauben Sie das Subnetz des Clusters**, zum Beispiel `192.168.100.0/24`, statt der Adresse jedes einzelnen Hosts: Ein später hinzugefügter oder ersetzter Host ist dann ohne Änderung an Ihrem Speicher zugelassen.
+- **Gewähren Sie Lese- und Schreibzugriff mit Root-Zugriff für die Hosts**: ESXi benötigt ihn, um die Dateien der VMs zu erstellen und zu verwalten.
+- **Wählen Sie die NFS-Version**: NFS 3 oder NFS 4.1. Verwenden Sie auf allen Hosts dieselbe Version.
+
+### Datastore in vCenter mounten
+
+1. Melden Sie sich bei vCenter an.
+2. Klicken Sie mit der rechten Maustaste auf den Cluster und wählen Sie <code className="action">Storage</code> > <code className="action">New Datastore</code>.
+3. Wählen Sie <code className="action">NFS</code> und anschließend die NFS-Version Ihres Exports.
+4. Geben Sie den Namen des Datastores, den Pfad des Exports (**Folder**) und die IP-Adresse Ihres NFS-Speichers ein.
+5. Wählen Sie **alle Hosts des Clusters** aus und schließen Sie den Vorgang ab.
+
+Mounten Sie den Datastore auf jedem Host des Clusters mit demselben Namen: vSphere HA und DRS können die VMs dieses Datastores dann auf jedem Host ausführen.
+
+### Wenn ein Host hinzugefügt oder ersetzt wird
+
+Ein neuer Host des Clusters, der hinzugefügt oder nach einem Ausfall ersetzt wird, erhält eine Adresse in den für den Cluster reservierten Bereichen, niemals die Adresse des Hosts, den er ersetzt. Wenn Ihr Export das gesamte Subnetz des Clusters erlaubt, müssen Sie an Ihrem Speicher nichts ändern. **Der Datastore wird nicht automatisch auf ihm gemountet**: Klicken Sie in vCenter mit der rechten Maustaste auf den Datastore, wählen Sie <code className="action">Mount Datastore to Additional Hosts</code> und anschließend den neuen Host aus. Bis dahin können die VMs dieses Datastores nicht auf diesem Host ausgeführt werden.
+
+### Datastore unmounten
+
+1. Verschieben Sie die VMs und Dateien vom Datastore, zum Beispiel mit Storage vMotion.
+2. Klicken Sie mit der rechten Maustaste auf den Datastore und wählen Sie <code className="action">Unmount Datastore</code>.
+3. Wählen Sie alle Hosts aus und bestätigen Sie.
+
+Anschließend können Sie den Export auf Ihrem NFS-Speicher entfernen.
+
+## Einschränkungen
+
+- Nur IPv4.
+- Ihr NFS-Speicher muss sich im Subnetz des Clusters befinden.
+
+## Weiterführende Informationen
+
+[Private VCF as-a-Service - Cluster-Netzwerk konfigurieren](/guides/hosted-private-cloud/powered-by-vmware/private-vcf/network-configuration)
+
+[Private VCF as-a-Service - vSAN-Speicher eines Clusters verwalten](/guides/hosted-private-cloud/powered-by-vmware/private-vcf/vsan-storage)
+
+[File Storage Service - Getting started](/guides/storage-and-backup/file-storage/file-storage-service/getting-started)
+
+[HA-NAS über NFS mounten](/guides/storage-and-backup/file-storage/ha-nas/nas-nfs)
+
+[[fragment:professional-services]]
+
+Treten Sie unserer [User Community](/links/community) bei.

@@ -46,6 +46,26 @@ const ICONS: Record<string, ReactNode> = {
       <circle cx="15.5" cy="8.5" r="1.3" />
     </svg>
   ),
+  archive: (
+    <svg {...svg} aria-hidden="true">
+      <rect x="3" y="4" width="18" height="4.5" rx="1" />
+      <path d="M5 8.5V19a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8.5" />
+      <path d="M10 12.5h4" />
+    </svg>
+  ),
+  transfer: (
+    <svg {...svg} aria-hidden="true">
+      <path d="M4 8h13M13 4l4 4-4 4" />
+      <path d="M20 16H7M11 12l-4 4 4 4" />
+    </svg>
+  ),
+  'mail-check': (
+    <svg {...svg} aria-hidden="true">
+      <rect x="2" y="4" width="16" height="12" rx="2" />
+      <path d="M2.5 5.5l7.5 5.5 7.5-5.5" />
+      <path d="M15 19l2.5 2.5L22 17" />
+    </svg>
+  ),
 };
 
 const Arrow = () => (
@@ -65,7 +85,7 @@ export interface PhaseChainItem {
   label?: string;
   /** In-page anchor (`#phase-1`) or guide path (`/guides/…`, localised at render). */
   href?: string;
-  /** Key of the built-in icon set: shield, card, users, rocket. */
+  /** Key of the built-in icon set: shield, card, users, rocket, archive, transfer, mail-check. */
   icon?: string;
   /** `goal` draws the card as the end point of the chain. */
   variant?: 'goal';

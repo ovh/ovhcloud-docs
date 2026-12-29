@@ -1,7 +1,7 @@
 # use DataPlatform Python SDK 
-from forepaas.dwh import connect
-from forepaas.core.settings import CONFIG
-from forepaas.dwh import bulk_insert
+from ovh_dataplatform.lakehouse import connect
+from ovh_dataplatform.core.settings import CONFIG
+from ovh_dataplatform.connector import bulk_insert
 
 # import Python Pandas and Numpy to manage Python dataframe
 import pandas as pd
@@ -14,7 +14,7 @@ logger = logging.getLogger(__name__)
 
 def cafe_sales_data_cleaning(event):
     # make connection
-    connector = connect("dwh/default_dataset/")
+    connector = connect("lkh/default_dataset/")
 
     # extract data from table
     df = connector.select("dirty_cafe_sales")

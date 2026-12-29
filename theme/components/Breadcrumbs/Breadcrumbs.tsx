@@ -1,38 +1,36 @@
-import { usePageData, useSidebarDynamic } from '@rspress/core/runtime';
+import {
+  useI18n,
+  usePageData,
+  useSidebarDynamic,
+  withBase,
+} from '@rspress/core/runtime';
 import { Link } from '@rspress/core/theme-original';
-import { type Crumb, findBreadcrumbTrail, type SidebarChild } from './trail';
+import { breadcrumbJsonLd } from './jsonLd';
+import {
+  type Crumb,
+  findBreadcrumbTrail,
+  navigableTrail,
+  normalizePath,
+  type SidebarChild,
+} from './trail';
 import './Breadcrumbs.css';
 
-/**
- * Fallback breadcrumb generation for pages not found in the sidebar (orphans,
- * or guides hidden from a locale's sidebar — e.g. FR-only guides viewed under
- * /en). Splits the URL into segments, drops locale/`guides` prefixes, and
- * humanises each remaining segment ("ai-machine-learning" → "Ai machine
- * learning").
- *
- * Intermediate segments are rendered WITHOUT a link: they map to universe /
- * product / category paths (e.g. `/en/guides/web-cloud`,
- * `/en/guides/web-cloud/internet`) that have no landing page and therefore
- * 404. Only the final segment (the page itself) is a real route, but it's the
- * last crumb and the component renders the last crumb as plain text anyway, so
- * every fallback crumb is link-less.
- */
-function humanizeFallback(routePath: string): Crumb[] {
-  const segments = routePath.split('/').filter(Boolean);
-  const crumbs: Crumb[] = [];
-  for (const segment of segments) {
-    if (['guides', 'en', 'fr', 'de', 'es', 'it', 'pl', 'pt'].includes(segment))
-      continue;
-    const title =
-      segment.charAt(0).toUpperCase() + segment.slice(1).replace(/-/g, ' ');
-    crumbs.push({ title, link: null });
-  }
-  return crumbs;
-}
+// Build-time define (rspress.config*.ts `source.define`), as in SEOHead: the
+// region's own origin, so the US site's structured data points at the US site.
+declare const __SITE_URL__: string | undefined;
+const SITE_URL =
+  typeof __SITE_URL__ !== 'undefined'
+    ? __SITE_URL__
+    : 'https://docs.ovhcloud.com';
+
+/** Absolute public URL of an internal link (`withBase` adds `/<locale>`). */
+const absoluteUrl = (link: string) =>
+  `${SITE_URL}${withBase(normalizePath(link) || '/')}`;
 
 export default function Breadcrumbs() {
   const { page } = usePageData();
   const [sidebarData] = useSidebarDynamic();
+  const t = useI18n<Record<string, string>>();
   const routePath = page.routePath;
   const segments = routePath.split('/').filter(Boolean);
 
@@ -44,11 +42,25 @@ export default function Breadcrumbs() {
   // normalises both sides before comparing (see normalizePath).
   const items = (sidebarData ?? []) as unknown as SidebarChild[];
 
+  // Only crumbs with a page of their own (see navigableTrail). A page missing
+  // from this locale's sidebar (orphan, FR-only guide under /en) gets the home
+  // link and its own title, never URL segments dressed up as labels.
   const trail = findBreadcrumbTrail(items, routePath);
   const crumbs: Crumb[] = [
-    { title: 'Home', link: '/' },
-    ...(trail ?? humanizeFallback(routePath)),
+    { title: t('nav.documentation'), link: '/' },
+    ...(trail
+      ? navigableTrail(trail)
+      : [{ title: page.title ?? '', link: null }]),
   ];
+
+  const jsonLd = breadcrumbJsonLd(
+    crumbs.map((crumb, index) => ({
+      name: crumb.title,
+      url: absoluteUrl(
+        index === crumbs.length - 1 ? routePath : (crumb.link ?? routePath),
+      ),
+    })),
+  );
 
   // Keyed on the route so each client-side navigation mounts a fresh trail
   // rather than patching the previous one: Firefox 160 sometimes stops
@@ -59,6 +71,11 @@ export default function Breadcrumbs() {
       className="rspress-breadcrumbs"
       key={routePath}
     >
+      <script
+        type="application/ld+json"
+        // biome-ignore lint/security/noDangerouslySetInnerHtml: JSON-LD built from our own sidebar labels, `<` escaped in breadcrumbJsonLd
+        dangerouslySetInnerHTML={{ __html: jsonLd }}
+      />
       <ol>
         {crumbs.map((crumb, index) => {
           const isLast = index === crumbs.length - 1;

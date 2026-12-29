@@ -1,5 +1,108 @@
 # Changelog
 
+## 2026.12.29
+
+### Documentation
+- EU: 2 guides across en, fr
+
+## 2026.12.28.1
+
+### Documentation
+- EU: 2 guides across en, fr
+- US: 2 guides across en
+
+## 2026.12.28
+
+### Features
+
+#### All regions
+- **theme:** shorten the breadcrumb and add BreadcrumbList data (#1461)
+
+### Fixes
+
+#### All regions
+- **sidebar:** drop the products/ ref of 23 section groups
+
+### Maintenance
+
+#### All regions
+- **build:** refresh es-toolkit and cross-spawn
+- **deps:** bump axios from 1.21.0 to 1.22.0
+
+### Documentation
+- EU: 105 guides across de, en, es, fr, it, pl, pt
+- US: 7 guides across en
+
+## 2026.12.24
+
+### Documentation
+- EU: 209 guides across de, en, es, fr, it, pl, pt
+
+## 2026.12.23
+
+### Documentation
+- EU: 250 guides across de, en, es, fr, it, pl, pt
+
+## 2026.12.22.1
+
+### Features
+
+#### EU
+- **overthebox:** add QrCode generation guide (#1556)
+
+### Fixes
+
+#### All regions
+- **QRCodeViewer:** run the tool in a sandboxed iframe so page scripts cannot read the pasted private key (#1604)
+
+### Documentation
+- EU: 6 guides across en, fr
+
+## 2026.12.22
+
+### Documentation
+- EU: 168 guides across de, en, es, fr, it, pl, pt
+
+## 2026.12.18.1
+
+### Fixes
+
+#### EU
+- **object-storage:** default bucket quota per project is now 500 (#1587)
+
+### Documentation
+- EU: 318 guides across de, en, es, fr, it, pl, pt
+- US: 1 guides across en
+
+## 2026.12.18
+
+### Documentation
+- EU: 11 guides across de, en, es, fr, it, pl, pt
+- US: 1 guides across en
+
+## 2026.12.17.2
+
+### Documentation
+- EU: 133 guides across de, en, es, fr, it, pl, pt
+- US: 2 guides across en
+
+## 2026.12.17.1
+
+### Documentation
+- EU: 135 guides across de, en, es, fr, it, pl, pt
+- US: 2 guides across en
+
+## 2026.12.17
+
+### Documentation
+- EU: 58 guides across de, en, es, fr, it, pl, pt
+
+## 2026.12.16
+
+### Documentation
+- EU: 97 guides across de, en, es, fr, it, pl, pt
+- US: 7 guides across en
+
 ## 2026.12.15
 
 ### Features
@@ -13,7 +116,7 @@
 - **build:** upgrade Rspress to 2.2.0 (#1515)
 
 ### Documentation
-- EU: 193 guides across de, en, es, fr, it, pl, pt
+- EU: 204 guides across de, en, es, fr, it, pl, pt
 
 ## 2026.12.14
 

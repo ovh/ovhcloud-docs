@@ -1,0 +1,1 @@
+Comparta sus preguntas, comentarios y sugerencias en la [página de AI Routers de OVHcloud Labs](https://labs.ovhcloud.com/en/ai-routers/) o en el [servidor de Discord](https://discord.gg/ovhcloud) de OVHcloud.

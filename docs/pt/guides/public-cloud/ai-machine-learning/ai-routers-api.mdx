@@ -1,0 +1,181 @@
+---
+title: "AI Routers - Utilizar a API OVHcloud"
+description: "Gira o OVHcloud AI Routers com a API OVHcloud: direitos, recursos, conflitos e erros e, depois, o routing de um router: pool de fallback, árvore de decisão, condições, folhas use, refuse e reply, e Classifiers"
+lastUpdated: 2026-12-22
+---
+
+[[fragment:ai-routers-alpha]]
+
+## Objetivo
+
+A API OVHcloud gere tudo o que a consola faz, e mais: projetos de routers, routers, templates de Classifiers, chaves AI Routers, o registo de pedidos e o consumo. Este guia explica como funcionam os seus recursos e, depois, como escrever por si próprio o routing de um router. A consola constrói este routing por si; a API oferece também funcionalidades que ainda não estão na consola.
+
+Para um exemplo completo, siga [AI Routers - Tutorial - Criar uma plataforma de apoio ao cliente económica](/guides/public-cloud/ai-machine-learning/ai-routers-tuto-customer-service).
+
+## Requisitos
+
+- Um [projeto Public Cloud](/links/public-cloud/public-cloud) na sua conta OVHcloud.
+- Um token da API OVHcloud. Consulte [Primeiros passos com as API OVHcloud](/guides/manage-and-operate/api/first-steps).
+- Uma chave API AI Endpoints. Consulte [AI Endpoints - Primeiros passos](/guides/public-cloud/ai-machine-learning/ai-endpoints-getting-started).
+
+## Antes de começar
+
+- **Dois URL.** Gere o AI Routers com a API OVHcloud, em `/v2/publicCloud/project/{projectId}/ai/routers`, com o seu token OVHcloud. As suas aplicações chamam o [URL base](/guides/public-cloud/ai-machine-learning/ai-routers-endpoint-and-keys) com uma chave AI Routers.
+- **Direitos.** As rotas de gestão requerem as ações IAM `publicCloudProject:apiovh:ai/routers/*` no projeto Public Cloud. Atribua apenas as ações `…/get` às ferramentas só de leitura. `explain` tem a sua própria ação: `publicCloudProject:apiovh:ai/routers/router/explain`.
+- **Referência.** Todas as rotas, campos e valores estão na [referência da API AI Routers](https://developers.eu.ovhcloud.com/reference/public-cloud/ai/ai-routers). Para testar as chamadas, utilize a <ApiLink section="/publicCloud" version="v2" regions={["eu"]}>consola da API OVHcloud</ApiLink>, em **AI Routers**. Durante a fase alfa, as rotas ainda podem mudar.
+
+## Como funcionam os recursos
+
+Os projetos de routers, os routers, os templates de Classifiers e as chaves são recursos da API OVHcloud v2:
+
+| Campo | Significado |
+|---|---|
+| `targetSpec` | O que pediu. Envia-o para criar (`POST`) e para atualizar (`PUT`). |
+| `currentState` | O que é servido, tal como o AI Routers o compilou. Só de leitura. |
+| `resourceStatus` | `READY`, ou `ERROR` quando uma alteração do lado da plataforma, por exemplo um modelo retirado, invalida uma configuração que tinha sido aceite: a anterior continua a ser servida, e `currentState.error` indica o motivo. |
+| `checksum` | Hash do `targetSpec`. Reenvie-o com um `PUT`: se o recurso tiver mudado desde a sua leitura, a atualização é recusada com um conflito. Sem ele, prevalece a última escrita. |
+| `createdAt`, `updatedAt` | Datas de criação e da última atualização (uma chave só tem `createdAt`). |
+
+- **Um `PUT` substitui todo o `targetSpec`**: um campo omitido é apagado, não conservado.
+- **Os routers são chamados pelo nome.** Um router tem um `id` para a sua gestão; as aplicações enviam o seu `name` em `model`. Mudar o nome conserva o `id`, mas as aplicações têm então de chamar o novo nome.
+- **Alguns ID são nomes.** Um template de Classifier e um template da OVHcloud são identificados pelo seu nome.
+- **As alterações são verificadas no seu conjunto, de uma só vez.** Um routing que não compila é recusado, e nada é criado nem alterado. A resposta indica a etapa com erro em `details.field`, por exemplo `targetSpec.routing.tree.else`, e explica o motivo em `message`.
+- **O fornecedor de modelos precisa da sua chave.** Enquanto não tiver uma chave AI Endpoints, um router que encaminha para o AI Endpoints é recusado com `400`.
+
+:::warning
+**Erros**: um routing recusado devolve `400` com a etapa com erro em `details.field`. Um nome de router já utilizado, ou um `checksum` que já não corresponde, devolve um conflito.
+:::
+
+## Estrutura de um router
+
+O `targetSpec` de um router é composto pelo seu `name` e pelo seu `routing`: um pool de modelos de fallback (`fallback`), uma **árvore** de decisão opcional e os **Classifiers** que a árvore lê.
+
+```json title="Estrutura de um router"
+{
+  "targetSpec": {
+    "name": "support-triage",
+    "routing": {
+      "classifiers": [
+        "… classifiers the tree reads"
+      ],
+      "fallback": {
+        "targets": [
+          { "model": "Mistral-Small-3.2-24B-Instruct-2506" }
+        ]
+      },
+      "tree": "… the first step"
+    }
+  }
+}
+```
+
+Designe os modelos tal como `GET …/provider/{providerId}/deployment` os lista, por exemplo `Mistral-Small-3.2-24B-Instruct-2506`, e não com os nomes apresentados na consola.
+
+## Pool de fallback
+
+`routing.fallback` é a rota predefinida do router: para onde vai cada pedido quando não existe árvore, e para onde uma folha com `useFallback` o envia. Um router precisa, no mínimo, deste pool.
+
+| Campo | Significado |
+|---|---|
+| `targets` | Deployments do melhor para o pior, cada entrada na forma `{ "model": … }` com o seu nome ou ID. Ou outro router do projeto, como única entrada: este serve então o pedido com o seu próprio routing. Uma entrada pode acrescentar um `reasoningEffort` que substitui o do cliente. |
+| `pick` | Como a lista é utilizada: `IN_ORDER` (por predefinição: responde o primeiro disponível, os seguintes servem de fallback), `CHEAPEST`, `FASTEST`, `LOWEST_TTFT`, `LEAST_BUSY`. |
+
+## Etapas da árvore
+
+`routing.tree` é uma etapa. Cada etapa tem exatamente um tipo.
+
+| Etapa | Campos | Na consola |
+|---|---|---|
+| Leitura | `read` (nomes de Classifiers) + `next` | Escrita por si acima da primeira etapa que utiliza um Classifier |
+| Switch | `switch` + `cases` (uma etapa por valor) + `default` | Switch |
+| Condição | `if` (um teste) + `then` + `else` | If, com Verdadeiro e Falso |
+| Utilização | `use`: modelos, ou o pool de fallback, ou outro router | Modelo |
+| Recusa | `refuse`: `status` (400 a 599, por predefinição 403), `code` (por predefinição `request_refused`), `message` | Erro |
+| Resposta | `reply`: uma mensagem fixa do assistente, sem chamar nenhum modelo | Apenas API |
+
+Um `switch` designa um Classifier lido por uma etapa `read` acima dele (`name`, ou `name.question` para um Classifier que faz várias perguntas), ou um sinal integrado: `builtin.complexity` ou `builtin.modality`. O ramo `default` recebe também os pedidos cujo Classifier não deu nenhuma resposta utilizável.
+
+- `builtin.complexity` responde `SIMPLE`, `MEDIUM`, `COMPLEX`, `REASONING`, ou `UNDECIDED` quando o pedido não apresenta nenhum sinal. Sem um caso `UNDECIDED`, esse pedido recebe `default`, e não `SIMPLE`.
+- `builtin.modality` responde `text`, `image`, `audio` ou `file`.
+
+Escreva as chaves de `cases` exatamente como acima: em maiúsculas para a complexidade, em minúsculas para a modalidade. Outra grafia é recusada com `400`.
+
+## Condições
+
+Um `if` contém exatamente um teste. Para um "e", aninhe uma condição em `then`; para um "ou", envie dois ramos para os mesmos modelos.
+
+| Teste | Verifica-se quando | Na consola |
+|---|---|---|
+| `complexity` · `complexityAtLeast` | A complexidade estimada é este nível, ou este nível ou superior | Complexidade é · é pelo menos |
+| `codePresent` | O prompt contém código (`true`) ou não (`false`) | Contém código |
+| `tokensAbove` · `tokensBelow` | O comprimento estimado do prompt é superior ou inferior a este número de tokens | Comprimento do prompt |
+| `keywordAny` · `patternAny` | Uma mensagem do utilizador contém uma destas palavras, ou corresponde a uma destas expressões regulares (as maiúsculas e minúsculas contam: comece por `(?i)` para as ignorar) | Texto do prompt |
+| `is` | Um Classifier lido acima respondeu este valor (campos: `classifier`, `value`, e `orHigher` numa pergunta ordenada) | Um Classifier |
+| `trafficShare` | Para esta percentagem das conversas (testes A/B) | Apenas API |
+| `routerRateAbove` · `keyRateAbove` · `projectRateAbove` | O débito de pedidos do router, da chave que faz a chamada ou do projeto no último minuto é estritamente superior a este número de pedidos por minuto | Apenas API |
+
+## Use: enviar para modelos
+
+| Campo | Significado |
+|---|---|
+| `targets` | Como no pool de fallback: deployments do melhor para o pior, ou outro router como única entrada. |
+| `pick` | Como esta folha utiliza a sua lista. Sem este campo, aplica-se o `pick` do pool de fallback. |
+| `useFallback` | `true` envia o pedido para o pool de fallback. Incompatível com `targets`. |
+
+## Classifiers
+
+Um router declara os seus Classifiers em `routing.classifiers`; a sua árvore lê apenas estes e os sinais integrados. Cada um tem um `name`, único no router, e exatamente um de `keywords` ou `choice`.
+
+### Classifier por palavras-chave
+
+Regras com nome, verificadas por ordem: a primeira regra que corresponde ao prompt dá o seu `name` como resposta. Uma regra tem `keywords` (palavras inteiras, sem distinção de maiúsculas e minúsculas) ou `patterns` (expressões regulares RE2: as maiúsculas e minúsculas contam, exceto se o padrão começar por `(?i)`), ou ambos. Na consola: Palavras-chave e Regex.
+
+As regras de palavras-chave, `keywordAny` e `patternAny` leem todas as mensagens do utilizador da conversa, e não apenas a última.
+
+### Classifier por escolha
+
+Um router integrado da plataforma responde gratuitamente a perguntas fechadas sobre o prompt. Na consola: Classifier de IA, com uma pergunta.
+
+| Campo | Significado |
+|---|---|
+| `model` | O router integrado que responde, por ID ou nome, obtido de `GET …/builtin/router`. |
+| `questions` | Feitas numa única chamada. Um `switch` designa uma delas como `classifier.question`. |
+| `maxPromptChars` · `timeoutMs` | Comprimento do prompt enviado (por predefinição 1500 caracteres, no máximo 32 000) e tempo permitido (por predefinição 4000 ms, no máximo 10 000). |
+
+Uma pergunta tem um `name`, `instructions` e um `type`: `CHOICE` com `choices`, `SCORE` com `levels` (do mais baixo para o mais alto), ou `NOUL` com o significado de `yes` e `no`. Cada resposta tem um `name` e uma `description`. Abaixo de `minProbability` (por predefinição 0,5) ou de `minMargin` (por predefinição 0,1), considera-se que a pergunta ficou sem resposta e o `switch` segue `default`.
+
+## Templates
+
+- **Templates de routers** (`preset/router`): publique o `router` do template como `targetSpec` de um novo router. Altere o seu `name` se o projeto já tiver um com esse nome.
+- **Templates de Classifiers** da OVHcloud (`preset/classifier`) e do seu projeto (`classifier`): copie o respetivo Classifier para o `routing.classifiers` de um router. Um router nunca lê um template por referência: alterar o template mais tarde não altera o router.
+
+## Apenas na API por agora
+
+O motor faz mais do que a consola mostra durante a fase alfa. Estas funcionalidades funcionam através da API; os routers que as utilizam continuam a abrir na consola.
+
+| Funcionalidade | Campos |
+|---|---|
+| Resposta fixa, sem chamar nenhum modelo | `reply` |
+| Escolher um modelo pelo preço, pela velocidade ou pela carga | `pick` |
+| Esforço de raciocínio por modelo | `targets[].reasoningEffort` |
+| Testes A/B sobre uma parte do tráfego | `trafficShare` |
+| Ramificar consoante o débito de pedidos | `routerRateAbove`, `keyRateAbove`, `projectRateAbove` |
+| Ramificar consoante a modalidade (texto, imagem, áudio, ficheiro) | `switch: "builtin.modality"` |
+| Passar o pedido a outro router | Um router como única entrada de `targets` |
+| Várias perguntas num Classifier IA, pontuações, sim ou não | `questions`, `SCORE`, `NOUL`, `orHigher` |
+
+## Os prompts não são armazenados
+
+O registo dos pedidos conserva a decisão, as tentativas, os tokens e as durações, nunca as mensagens. `explain` lê o prompt e não guarda nenhuma cópia. A API devolve também um `cost` por pedido e no uso: uma estimativa baseada na tabela de preços, não apresentada na consola. A sua fatura AI Endpoints é a referência.
+
+## Saiba mais
+
+[AI Routers - Tutorial - Criar uma plataforma de apoio ao cliente económica](/guides/public-cloud/ai-machine-learning/ai-routers-tuto-customer-service)
+
+[AI Routers - Primeiros passos](/guides/public-cloud/ai-machine-learning/ai-routers-getting-started)
+
+[AI Routers - Conceitos-chave](/guides/public-cloud/ai-machine-learning/ai-routers-core-concepts)
+
+[[fragment:ai-routers-feedback]]
+
+Fale com a nossa [comunidade de utilizadores](/links/community).

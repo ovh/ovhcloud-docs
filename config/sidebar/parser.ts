@@ -402,6 +402,10 @@ export function parseIndexMd(
       } else {
         node = {
           text: i18nKey,
+          // Untranslated key: Rspress translates `text`, so this is how the
+          // runtime tells sections apart in every locale (<ProductDirectory
+          // only="…">). No icon unless Sidebar/icons.tsx maps the key.
+          context: i18nKey,
           collapsed: true,
           collapsible: true,
           items: items as SidebarItem[],

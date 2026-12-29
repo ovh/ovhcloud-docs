@@ -28,12 +28,12 @@ import re
 import time
 from concurrent.futures import ThreadPoolExecutor
 
-from forepaas.dwh import connect
+from ovh_dataplatform.lakehouse import connect
 
 log = logging.getLogger(__name__)
 
 # --- Config: fill in before the first run -----------------------------------
-SOURCE = "dwh/<dataset>/"       # dataset connection, trailing slash required
+SOURCE = "lkh/<dataset>/"       # dataset connection, trailing slash required
 SOURCE_TABLE = "<table>"
 ID_COLUMN = "<id column>"       # non-null and unique
 TEXT_COLUMN = "<text column>"
@@ -74,8 +74,8 @@ def _config(event):
     if not func:
         raise ValueError("ai_expr must call one of the ai_* functions")
     cfg["operation"] = func.group(1)   # classify, extract, gen, ... stored with each row
-    if not re.match(r"^dwh/.*/$", str(cfg["source"])):
-        raise ValueError("source must look like dwh/<dataset>/")
+    if not re.match(r"^lkh/.*/$", str(cfg["source"])):
+        raise ValueError("source must look like lkh/<dataset>/")
     cfg["target_table"] = cfg["target_table"] or f"{cfg['source_table']}_ai_{cfg['operation']}"
     cfg["ai_catalog"] = cfg["ai_catalog"] or f"db_{os.environ.get('DATAPLANT_ID', '')}_ai"
     if cfg["ai_catalog"] == "db__ai":

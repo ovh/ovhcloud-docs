@@ -161,5 +161,5 @@ export function renderFullPage(page: LlmsPage, siteUrl: string): string {
 }
 
 export function renderFullHeader(title: string, intro: string): string {
-  return `# ${title}\n\n> ${intro}\n> Each page starts with a YAML frontmatter block (title, description, url, lang, lastUpdated).\n`;
+  return `# ${title}\n\n> ${intro}\n> Each page starts with a YAML frontmatter block (title, description, url, lang, lastUpdated, product).\n`;
 }

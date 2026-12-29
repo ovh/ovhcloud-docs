@@ -162,6 +162,8 @@ const tree: SidebarNode[] = [
               { text: 'Second', link: `/${G}/b-second` },
               { text: 'Hidden', link: `/${G}/hidden` },
               { text: 'Missing', link: `/${G}/does-not-exist` },
+              // A copy listed before the guide's home (Hosted > … > Managed).
+              { text: 'M guide', link: `/${H}/m-guide`, canonical: false },
             ],
           },
         ],
@@ -418,6 +420,56 @@ check(
 function enLocaleFullText(): string {
   return read('en/llms-full.txt');
 }
+
+// --- Page context in each `.md` (./lib/llms/page-context.ts) ---
+const enSecond = read(`en/${G}/b-second.md`);
+check(
+  'context: product path, section left out',
+  enSecond.includes('\nproduct: "Public Cloud > Compute"\n---\n'),
+);
+check(
+  'context: hint names the product index and full text',
+  enSecond.includes(
+    `> For AI agents: this page belongs to Public Cloud > Compute. The index of this product is available at ${SITE}/en/llms/${PRODUCT}/llms.txt, its full text at ${SITE}/en/llms/${PRODUCT}/llms-full.txt. The complete documentation index is available at ${SITE}/en/llms.txt.\n`,
+  ),
+);
+check('context: one hint only', enSecond.split('For AI agents').length === 2);
+check(
+  'context: localized path',
+  read(`de/${G}/b-second.md`).includes('product: "Public Cloud > Rechnen"'),
+);
+check(
+  'context: nested product with its own index',
+  read(`en/${D}/postgresql/pg-start.md`).includes(
+    'product: "Public Cloud > Databases > PostgreSQL"',
+  ) &&
+    read(`en/${D}/postgresql/pg-start.md`).includes(
+      `${SITE}/en/llms/${PG}/llms.txt`,
+    ),
+);
+check(
+  'context: nested product without index named, parent index linked',
+  read(`en/${D}/tools/cli.md`).includes(
+    'product: "Public Cloud > Databases > Tools"',
+  ) && read(`en/${D}/tools/cli.md`).includes(`${SITE}/en/llms/${DB}/llms.txt`),
+);
+check(
+  'context: canonical placement wins over an earlier copy',
+  read(`en/${H}/m-guide.md`).includes('product: "Hosted > Group > Managed"'),
+);
+check(
+  'context: orphan left as it was',
+  !read('en/guides/orphan.md').includes('product:') &&
+    read('en/guides/orphan.md').includes(
+      `> For AI agents: the complete documentation index is available at ${SITE}/en/llms.txt.`,
+    ),
+);
+check(
+  'context: full bundle keeps the product line',
+  read(`en/llms/${PRODUCT}/llms-full.txt`).includes(
+    'product: "Public Cloud > Compute"',
+  ),
+);
 
 check(
   'shared nested product: one index, no -2 copy',
