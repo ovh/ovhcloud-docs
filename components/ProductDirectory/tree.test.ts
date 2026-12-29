@@ -12,6 +12,7 @@ import {
   buildDirectory,
   findLandingGroup,
   type SidebarChild,
+  selectSections,
   toGuidePath,
 } from './tree';
 
@@ -120,6 +121,57 @@ test('{directory=…} only takes false', () => {
       parse('+ U\n    + [P](products/p)\n        + [G](u/g){directory=true}\n'),
     /must be false/,
   );
+});
+
+test('only / except split a landing page into blocks', () => {
+  const tree = parse(`
++ Hosted
+    + [Platform](products/hpc-platform){landing=hpc/platform/landing}
+        + [Key concepts](hpc-platform-key-concepts)
+            + [Concepts](hpc/platform/concepts)
+        + [Administrator guides](hpc-platform-admin-guides)
+            + [Deployment](hpc-platform-admin-deployment)
+                + [Install](hpc/platform/install)
+            + [Security](hpc-platform-security)
+                + [IAM](hpc/platform/iam)
+        + [User guides](hpc-platform-user-guides)
+            + [Instances](hpc-platform-user-instances)
+                + [Create](hpc/platform/create)
+`);
+  const route = '/guides/hpc/platform/landing';
+  const g = findLandingGroup(tree, route);
+  assert.ok(g);
+  const view = (sel: { only?: string; except?: string[] }) => {
+    const s = selectSections(g, sel);
+    return s
+      ? buildDirectory(s, route).map(
+          (c) => `${strip(c.title)}: ${c.items.map((i) => i.link).join(',')}`,
+        )
+      : null;
+  };
+  // The section's own sub-sections become the categories, no "Parent ›".
+  assert.deepEqual(view({ only: 'admin-guides' }), [
+    'hpcPlatformAdminDeployment: /guides/hpc/platform/install',
+    'hpcPlatformSecurity: /guides/hpc/platform/iam',
+  ]);
+  assert.deepEqual(view({ only: 'user-guides' }), [
+    'hpcPlatformUserInstances: /guides/hpc/platform/create',
+  ]);
+  assert.deepEqual(view({ except: ['admin-guides', 'user-guides'] }), [
+    'hpcPlatformKeyConcepts: /guides/hpc/platform/concepts',
+  ]);
+  // At runtime Rspress has translated `text`: the match must hold on
+  // `context`, the untranslated key the parser keeps on every section.
+  const translated = JSON.parse(
+    JSON.stringify(g, (k, v) => (k === 'text' ? 'Translated label' : v)),
+  );
+  const s = selectSections(translated, { only: 'admin-guides' });
+  assert.ok(s, 'section found from its context once text is translated');
+  assert.equal(String(s.items.length), '2');
+  // A name that matches no child section renders nothing.
+  assert.equal(view({ only: 'nowhere' }), null);
+  // Without a selection, the whole tree as before.
+  assert.equal(view({})?.length, 4);
 });
 
 test('a page no group points to gets no directory', () => {

@@ -4,7 +4,7 @@
     + [Account Information](products/account-and-service-management-account-information){landing=account-and-service-management/account-information/overview}
         + [Getting started](account-and-service-management-account-information-getting-started)
             + [Creating an OVHcloud account](account-and-service-management/account-information/ovhcloud-account-creation)
-            + [Best practices for setting up your OVHcloud account](account-and-service-management/managing-billing-payments-and-services/best-practices)
+            + [Best practices for setting up your OVHcloud account](account-and-service-management/account-information/best-practices)
             + [Logging in to the OVHcloud Console](account-and-service-management/account-information/ovhcloud-account-login)
             + [Setting and managing an account password](account-and-service-management/account-information/manage-ovh-password)
             + [Securing my OVHcloud account and managing my personal information](account-and-service-management/account-information/all-about-username)
@@ -632,56 +632,67 @@
         + [Security](hosted-private-cloud-baremetal-pod-security)
             + [IAM Rights Management - Bare Metal Pod SecNumCloud](hosted-private-cloud/baremetal-pod/snc-iam-manage)
     + [On-Prem Cloud Platform](products/hosted-private-cloud-hosted-private-cloud-opcp){landing=hosted-private-cloud/opcp/landing-page-opcp}
-        + [Getting started](hosted-private-cloud-hosted-private-cloud-opcp-getting-started)
-            + [Network integration and connectivity for OPCP](hosted-private-cloud/opcp/opcp-network-architecture)
-            + [Technical prerequisites for deployment](hosted-private-cloud/opcp/opcp-prerequisites)
-            + [Getting started with your OPCP](hosted-private-cloud/opcp/getting-started)
-            + [How to install a controller](hosted-private-cloud/opcp/install-controller)
-            + [Node lifecycle](hosted-private-cloud/opcp/node-lifecycle)
-            + [How to use the APIs and obtain the credentials](hosted-private-cloud/opcp/how-to-use-api-and-get-credentials)
-            + [How to install an instance from the Horizon interface](hosted-private-cloud/opcp/how-to-setup-instance)
-            + [How to setup an instance using the OpenStack CLI](hosted-private-cloud/opcp/how-to-setup-instance-from-cli)
-            + [How to setup LACP on a Node](hosted-private-cloud/opcp/how-to-setup-lacp-on-node)
-            + [How to setup trunk on a Node](hosted-private-cloud/opcp/setup-trunk-on-node)
-            + [How to setup Softraid on a Node](hosted-private-cloud/opcp/how-to-setup-softraid-on-node)
-            + [How to see node inventory](hosted-private-cloud/opcp/how-to-see-node-inventory)
-            + [How to handle the NetBox rack elevation](hosted-private-cloud/opcp/how-to-handle-rack-elevation)
-            + [How the Ironic to NetBox synchronisation works](hosted-private-cloud/opcp/netbox-ironic-synchronisation)
-            + [How to access the NetBox API with a token](hosted-private-cloud/opcp/netbox-api-access)
-            + [How to use Terraform](hosted-private-cloud/opcp/use-terraform)
-            + [How to manage the OPCP configuration with opcp-cli](hosted-private-cloud/opcp/how-to-manage-configuration)
-            + [Backups on OPCP](hosted-private-cloud/opcp/backup-overview)
-            + [How to update the backup S3 buckets](hosted-private-cloud/opcp/how-to-update-backup-s3-buckets)
-            + [How to upgrade OPCP](hosted-private-cloud/opcp/how-to-upgrade-opcp)
-            + [How to reset OPCP](hosted-private-cloud/opcp/how-to-reset-opcp)
-            + [How to restore OPCP from a backup](hosted-private-cloud/opcp/how-to-restore-backup)
-            + [How to diagnose the OPCP control plane with opcp-diag](hosted-private-cloud/opcp/how-to-diagnose-control-plane)
-            + [Observability on OPCP](hosted-private-cloud/opcp/observability-overview)
-            + [How to store the OPCP metrics in an external S3 bucket](hosted-private-cloud/opcp/how-to-store-metrics-in-external-s3-bucket)
-        + [Security](hosted-private-cloud-hosted-private-cloud-opcp-security)
-            + [IAM rights management](hosted-private-cloud/opcp/iam-rights-management)
-            + [How to unlock the SED drives on a controller](hosted-private-cloud/opcp/how-to-sed-unlock-controller)
-        + [Cloud Store](hosted-private-cloud-hosted-private-cloud-opcp-cloud-store)
+        + [Key concepts](hosted-private-cloud-hosted-private-cloud-opcp-key-concepts)
             + [Getting started with Cloud Store](hosted-private-cloud/opcp/cloudstore-getting-started)
-            + [OPCP Admin Console](hosted-private-cloud/opcp/admin-console-getting-started)
-            + [OPCP Cloud Console](hosted-private-cloud/opcp/cloud-console-getting-started)
-            + [Compute and Block Storage](hosted-private-cloud-hosted-private-cloud-opcp-cloud-store-compute-block-storage)
-                + [Deploying and scaling Compute and Block Storage on OPCP](hosted-private-cloud/opcp/compute-block-storage-admin-console){label=Deploying and scaling Compute and Block Storage}
-                + [Using Compute and Block Storage on OPCP](hosted-private-cloud/opcp/compute-block-storage-cloud-console){label=Using Compute and Block Storage}
-            + [Object Storage](hosted-private-cloud-hosted-private-cloud-opcp-cloud-store-object-storage)
-                + [Deploying Object Storage on OPCP](hosted-private-cloud/opcp/object-storage-admin-console){label=Deploying Object Storage}
-                + [Using Object Storage on OPCP](hosted-private-cloud/opcp/object-storage-cloud-console){label=Using Object Storage}
-            + [Observability](hosted-private-cloud-hosted-private-cloud-opcp-cloud-store-observability)
+            + [Ceph RBD Block Storage - Performance, Resilience and Scalability with OpenStack](hosted-private-cloud/opcp/storage-ceph-rbd-overview)
+        + [Administrator guides](hosted-private-cloud-hosted-private-cloud-opcp-admin-guides)
+            + [Getting started](hosted-private-cloud-hosted-private-cloud-opcp-getting-started)
+                + [Getting started with your OPCP](hosted-private-cloud/opcp/getting-started)
+                + [How to use the APIs and obtain the credentials](hosted-private-cloud/opcp/how-to-use-api-and-get-credentials)
+            + [Deployment](hosted-private-cloud-hosted-private-cloud-opcp-admin-deployment)
+                + [Network integration and connectivity for OPCP](hosted-private-cloud/opcp/opcp-network-architecture)
+                + [Technical prerequisites for deployment](hosted-private-cloud/opcp/opcp-prerequisites)
+                + [How to install a controller](hosted-private-cloud/opcp/install-controller)
+            + [Control plane](hosted-private-cloud-hosted-private-cloud-opcp-admin-control-plane)
+                + [How to manage the OPCP configuration with opcp-cli](hosted-private-cloud/opcp/how-to-manage-configuration)
+                + [How to upgrade OPCP](hosted-private-cloud/opcp/how-to-upgrade-opcp)
+                + [How to reset OPCP](hosted-private-cloud/opcp/how-to-reset-opcp)
+                + [How to diagnose the OPCP control plane with opcp-diag](hosted-private-cloud/opcp/how-to-diagnose-control-plane)
+            + [Backup and restore](hosted-private-cloud-hosted-private-cloud-opcp-admin-backup-restore)
+                + [Backups on OPCP](hosted-private-cloud/opcp/backup-overview)
+                + [How to update the backup S3 buckets](hosted-private-cloud/opcp/how-to-update-backup-s3-buckets)
+                + [How to restore OPCP from a backup](hosted-private-cloud/opcp/how-to-restore-backup)
+            + [Observability](hosted-private-cloud-hosted-private-cloud-opcp-admin-observability)
+                + [Observability on OPCP](hosted-private-cloud/opcp/observability-overview)
+                + [How to store the OPCP metrics in an external S3 bucket](hosted-private-cloud/opcp/how-to-store-metrics-in-external-s3-bucket)
                 + [Deploying the Observability service on OPCP](hosted-private-cloud/opcp/observability-admin-console){label=Deploying the Observability service}
+            + [Bare metal nodes](hosted-private-cloud-hosted-private-cloud-opcp-admin-baremetal-nodes)
+                + [Node lifecycle](hosted-private-cloud/opcp/node-lifecycle)
+                + [How to see node inventory](hosted-private-cloud/opcp/how-to-see-node-inventory)
+                + [How to setup Softraid on a Node](hosted-private-cloud/opcp/how-to-setup-softraid-on-node)
+                + [How to setup LACP on a Node](hosted-private-cloud/opcp/how-to-setup-lacp-on-node)
+                + [How to setup trunk on a Node](hosted-private-cloud/opcp/setup-trunk-on-node)
+            + [CMDB](hosted-private-cloud-hosted-private-cloud-opcp-admin-cmdb)
+                + [How to handle the NetBox rack elevation](hosted-private-cloud/opcp/how-to-handle-rack-elevation)
+                + [How the Ironic to NetBox synchronisation works](hosted-private-cloud/opcp/netbox-ironic-synchronisation)
+                + [How to access the NetBox API with a token](hosted-private-cloud/opcp/netbox-api-access)
+            + [Cloud Store](hosted-private-cloud-hosted-private-cloud-opcp-admin-cloud-store)
+                + [OPCP Admin Console](hosted-private-cloud/opcp/admin-console-getting-started)
+                + [Deploying and scaling Compute and Block Storage on OPCP](hosted-private-cloud/opcp/compute-block-storage-admin-console){label=Deploying and scaling Compute and Block Storage}
+                + [Deploying Object Storage on OPCP](hosted-private-cloud/opcp/object-storage-admin-console){label=Deploying Object Storage}
+            + [Security](hosted-private-cloud-hosted-private-cloud-opcp-security)
+                + [IAM rights management](hosted-private-cloud/opcp/iam-rights-management)
+                + [How to unlock the SED drives on a controller](hosted-private-cloud/opcp/how-to-sed-unlock-controller)
+        + [User guides](hosted-private-cloud-hosted-private-cloud-opcp-user-guides)
+            + [Instances](hosted-private-cloud-hosted-private-cloud-opcp-user-instances)
+                + [How to install an instance from the Horizon interface](hosted-private-cloud/opcp/how-to-setup-instance)
+                + [How to setup an instance using the OpenStack CLI](hosted-private-cloud/opcp/how-to-setup-instance-from-cli)
+            + [Automation and images](hosted-private-cloud-hosted-private-cloud-opcp-user-automation-images)
+                + [How to use Terraform](hosted-private-cloud/opcp/use-terraform)
+                + [How to create a custom Debian image](hosted-private-cloud/opcp/how-to-create-debian-image)
+                + [How to create a custom CentOS image](hosted-private-cloud/opcp/how-to-create-centos-image)
+            + [Cloud Store](hosted-private-cloud-hosted-private-cloud-opcp-user-cloud-store)
+                + [OPCP Cloud Console](hosted-private-cloud/opcp/cloud-console-getting-started)
+                + [Using Compute and Block Storage on OPCP](hosted-private-cloud/opcp/compute-block-storage-cloud-console){label=Using Compute and Block Storage}
+                + [Using Object Storage on OPCP](hosted-private-cloud/opcp/object-storage-cloud-console){label=Using Object Storage}
+            + [Observability](hosted-private-cloud-hosted-private-cloud-opcp-user-observability)
                 + [Using the Observability service on OPCP](hosted-private-cloud/opcp/observability-cloud-console){label=Using the Observability service}
                 + [Sending and reading data with the OPCP Observability gateway](hosted-private-cloud/opcp/observability-gateway){label=Sending and reading data with the Observability gateway}
+        + [Tutorials](hosted-private-cloud-hosted-private-cloud-opcp-tutorials)
+            + [How to deploy Scality RING on OPCP](hosted-private-cloud/opcp/how-to-deploy-scality-ring)
         + [Additional resources](hosted-private-cloud-hosted-private-cloud-opcp-additional-resources)
             + [OPCP Core compatibility matrix](hosted-private-cloud/opcp/opcp-compatibility-matrix)
             + [Object Storage features and specifications on OPCP](hosted-private-cloud/opcp/s3-opcp-limitations)
-            + [How to create a custom Debian image](hosted-private-cloud/opcp/how-to-create-debian-image)
-            + [How to create a custom CentOS image](hosted-private-cloud/opcp/how-to-create-centos-image)
-            + [How to deploy Scality RING on OPCP](hosted-private-cloud/opcp/how-to-deploy-scality-ring)
-            + [Ceph RBD Block Storage - Performance, Resilience and Scalability with OpenStack](hosted-private-cloud/opcp/storage-ceph-rbd-overview)
     + [Nutanix on OVHcloud](products/hosted-private-cloud-nutanix){landing=hosted-private-cloud/nutanix-on-ovhcloud/overview}
         + [Key Concepts](hosted-private-cloud-nutanix-key-concepts)
             + [Nutanix global high-level documentation](hosted-private-cloud/nutanix-on-ovhcloud/global-high-level-doc)
@@ -3074,22 +3085,48 @@
         + [Fine-tune Anti-DDoS protection with the new profiling feature](bare-metal-cloud/dedicated-servers/anti-ddos-vac-profiling)
     + [OVHcloud Connect](products/network-ovhcloud-connect){landing=network/ovhcloud-connect/overview}
         + [Key Concepts](network-ovhcloud-connect-concepts)
-            + [Concepts overview](network/ovhcloud-connect/ovhcloud-connect-overview)
-            + [Layer 2 mode](network/ovhcloud-connect/occ-layer2)
-            + [Layer 3 mode](network/ovhcloud-connect/occ-layer3)
+            + [Introduction to OVHcloud Connect](network/ovhcloud-connect/introduction){label=Introduction}
+            + [OVHcloud Connect glossary](network/ovhcloud-connect/glossary){label=Glossary}
+            + [OVHcloud Connect providers](network/ovhcloud-connect/providers){label=Providers}
+            + [OVHcloud Connect PoPs and regions](network/ovhcloud-connect/pops-regions){label=PoPs and Regions}
+            + [OVHcloud Connect in Multi-AZ regions](network/ovhcloud-connect/multi-az){label=Multi-AZ regions}
+            + [Automate OVHcloud Connect with the API, CLI and Terraform](network/ovhcloud-connect/automation){label=Automate with API, CLI, and Terraform}
+            + [OVHcloud Connect architecture rules](network/ovhcloud-connect/architecture-rules){label=Architecture rules}
+            + [OVHcloud Connect Service Level Agreements (SLAs)](network/ovhcloud-connect/slas){label=Service Level Agreements (SLAs)}
+            + [OVHcloud Connect prerequisites and limitations](network/ovhcloud-connect/limits){label=Prerequisites & Limitations}
+            + [OVHcloud Connect pricing and billing](network/ovhcloud-connect/pricing-billing){label=Pricing & Billing}
         + [Getting started](network-ovhcloud-connect-getting-started)
-            + [Installation of OVHcloud Connect Direct from the OVHcloud Control Panel](network/ovhcloud-connect/occ-direct-control-panel)
-            + [Installation of OVHcloud Connect Provider from the OVHcloud Control Panel](network/ovhcloud-connect/occ-provider-control-panel)
-            + [Set up OVHcloud Connect Cross Cloud with GCP](network/ovhcloud-connect/occ-cross-cloud-gcp)
-            + [How to initiate a diagnostic for OVHcloud Connect from the OVHcloud Control Panel](network/ovhcloud-connect/occ-diagnostics)
-            + [OVHcloud Connect Logs Forwarding](network/ovhcloud-connect/logs-to-customers)
-            + [FAQ](network/ovhcloud-connect/faq)
+            + [Quick Start: OVHcloud Connect Direct](network/ovhcloud-connect/quick-start-direct){label=Quick Start: Direct}
+            + [Quick Start: OVHcloud Connect Provider](network/ovhcloud-connect/quick-start-provider){label=Quick Start: Provider}
+            + [Quick Start: OVHcloud Connect Provider with Google Cloud](network/ovhcloud-connect/quick-start-google-cloud){label=Quick Start: Provider with Google Cloud}
+            + [Quick Start: OVHcloud Connect Edge](network/ovhcloud-connect/quick-start-edge){label=Quick Start: Edge}
         + [Configuration](network-ovhcloud-connect-configuration)
-            + [Configuration of OVHcloud Connect using OVHcloud APIv6](network/ovhcloud-connect/api)
-        + [Troubleshooting](network-ovhcloud-connect-troubleshooting)
-            + [Troubleshooting common errors setting up OVHcloud Connect](network/ovhcloud-connect/troubleshooting)
-        + [Additional resources](network-ovhcloud-connect-technical-resources)
-            + [Technical capabilities and limitations](network/ovhcloud-connect/occ-limits)
+            + [Order / Cancel](network-ovhcloud-connect-configuration-order-cancel)
+                + [Order OVHcloud Connect Direct](network/ovhcloud-connect/order-direct){label=Order Direct}
+                + [Order OVHcloud Connect Provider](network/ovhcloud-connect/order-provider){label=Order Provider}
+                + [Order OVHcloud Connect Edge](network/ovhcloud-connect/order-edge){label=Order Edge}
+                + [Cancel OVHcloud Connect Direct](network/ovhcloud-connect/cancel-direct){label=Cancel Direct}
+                + [Cancel OVHcloud Connect Provider](network/ovhcloud-connect/cancel-provider){label=Cancel Provider}
+                + [Cancel OVHcloud Connect Edge](network/ovhcloud-connect/cancel-edge){label=Cancel Edge}
+            + [Associate a vRack with OVHcloud Connect](network/ovhcloud-connect/associate-vrack){label=Associate a vRack}
+            + [Configure OVHcloud Connect Layer 2](network/ovhcloud-connect/configure-l2){label=Configure L2}
+            + [Configure OVHcloud Connect Layer 3 in a PoP](network/ovhcloud-connect/configure-l3-pop){label=Configure L3 PoP}
+            + [Configure OVHcloud Connect Layer 3 in an AZ](network/ovhcloud-connect/configure-l3-az){label=Configure L3 AZ}
+            + [Monitor an OVHcloud Connect service](network/ovhcloud-connect/monitor){label=Monitor a service}
+            + [Manage an OVHcloud Connect incident](network/ovhcloud-connect/manage-incident){label=Manage an incident}
+            + [Manage an OVHcloud Connect cross-connect](network/ovhcloud-connect/cross-connect-loa){label=Manage a cross-connect}
+            + [Set up logs forwarding for OVHcloud Connect](network/ovhcloud-connect/logs-forwarding){label=Set up logs forwarding}
+        + [Architectures](network-ovhcloud-connect-architectures)
+            + [Direct / Provider](network-ovhcloud-connect-architectures-direct-provider)
+                + [OVHcloud Connect architecture: Layer 2 extension](network/ovhcloud-connect/arch-l2){label=Layer 2 extension}
+                + [OVHcloud Connect architecture: single connection](network/ovhcloud-connect/arch-l3-1-connection){label=Single connection}
+                + [OVHcloud Connect architecture: redundant connection in one PoP](network/ovhcloud-connect/arch-l3-2-connections-1-pop){label=Redundant connection in one PoP}
+                + [OVHcloud Connect architecture: high availability (2 PoPs)](network/ovhcloud-connect/arch-l3-2-connections-2-pops){label=High availability (2 PoPs)}
+                + [OVHcloud Connect architecture: maximum resilience (2 PoPs, 2 AZs)](network/ovhcloud-connect/arch-l3-4-connections-2-pops){label=Maximum resilience (2 PoPs, 2 AZs)}
+            + [Edge](network-ovhcloud-connect-architectures-edge)
+                + [OVHcloud Connect Edge architecture: single link](network/ovhcloud-connect/arch-edge-single-link){label=Single link}
+        + [OVHcloud Connect troubleshooting](network/ovhcloud-connect/troubleshooting){label=Troubleshooting}
+        + [OVHcloud Connect FAQ](network/ovhcloud-connect/faq){label=Frequently Asked Questions}
     + [SecNumCloud](network-secnumcloud-connectivity){landing=network/landing-page-secnumcloud-connectivity}
         + [Concepts overview](hosted-private-cloud/powered-by-vmware/snc-connectivity-concepts-overview)
         + [SPN Concept](hosted-private-cloud/powered-by-vmware/snc-connectivity-concepts-spn)
@@ -3202,7 +3239,7 @@
                 + [Managed Hosting for WordPress - Retrieving and analysing your logs](web-cloud/managed-hosting/wordpress-logs)
                 + [Managed Kubernetes Service Audit Logs Forwarding](public-cloud/containers-orchestration/managed-kubernetes/forwarding-audit-logs)
                 + [Pushing logs from OVHcloud KMS to Logs Data Platform](manage-and-operate/kms/logs)
-                + [OVHcloud Connect Logs Forwarding](network/ovhcloud-connect/logs-to-customers)
+                + [Set up logs forwarding for OVHcloud Connect](network/ovhcloud-connect/logs-forwarding)
                 + [OVHcloud Dedicated Servers Logs Forwarding](bare-metal-cloud/dedicated-servers/dedicated-servers-logs-to-customers)
             + [IAM](observability-logs-data-platform-iam)
                 + [IAM for Logs Data Platform - Signing in to Graylog, OpenSearch Dashboards and Grafana](manage-and-operate/observability/logs-data-platform/iam-presentation-faq){label=Web interfaces}

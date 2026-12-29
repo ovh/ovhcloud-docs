@@ -104,6 +104,56 @@ export function findLandingGroup(
   return find(items, true) ?? find(items, false);
 }
 
+// A section's untranslated i18n key: Rspress translates `text` at render
+// time but passes `context` through (config/sidebar/parser.ts sets both).
+const keyOf = (item: SidebarChild) => {
+  const context = (item as { context?: unknown }).context;
+  return typeof context === 'string' ? context : textOf(item);
+};
+
+// `admin-guides` → `AdminGuides`: the end of the `sidebar.gen.*` key the
+// parser derives from a section ref ending in `-admin-guides`.
+const refSuffixToKey = (suffix: string) =>
+  suffix
+    .split('-')
+    .filter(Boolean)
+    .map((w) => w[0].toUpperCase() + w.slice(1))
+    .join('');
+
+const matchesRef = (item: SidebarChild, suffix: string) =>
+  isGroup(item) && keyOf(item).endsWith(refSuffixToKey(suffix));
+
+/**
+ * Part of a landing group's tree, for a landing page that lists its sections
+ * under headings of its own (OPCP: administrator guides, user guides, the
+ * rest). Sections are named by the end of their ref in config/sidebar/index.md
+ * (`admin-guides` for `…-opcp-admin-guides`), so the choice holds in every
+ * locale.
+ * - `only`: that child section alone, as if it were the landing group: its own
+ *   sub-sections become the categories, without a "Parent ›" prefix.
+ * - `except`: the landing group without those child sections.
+ * Returns null when `only` names no child section.
+ */
+export function selectSections(
+  group: NormalizedSidebarGroup,
+  { only, except }: { only?: string; except?: string[] },
+): NormalizedSidebarGroup | null {
+  const children = group.items as SidebarChild[];
+  if (only) {
+    const hit = children.find((c) => matchesRef(c, only));
+    return hit && isGroup(hit) ? hit : null;
+  }
+  if (except?.length) {
+    return {
+      ...group,
+      items: children.filter(
+        (c) => !except.some((suffix) => matchesRef(c, suffix)),
+      ) as NormalizedSidebarGroup['items'],
+    };
+  }
+  return group;
+}
+
 /**
  * The directory of `group`, excluding the landing page itself (`routePath`)
  * wherever the index lists it as a leaf too.
