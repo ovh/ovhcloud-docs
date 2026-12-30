@@ -269,12 +269,12 @@
                     + [Proxmox VE networking on HG/Scale dedicated servers](bare-metal-cloud/dedicated-servers/configuring-network-proxmox-ve-high-grade-scale-advance-ranges)
                     + [Configure Hyper-V VMs with Additional IPs in a vRack on dedicated servers](bare-metal-cloud/dedicated-servers/setting-up-virtual-machine-using-additional-ips-hyper-v-over-vrack)
                     + [Tutorial - Configuring pfSense network bridge](bare-metal-cloud/dedicated-servers/pfsense-bridging)
-                + [Hosted Private Cloud](network-additional-ip-product-specific-guides-hosted-private-cloud)
+                + [Hosted Private Cloud](network-additional-ip-product-specific-guides-hosted-private-cloud){canonical=false}
                     + [Adding an IP block](hosted-private-cloud/vmware/add-ip-block)
                     + [How to Add a Public IP Address to a New VM](hosted-private-cloud/nutanix-on-ovhcloud/add-public-ip-address-new-vm)
                 + [Load Balancer](network-additional-ip-product-specific-guides-load-balancer)
                     + [How to route an Additional IP](network/load-balancer/howto-route-ipfo)
-                + [Public Cloud](network-additional-ip-product-specific-guides-public-cloud)
+                + [Public Cloud](network-additional-ip-product-specific-guides-public-cloud){canonical=false}
                     + [Concepts - Public Cloud IP types](public-cloud/network-services/additional-ip-vs-floating-ip)
                     + [Buying an Additional IP](public-cloud/network-services/buying-additional-ip-public-cloud)
                     + [Configuring an Additional IP](public-cloud/network-services/configuring-additional-ip-public-cloud)
@@ -359,7 +359,7 @@
                     + [Configuring the vRack on your dedicated servers](bare-metal-cloud/dedicated-servers/vrack-configuring-on-dedicated-server)
                     + [Configuring the vRack between the Public Cloud and a dedicated server](bare-metal-cloud/dedicated-servers/configuring-the-vrack-between-the-public-cloud-and-a-dedicated-server)
                     + [Configure Hyper-V VMs with Additional IPs in a vRack on dedicated servers](bare-metal-cloud/dedicated-servers/setting-up-virtual-machine-using-additional-ips-hyper-v-over-vrack)
-                + [Hosted Private Cloud](network-vrack-products-hosted-private-cloud)
+                + [Hosted Private Cloud](network-vrack-products-hosted-private-cloud){canonical=false}
                     + [Nutanix on OVHcloud](network-vrack-products-hosted-private-cloud-nutanix)
                         + [How to Change the vRack of a Nutanix Cluster](hosted-private-cloud/nutanix-on-ovhcloud/change-vrack-nutanix-cluster)
                         + [How to Interconnect Two Nutanix Clusters through the vRack](hosted-private-cloud/nutanix-on-ovhcloud/interconnect-two-nutanix-clusters-through-vrack)
@@ -369,7 +369,7 @@
                         + [How to Use Private Cloud within a vRack](hosted-private-cloud/vmware/use-private-cloud-within-vrack)
                 + [Load Balancer](network-vrack-products-load-balancer)
                     + [Configuring the vRack on the OVHcloud Load Balancer](network/load-balancer/configuring-vrack-ovhcloud)
-                + [Public Cloud](network-vrack-products-public-cloud)
+                + [Public Cloud](network-vrack-products-public-cloud){canonical=false}
                     + [Containers & Orchestration](network-vrack-products-public-cloud-containers-orchestration)
                         + [Managed Kubernetes - Using vRack Private Network](public-cloud/managed-kubernetes/using-vrack-private-network)
                     + [Network Services](network-vrack-products-public-cloud-network-services)
@@ -584,7 +584,7 @@
                     + [How to Add a Public IP Address to a New VM](hosted-private-cloud/nutanix-on-ovhcloud/add-public-ip-address-new-vm)
                 + [Load Balancer](network-additional-ip-product-specific-guides-load-balancer)
                     + [How to route an Additional IP](network/load-balancer/howto-route-ipfo)
-                + [Public Cloud](network-additional-ip-product-specific-guides-public-cloud)
+                + [Public Cloud](network-additional-ip-product-specific-guides-public-cloud){canonical=false}
                     + [Concepts - Public Cloud IP types](public-cloud/network-services/additional-ip-vs-floating-ip)
                     + [Buying an Additional IP](public-cloud/network-services/buying-additional-ip-public-cloud)
                     + [Configuring an Additional IP](public-cloud/network-services/configuring-additional-ip-public-cloud)
@@ -679,7 +679,7 @@
                         + [How to Use Private Cloud within a vRack](hosted-private-cloud/vmware/use-private-cloud-within-vrack)
                 + [Load Balancer](network-vrack-products-load-balancer)
                     + [Configuring the vRack on the OVHcloud Load Balancer](network/load-balancer/configuring-vrack-ovhcloud)
-                + [Public Cloud](network-vrack-products-public-cloud)
+                + [Public Cloud](network-vrack-products-public-cloud){canonical=false}
                     + [Containers & Orchestration](network-vrack-products-public-cloud-containers-orchestration)
                         + [Managed Kubernetes - Using vRack Private Network](public-cloud/managed-kubernetes/using-vrack-private-network)
                     + [Network Services](network-vrack-products-public-cloud-network-services)
