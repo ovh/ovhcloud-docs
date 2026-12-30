@@ -8,7 +8,7 @@
 - **scripts:** make page:create write lastUpdated and standard headings
 
 ### Documentation
-- EU: 1 guides across en
+- EU: 2 guides across en, fr
 
 ## 2026.12.29.1
 
