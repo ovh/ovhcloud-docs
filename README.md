@@ -200,24 +200,25 @@ This affects sidebar key matching — see `config/sidebar/index.ts`.
 
 ## External Links (`/links/`)
 
-Documentation pages use `/links/` references for external URLs that vary by locale (OVHcloud Manager, API console, product pages, etc.). These are resolved at build time to concrete URLs via Rspress's native `replaceRules`.
+Documentation pages use `/links/` references for external URLs that vary by locale (product pages, order pages, etc.). These are resolved at build time to concrete URLs via Rspress's native `replaceRules`.
 
 ### How it works
 
 In MDX content, authors write locale-agnostic links:
 
 ```md
-Log in to your [OVHcloud Control Panel](/links/manager).
-Visit the [API console](/links/api).
 Order a [VPS](/links/bare-metal/vps).
+Compare the [web hosting plans](/links/web/hosting).
 ```
 
-At build time, Rspress replaces `(/links/manager)` with the actual URL for the target locale — e.g. `(https://auth.eu.ovhcloud.com/signin/...&ovhSubsidiary=fr)` for `fr`.
+At build time, Rspress replaces `(/links/bare-metal/vps)` with the actual URL for the target locale — e.g. `(https://www.ovhcloud.com/fr/vps/)` for `fr`.
+
+Links to the OVHcloud Console and to the OVHcloud API are not `/links/` keys: they depend on the reader's zone and use the `<ManagerLink console>` and `<ApiLink>` components. See [CONTRIBUTING.md](CONTRIBUTING.md#ovhcloud-console).
 
 ### Architecture
 
 ```
-config/links.ts       ← Single source of truth: 219 link keys × 7 locales
+config/links.ts       ← Single source of truth: one URL per key and locale
 config/link-rules.ts  ← Generates ReplaceRule[] from links.ts for a given locale
 rspress.config.ts     ← Dev:  replaceRules for the first active locale
 rspress.config.build.ts ← Prod: replaceRules for the LOCALE being built
