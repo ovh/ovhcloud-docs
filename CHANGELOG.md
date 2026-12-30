@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026.12.30
+
+### Fixes
+
+#### EU
+- **scripts:** make page:create write lastUpdated and standard headings
+
+### Documentation
+- EU: 1 guides across en
+
 ## 2026.12.29.1
 
 ### Documentation
