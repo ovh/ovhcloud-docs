@@ -1,5 +1,24 @@
 # Changelog
 
+## 2026.12.30
+
+### Features
+
+#### US
+- **us:** clean up the Manage and Operate Console move
+- **us:** standardize style and formats across Manage and Operate guides
+- **us:** convert the remaining Manage and Operate guides to the Console
+- **us:** move the Manage and Operate guides to the OVHcloud Console
+
+### Fixes
+
+#### EU
+- **scripts:** make page:create write lastUpdated and standard headings
+
+### Documentation
+- EU: 125 guides across de, en, es, fr, it, pl, pt
+- US: 88 guides across en
+
 ## 2026.12.29.1
 
 ### Documentation
