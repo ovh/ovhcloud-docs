@@ -6,7 +6,7 @@ For build & dev-server setup, see [README.md](README.md). For repo architecture,
 
 ## TL;DR — what changed
 
-| Topic | Legacy `ovh/docs` | New `guides-new-xp` |
+| Topic | Legacy `ovh/docs` | New `ovhcloud-docs` |
 |---|---|---|
 | File extension | `.md` | `.mdx` |
 | Folder layout | `pages/{universe}/{product}/{slug}/guide.{lang}.md` (one folder, all locales together) | `docs/{locale}/guides/{universe}/{product}/{slug}.mdx` (one tree per locale) |
@@ -37,13 +37,14 @@ New:
 
 Locales under [docs/](docs/): `de`, `en`, `es`, `fr`, `it`, `pl`, `pt`.
 
+A guide that is not translated into a locale is a relative **symlink** to the English file, never a copy: copies drift.
+
 Universes under each `docs/{locale}/guides/`:
 - `account-and-service-management`
 - `bare-metal-cloud`
 - `hosted-private-cloud`
 - `manage-and-operate`
 - `network`
-- `ovhcloud-labs`
 - `public-cloud`
 - `storage-and-backup`
 - `web-cloud`
@@ -64,8 +65,8 @@ The rule is:
 | Legacy `full_slug` | New file path |
 |---|---|
 | `public-cloud-compute-getting-started` | `docs/{locale}/guides/public-cloud/compute/getting-started.mdx` |
-| `dedicated-servers-ssh-intro` | `docs/{locale}/guides/bare-metal-cloud/dedicated-servers/ssh-intro.mdx` |
-| `whois-ip` (already short) | `docs/{locale}/guides/network/network-tools/whois-ip.mdx` |
+| `dedicated-servers-ssh-introduction` | `docs/{locale}/guides/bare-metal-cloud/dedicated-servers/ssh-introduction.mdx` |
+| `whois-ip` (already short) | `docs/{locale}/guides/network/whois-ip.mdx` |
 
 Practical rules of thumb when picking a name for a brand-new guide:
 
@@ -87,7 +88,7 @@ This is an interactive prompt that asks for:
 - Locales to generate
 - Sidebar section to attach the new entry to
 
-It creates the `.mdx` files for every selected locale, wires the entry into [config/sidebar/index.md](config/sidebar/index.md), and adds the i18n keys. To remove a guide across all locales, use `pnpm page:delete`.
+It creates the `.mdx` files for every selected locale and adds the entry to [config/sidebar/index.md](config/sidebar/index.md). It does not write `lastUpdated`: add it yourself, as the build fails on a guide without it. To remove a guide across all locales, use `pnpm page:delete`.
 
 ### Renaming an existing slug
 
@@ -108,7 +109,8 @@ There is no CLI for renames: follow the steps above.
 
 - Stored once in [docs/public/images/](docs/public/images/) — **shared across all locales**, never duplicated.
 - Path convention: `/images/{universe}/{product}/{guide-slug}/{filename}.png`
-- Shared assets (Control Panel screenshots, icons, etc.): `/images/assets/...`
+- Shared assets (Console screenshots used by several guides, icons, etc.): `/images/assets/...`
+- Size limit: 0.5 MB per image. The pre-commit hook compresses staged PNGs; run `pnpm images:compress <path>` to do it by hand.
 
 Reference from MDX with the absolute web path (leading `/`):
 
@@ -145,7 +147,7 @@ updated: 2024-09-01
 ```
 
 ```yaml
-# New (guides-new-xp)
+# New (ovhcloud-docs)
 ---
 title: Getting started with Public Cloud
 description: Find out how to...
@@ -153,7 +155,7 @@ lastUpdated: 2025-09-09
 ---
 ```
 
-`slug`, `section`, and `order` are gone. Position in the sidebar is now controlled by [config/sidebar/index.md](config/sidebar/index.md). `description` replaces `excerpt`. `lastUpdated` replaces `updated` (camelCase).
+`slug`, `section`, and `order` are gone. Position in the sidebar is now controlled by [config/sidebar/index.md](config/sidebar/index.md). `description` replaces `excerpt`. `lastUpdated` replaces `updated` (camelCase) and is mandatory: the build fails without it. Change it when readers get new or different content, not for invisible edits.
 
 ### Admonitions
 
@@ -175,7 +177,7 @@ Hidden content
 
 Do not use the GitHub-style blockquote syntax (`> [!INFO]`, `> [!warning]`). A callout inside a `:::details` fence does not render; for a collapsible that holds one, use `<details>` HTML.
 
-All seven callout types are supported. Each appears with its own icon and color in the rendered output:
+Six callout types are supported. Each appears with its own icon and color in the rendered output:
 
 ```mdx
 :::info
@@ -249,7 +251,7 @@ import { Tab, Tabs } from '@rspress/core/theme';
 </Tabs>
 ```
 
-**Tab selection syncs by default.** Tab blocks that share the same labels sync their selected tab and remember it across pages — so all "Via the OVHcloud Control Panel" / "Via the OVHcloud API" blocks (or `Linux` / `Windows`, etc.) switch together. This is automatic; you don't add anything.
+**Tab selection syncs by default.** Tab blocks that share the same labels sync their selected tab and remember it across pages — so all "OVHcloud Console" / "OVHcloud API" blocks (or `Linux` / `Windows`, etc.) switch together. This is automatic; you don't add anything.
 
 **Sequential "Step" tabs are never synced.** Numbered sets — `Step 1` / `Step 2` / `Step 3` (including branched ones like `Step 3 - IMAP` / `Step 3 - POP3`), `Option 1` / `Option 2`, `Étape 1…` — are detected automatically and kept independent, so picking a step in one block won't move another block (on the page or across navigation). No action needed.
 
@@ -269,7 +271,7 @@ import { Tab, Tabs } from '@rspress/core/theme';
 Inline images use the standard Markdown syntax with an absolute `/images/...` path:
 
 ```mdx
-![Instance creation](/images/guides/public-cloud/compute/getting-started/instance-01.png)
+![Instance creation](/images/guides/public-cloud/compute/public-cloud-first-steps/24-instance-creation01.png)
 ```
 
 For thumbnail-style images (clickable preview, smaller rendered size), switch to the JSX form so the `thumbnail` class applies:
@@ -280,10 +282,10 @@ For thumbnail-style images (clickable preview, smaller rendered size), switch to
 
 ### Video embeds
 
-YouTube videos are embedded with a plain `<iframe>` — note the `class="video"` (not `className`, this is one of the few HTML-style attributes accepted by the MDX pipeline here):
+YouTube videos are embedded with a plain `<iframe className="video">`:
 
 ```mdx
-<iframe class="video" width="560" height="315"
+<iframe className="video" width="560" height="315"
   src="https://www.youtube-nocookie.com/embed/<id>"
   title="YouTube video player" frameborder="0"
   allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
@@ -393,6 +395,46 @@ See [components/](components/) for the full list of props.
 
 Because files are MDX, raw `<` and `{` in prose can break parsing. Either wrap them in backticks or escape them: `\{serviceName\}`, `` `<value>` ``. If a guide fails to compile with a cryptic error pointing at a paragraph of plain prose, this is almost always the cause.
 
+## OVHcloud Console
+
+The **OVHcloud Console** replaced the OVHcloud Control Panel (the "Manager") as the main interface in November 2026. Write new instructions, tab labels and screenshots for the Console.
+
+### Navigation block — `[[cpnav:<key>]]`
+
+A guide whose steps start in the Console opens them with a navigation block: a link to the product and the path through the menu. Never write it by hand. Insert its token on its own line, between blank lines, just before `## Instructions`:
+
+```mdx
+[[cpnav:web-hosting-console]]
+```
+
+- Console keys end in `-console`, except `privatecloud-managed-backup-vmware` and `privatecloud-private-vcf`. All other keys describe the former Control Panel: do not use them in new guides.
+- The first step starts from the page the block opens, so it does not need another link to the Console.
+- `pnpm cpnav:validate` lists the keys and checks the tokens. An unknown key fails the build.
+- In an English guide that other locales reach through a symlink, pin the token to English: `[[cpnav:web-hosting-console|en]]`.
+
+Creating a key, and naming two destinations in one token: see the [format reference §6c](docs/en/internal/format-reference.mdx).
+
+### Links to the Console — `<ManagerLink console>`
+
+Elsewhere in a guide, link to the Console with `<ManagerLink>` and its `console` attribute. The component is globally registered (no import), follows the reader's zone (EU / CA) and handles sign-in:
+
+```mdx
+Go to the <ManagerLink console to="/#/web-cloud/hosting">Web Hosting</ManagerLink> page.
+```
+
+- **Do not forget `console`**: without it, the link still opens the former Control Panel.
+- Never hardcode a `console.*.ovhcloud.com` or `manager.*.ovhcloud.com` URL, and never use the former beta address (`/beta/#/…`).
+
+### When the Console does not offer a step yet
+
+Keep the former Control Panel for that step only, and link to it with `legacy-v6`:
+
+```mdx
+Use the <ManagerLink legacy-v6 to="/#/billing/autorenew">former Control Panel</ManagerLink>.
+```
+
+A guide not yet updated for the Console carries the `[[fragment:console-update-pending|v6=/#/<route>]]` notice under its frontmatter. Remove the notice when you update the guide.
+
 ## Links
 
 ### Internal links (to other guides)
@@ -400,15 +442,15 @@ Because files are MDX, raw `<` and `{` in prose can break parsing. Either wrap t
 Always use `/guides/{universe}/{product}/{slug}` (hyphens, no underscores). Anchors are preserved:
 
 ```mdx
-See the [Public Cloud getting started guide](/guides/public-cloud/compute/compute-getting-started).
-Jump to the [SSH section](/guides/bare-metal-cloud/dedicated-servers/ssh-intro#generating-keys).
+See the [Public Cloud getting started guide](/guides/public-cloud/compute/getting-started).
+Jump to the [login section](/guides/bare-metal-cloud/dedicated-servers/ssh-introduction#login-and-fingerprint).
 ```
 
 Legacy `/pages/...` and `/products/...` paths have been permanently rewritten to `/guides/...` — do not introduce new ones.
 
 ### Locale-aware external links — `/links/<key>`
 
-For URLs that change per locale (Manager, product pages, order pages, etc.), use `/links/<key>`. The key resolves at build time to the right URL for the locale being built. Keys are defined in [config/links.ts](config/links.ts).
+For URLs that change per locale (product pages, order pages, etc.), use `/links/<key>`. The key resolves at build time to the right URL for the locale being built. Keys are defined in [config/links.ts](config/links.ts).
 
 Typical example — product / order pages on ovhcloud.com:
 
@@ -417,7 +459,7 @@ Order a [Public Cloud Compute instance](/links/public-cloud/compute).
 Browse the [Bare Metal range](/links/bare-metal/bare-metal).
 ```
 
-**Control Panel links are not `/links/` keys** — use the zone-aware `<ManagerLink to="/#/…">your service</ManagerLink>` component instead (it follows the reader's zone and wraps the auth flow; hardcoded `manager.*.ovhcloud.com` URLs fail the build). Same logic for API links — see the next section.
+**OVHcloud Console links are not `/links/` keys** — use the zone-aware `<ManagerLink>` component instead (see [OVHcloud Console](#ovhcloud-console)). Same logic for API links — see [Zone-aware API links](#zone-aware-api-links--apilink--createtoken).
 
 The fallback chain is **target locale → `en` → first available**, so a missing translation never breaks the link.
 
@@ -520,10 +562,11 @@ The sidebar is a single tree in [config/sidebar/index.md](config/sidebar/index.m
 pnpm sidebar:sync-i18n   # if you added or renamed a non-leaf node
 pnpm sidebar:validate    # check every link points to an existing .mdx
 pnpm sidebar:orphans     # find guides not yet wired up
-pnpm sidebar:check       # validate + orphans in one go
+pnpm sidebar:copies      # check that repeated product groups stay identical
+pnpm sidebar:check       # validate + orphans + copies in one go
 ```
 
-Guide titles shown in the sidebar are read from each MDX file's frontmatter, **not** from the sidebar file. Universe / product / section labels are translated via `i18n.json` (populated by `sidebar:sync-i18n`).
+Guide titles shown in the sidebar are read from each MDX file's frontmatter, **not** from the sidebar file. Universe / product / section labels are translated via `i18n.json` (`sidebar:sync-i18n` adds missing keys with the English label, to translate by hand).
 
 ## Authoring workflow
 
@@ -540,7 +583,8 @@ DEV_PATH=web-cloud/web-hosting pnpm dev   # scope to one subtree (fallback if de
 2. Drop new images under `docs/public/images/{universe}/{product}/{guide-slug}/`.
 3. Wire the guide into [config/sidebar/index.md](config/sidebar/index.md).
 4. `pnpm sidebar:check`
-5. `pnpm check` (Biome lint + format with auto-fix).
+5. If you changed code (not guides), run `npx biome check --write <files>` on those files only. `pnpm check` reformats the whole repo.
+6. Commit with a [Conventional Commits](https://www.conventionalcommits.org/) message, for example `docs(vps): add a snapshot guide`: a commit hook rejects other formats. The pre-commit hook also checks the staged guides and images.
 
 ## Further reading
 
