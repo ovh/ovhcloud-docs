@@ -16,7 +16,7 @@
 - **scripts:** make page:create write lastUpdated and standard headings
 
 ### Documentation
-- EU: 3 guides across en, fr
+- EU: 125 guides across de, en, es, fr, it, pl, pt
 - US: 88 guides across en
 
 ## 2026.12.29.1
