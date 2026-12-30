@@ -88,7 +88,7 @@ This is an interactive prompt that asks for:
 - Locales to generate
 - Sidebar section to attach the new entry to
 
-It creates the `.mdx` files for every selected locale and adds the entry to [config/sidebar/index.md](config/sidebar/index.md). It does not write `lastUpdated`: add it yourself, as the build fails on a guide without it. To remove a guide across all locales, use `pnpm page:delete`.
+It creates the `.mdx` files for every selected locale and adds the entry to [config/sidebar/index.md](config/sidebar/index.md). A new guide starts with the standard section headings of its locale and today's date in `lastUpdated`: set it to the publication date if that differs. To remove a guide across all locales, use `pnpm page:delete`.
 
 ### Renaming an existing slug
 
