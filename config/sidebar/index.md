@@ -662,6 +662,8 @@
                 + [How to setup Softraid on a Node](hosted-private-cloud/opcp/how-to-setup-softraid-on-node)
                 + [How to setup LACP on a Node](hosted-private-cloud/opcp/how-to-setup-lacp-on-node)
                 + [How to setup trunk on a Node](hosted-private-cloud/opcp/setup-trunk-on-node)
+            + [Networking](hosted-private-cloud-hosted-private-cloud-opcp-admin-networking)
+                + [How to expose Neutron networks outside OPCP with the Connectivity API](hosted-private-cloud/opcp/how-to-use-connectivity-api)
             + [CMDB](hosted-private-cloud-hosted-private-cloud-opcp-admin-cmdb)
                 + [How to handle the NetBox rack elevation](hosted-private-cloud/opcp/how-to-handle-rack-elevation)
                 + [How the Ironic to NetBox synchronisation works](hosted-private-cloud/opcp/netbox-ironic-synchronisation)
@@ -681,6 +683,8 @@
                 + [How to use Terraform](hosted-private-cloud/opcp/use-terraform)
                 + [How to create a custom Debian image](hosted-private-cloud/opcp/how-to-create-debian-image)
                 + [How to create a custom CentOS image](hosted-private-cloud/opcp/how-to-create-centos-image)
+            + [Networking](hosted-private-cloud-hosted-private-cloud-opcp-user-networking)
+                + [How to attach your project networks to a shared interconnection with the Connectivity API](hosted-private-cloud/opcp/how-to-attach-project-networks-connectivity-api)
             + [Cloud Store](hosted-private-cloud-hosted-private-cloud-opcp-user-cloud-store)
                 + [OPCP Cloud Console](hosted-private-cloud/opcp/cloud-console-getting-started)
                 + [Using Compute and Block Storage on OPCP](hosted-private-cloud/opcp/compute-block-storage-cloud-console){label=Using Compute and Block Storage}
