@@ -30,10 +30,73 @@ export interface PageConfig {
   locales?: Locale[];
 }
 
+/** Standard section headings of a guide, as used across each locale's guides */
+const SECTION_HEADINGS: Record<
+  Locale,
+  {
+    objective: string;
+    requirements: string;
+    instructions: string;
+    goFurther: string;
+  }
+> = {
+  fr: {
+    objective: 'Objectif',
+    requirements: 'Prérequis',
+    instructions: 'En pratique',
+    goFurther: 'Aller plus loin',
+  },
+  en: {
+    objective: 'Objective',
+    requirements: 'Requirements',
+    instructions: 'Instructions',
+    goFurther: 'Go further',
+  },
+  de: {
+    objective: 'Ziel',
+    requirements: 'Voraussetzungen',
+    instructions: 'In der praktischen Anwendung',
+    goFurther: 'Weiterführende Informationen',
+  },
+  es: {
+    objective: 'Objetivo',
+    requirements: 'Requisitos',
+    instructions: 'Procedimiento',
+    goFurther: 'Más información',
+  },
+  it: {
+    objective: 'Obiettivo',
+    requirements: 'Prerequisiti',
+    instructions: 'Procedura',
+    goFurther: 'Per saperne di più',
+  },
+  pl: {
+    objective: 'Wprowadzenie',
+    requirements: 'Wymagania początkowe',
+    instructions: 'W praktyce',
+    goFurther: 'Sprawdź również',
+  },
+  pt: {
+    objective: 'Objetivo',
+    requirements: 'Requisitos',
+    instructions: 'Instruções',
+    goFurther: 'Quer saber mais?',
+  },
+};
+
+/** Today's date as YYYY-MM-DD, in the author's time zone */
+function today(): string {
+  const now = new Date();
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const day = String(now.getDate()).padStart(2, '0');
+  return `${now.getFullYear()}-${month}-${day}`;
+}
+
 /**
  * Generate MDX content for a page
  */
 function generateMdxContent(
+  locale: Locale,
   pageType: PageType,
   title: string,
   description: string,
@@ -51,27 +114,28 @@ ${description}
 `;
   }
 
-  // Default: doc
+  // Default: doc. `lastUpdated` is mandatory on a guide: the build fails without
+  // it (plugins/remarkNoDatelessGuide.ts). Overview pages are exempt.
+  const headings = SECTION_HEADINGS[locale];
   return `---
 title: "${title}"
 description: "${description}"
+lastUpdated: ${today()}
 ---
 
-# ${title}
+## ${headings.objective}
 
-## Introduction
+TODO: State the objective
 
-TODO: Add introduction
+## ${headings.requirements}
 
-## Prerequisites
+TODO: List the requirements
 
-TODO: Add prerequisites
-
-## Instructions
+## ${headings.instructions}
 
 TODO: Add step-by-step instructions
 
-## Go further
+## ${headings.goFurther}
 
 TODO: Add related links
 `;
@@ -148,7 +212,12 @@ export function createPages(config: PageConfig): {
       '';
 
     // Generate content
-    const content = generateMdxContent(config.pageType, title, description);
+    const content = generateMdxContent(
+      locale,
+      config.pageType,
+      title,
+      description,
+    );
 
     // Ensure directory exists
     const dir = path.dirname(filePath);
